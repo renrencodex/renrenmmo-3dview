@@ -1,0 +1,391 @@
+import { useEffect, useMemo, useState } from 'react';
+import {
+  Archive, Box, Check, ChevronLeft, ChevronRight,
+  CircleHelp, File, FileCode2, FolderOpen, ImageIcon, Layers3,
+  Menu, Package, RefreshCw, Search, SlidersHorizontal, Sparkles, X,
+} from './icons.jsx';
+import ViewerStage from './ViewerStage.jsx';
+import {
+  assetRole, assetUrl, createPreset, displayName, formatSize,
+  KIND_LABELS, PACK_LABELS, SLOT_LABELS, STYLE_LABELS,
+} from './lib/assets.js';
+
+const scopes = [
+  { value: 'model', label: '模型' },
+  { value: 'all', label: '全部' },
+  { value: 'image', label: '贴图' },
+  { value: 'source', label: '源文件' },
+];
+const slots = ['Body', 'Arms', 'Legs', 'Feet', 'Head'];
+const styles = ['Knight', 'Ranger', 'Wizard', 'Noble', 'Peasant'];
+const featuredActions = ['Idle_Loop', 'Walk_Loop', 'Jog_Fwd_Loop', 'Sprint_Loop', 'Sword_Attack', 'Dance_Loop', 'Celebration', 'BackFlip', 'Spell_Simple_Shoot', 'Jump_Loop'];
+const actionLabels = {
+  Idle_Loop: '待机', Walk_Loop: '行走', Jog_Fwd_Loop: '慢跑', Sprint_Loop: '冲刺',
+  Sword_Attack: '挥剑攻击', Dance_Loop: '跳舞', Celebration: '庆祝', BackFlip: '后空翻',
+  Spell_Simple_Shoot: '施法', Jump_Loop: '跳跃',
+};
+
+function actionLabel(name) {
+  return actionLabels[name] ? `${actionLabels[name]} · ${name}` : name.replaceAll('_', ' ');
+}
+
+function FileGlyph({ kind, size = 20 }) {
+  if (kind === 'image') return <ImageIcon size={size} strokeWidth={1.7} />;
+  if (kind === 'source') return <FileCode2 size={size} strokeWidth={1.7} />;
+  if (kind === 'archive') return <Archive size={size} strokeWidth={1.7} />;
+  if (kind === 'model') return <Box size={size} strokeWidth={1.7} />;
+  return <File size={size} strokeWidth={1.7} />;
+}
+
+function SectionHeading({ index, title, action }) {
+  return <div className="section-heading"><span className="section-index">{index}</span><h3>{title}</h3>{action}</div>;
+}
+
+function DocumentPreview({ asset }) {
+  const [content, setContent] = useState('');
+  useEffect(() => {
+    if (!asset || asset.kind !== 'document' || asset.size > 1024 * 1024) return;
+    const controller = new AbortController();
+    fetch(assetUrl(asset.path), { signal: controller.signal }).then(res => res.text()).then(setContent).catch(() => {});
+    return () => controller.abort();
+  }, [asset]);
+  if (asset?.kind !== 'document') return null;
+  return <div className="document-overlay"><pre>{content || '正在读取文档…'}</pre></div>;
+}
+
+function CharacterPanel({ config, character, selection, onCharacter, onSelection, animation, onAnimation, animationPaused, onAnimationPaused, animationSpeed, onAnimationSpeed }) {
+  const gender = character?.gender || 'Male';
+  const teen = character?.teen || false;
+  const style = selection.style || 'Knight';
+  const availableParts = config.parts.filter(part => part.gender === gender);
+  const availableHair = config.hair.filter(item => item.gender === gender && item.teen === teen);
+  const accessories = availableParts.filter(part => part.slot === 'Acc');
+  const animationNames = config.animationLibrary?.clips || [];
+  const featuredAvailable = featuredActions.filter(name => animationNames.includes(name));
+  const groupedHandItems = useMemo(() => {
+    const groups = new Map();
+    for (const item of config.handItems.filter(item => !item.shield)) {
+      if (!groups.has(item.pack)) groups.set(item.pack, []);
+      groups.get(item.pack).push(item);
+    }
+    return [...groups];
+  }, [config]);
+
+  function chooseCharacter(next) {
+    onCharacter(next.id);
+    onSelection(previous => ({
+      ...createPreset(config, next.gender, previous.style || 'Knight'),
+      rightHand: previous.rightHand,
+      leftHand: previous.leftHand,
+    }));
+  }
+  function chooseStyle(next) {
+    onSelection(previous => ({
+      ...createPreset(config, gender, next),
+      hair: previous.hair,
+      rightHand: previous.rightHand,
+      leftHand: previous.leftHand,
+    }));
+  }
+  function chooseSlot(slot, path) {
+    onSelection(previous => ({ ...previous, slots: { ...previous.slots, [slot]: path } }));
+  }
+  function addAccessory(path) {
+    if (!path) return;
+    onSelection(previous => ({ ...previous, accessories: [...new Set([...previous.accessories, path])] }));
+  }
+  function removeAccessory(path) {
+    onSelection(previous => ({ ...previous, accessories: previous.accessories.filter(item => item !== path) }));
+  }
+
+  return <div className="panel-body">
+    <div className="panel-intro">
+      <div className="eyebrow"><Sparkles size={13} /> CHARACTER STUDIO</div>
+      <h2>自由搭配</h2>
+      <p>从人物、服装部件到手持装备，实时拼出你的角色。</p>
+    </div>
+
+    <section className="panel-section">
+      <SectionHeading index="01" title="选择人物" />
+      <div className="character-grid">
+        {config.characters.map(item => <button key={item.id} className={`character-choice ${item.id === character?.id ? 'selected' : ''}`} onClick={() => chooseCharacter(item)}>
+          <span className="character-figure"><span className={item.gender === 'Female' ? 'figure-female' : ''}>♟</span></span>
+          <span>{item.label}</span>
+          {item.id === character?.id && <Check size={14} />}
+        </button>)}
+      </div>
+    </section>
+
+    <section className="panel-section">
+      <SectionHeading index="02" title="服装套系" action={<button className="text-button" onClick={() => onSelection(previous => ({ ...previous, slots: {}, accessories: [], style: '' }))}>清空服装</button>} />
+      <div className="style-grid">
+        {styles.map(item => <button key={item} className={`style-choice ${style === item ? 'selected' : ''}`} onClick={() => chooseStyle(item)}>
+          <span className="style-mark">{({ Knight: '✦', Ranger: '⌁', Wizard: '✳', Noble: '◆', Peasant: '◇' })[item]}</span>
+          {STYLE_LABELS[item]}
+        </button>)}
+      </div>
+      <p className="section-note">套系会填入一组部件，下方每个位置都可单独更换。</p>
+    </section>
+
+    <section className="panel-section">
+      <SectionHeading index="03" title="动作预览" />
+      <div className="motion-picker">
+        <select value={animation} onChange={event => onAnimation(event.target.value)} aria-label="选择人物动作">
+          <optgroup label="常用动作">{featuredAvailable.map(name => <option key={name} value={name}>{actionLabel(name)}</option>)}</optgroup>
+          <optgroup label={`全部动作 · ${animationNames.length}`}>{animationNames.filter(name => !featuredAvailable.includes(name)).map(name => <option key={name} value={name}>{actionLabel(name)}</option>)}</optgroup>
+        </select>
+        <div className="motion-controls">
+          <button onClick={() => onAnimationPaused(!animationPaused)}>{animationPaused ? '▶ 继续播放' : 'Ⅱ 暂停动作'}</button>
+          <label>速度 <select value={animationSpeed} onChange={event => onAnimationSpeed(Number(event.target.value))}><option value={0.5}>0.5×</option><option value={1}>1×</option><option value={1.5}>1.5×</option><option value={2}>2×</option></select></label>
+        </div>
+      </div>
+      <p className="section-note">{animationNames.length} 个动作；首次播放需加载动作资源。</p>
+    </section>
+
+    <section className="panel-section">
+      <SectionHeading index="04" title="分件混搭" />
+      <div className="slot-list">
+        {slots.map(slot => <label className="slot-row" key={slot}>
+          <span className="slot-label">{SLOT_LABELS[slot]}</span>
+          <select value={selection.slots?.[slot] || ''} onChange={event => chooseSlot(slot, event.target.value)}>
+            <option value="">不装备</option>
+            {availableParts.filter(part => part.slot === slot).map(part => <option key={part.path} value={part.path}>{STYLE_LABELS[part.style]} · {part.variant.replace(new RegExp(`^${slot}_?`), '').replaceAll('_', ' ') || '基础款'}</option>)}
+          </select>
+        </label>)}
+      </div>
+      <div className="accessory-block">
+        <div className="minor-label">配饰 <span>可叠加</span></div>
+        <select value="" onChange={event => addAccessory(event.target.value)}>
+          <option value="">+ 添加肩甲 / 围巾 / 护颈…</option>
+          {accessories.filter(item => !selection.accessories.includes(item.path)).map(item => <option key={item.path} value={item.path}>{STYLE_LABELS[item.style]} · {item.variant.replace('Acc_', '').replaceAll('_', ' ')}</option>)}
+        </select>
+        {selection.accessories.length > 0 && <div className="tag-list">{selection.accessories.map(path => {
+          const item = accessories.find(part => part.path === path);
+          return <button key={path} className="accessory-tag" onClick={() => removeAccessory(path)}>{item ? STYLE_LABELS[item.style] + ' · ' + item.variant.replace('Acc_', '').replaceAll('_', ' ') : displayName(path.split('/').pop())}<X size={12} /></button>;
+        })}</div>}
+      </div>
+    </section>
+
+    <section className="panel-section">
+      <SectionHeading index="05" title="发型与装备" />
+      <div className="slot-list">
+        <label className="slot-row"><span className="slot-label">发型</span><select value={selection.hair || ''} onChange={event => onSelection(previous => ({ ...previous, hair: event.target.value }))}>
+          <option value="">不装备</option>
+          {availableHair.map(item => <option key={item.path} value={item.path}>{displayName(item.name.replace('Hair_', ''))}</option>)}
+        </select></label>
+        <label className="slot-row"><span className="slot-label">右手</span><select value={selection.rightHand || ''} onChange={event => onSelection(previous => ({ ...previous, rightHand: event.target.value }))}>
+          <option value="">不装备</option>
+          {groupedHandItems.map(([pack, items]) => <optgroup key={pack} label={PACK_LABELS[pack] || pack}>{items.map(item => <option key={item.path} value={item.path}>{displayName(item.name)}</option>)}</optgroup>)}
+        </select></label>
+        <label className="slot-row"><span className="slot-label">左手</span><select value={selection.leftHand || ''} onChange={event => onSelection(previous => ({ ...previous, leftHand: event.target.value }))}>
+          <option value="">不装备</option>
+          {config.handItems.filter(item => item.shield).map(item => <option key={item.path} value={item.path}>{displayName(item.name)}</option>)}
+        </select></label>
+      </div>
+      <p className="section-note">服装与人物共用骨骼定位；手持物会跟随手部位置摆放。</p>
+    </section>
+  </div>;
+}
+
+function AssetPanel({ asset, config, onEquip }) {
+  if (!asset) return null;
+  const role = assetRole(asset, config);
+  return <div className="panel-body">
+    <div className="panel-intro asset-intro">
+      <div className="eyebrow"><Package size={13} /> ASSET INSPECTOR</div>
+      <div className="asset-title-icon"><FileGlyph kind={asset.kind} size={27} /></div>
+      <h2>{displayName(asset.name)}</h2>
+      <p>{KIND_LABELS[asset.kind] || '资源'} · {PACK_LABELS[asset.pack] || asset.pack}</p>
+    </div>
+    <div className="asset-actions">
+      {role && <button className="primary-button" onClick={() => onEquip(role)}><Layers3 size={16} /> 加入人物搭配</button>}
+      <div className="read-only-badge">仅供在线预览</div>
+    </div>
+    <section className="panel-section">
+      <SectionHeading index="01" title="资源信息" />
+      <dl className="metadata-list">
+        <div><dt>格式</dt><dd>{asset.extension.toUpperCase()}</dd></div>
+        <div><dt>文件大小</dt><dd>{formatSize(asset.size)}</dd></div>
+        <div><dt>所属素材包</dt><dd>{PACK_LABELS[asset.pack] || asset.pack}</dd></div>
+        <div><dt>预览方式</dt><dd>{asset.kind === 'image' ? '图片' : asset.previewPath ? (asset.previewPath === asset.path ? '原文件' : '对应的导出模型') : '暂不支持预览'}</dd></div>
+      </dl>
+    </section>
+    <section className="panel-section">
+      <SectionHeading index="02" title="文件位置" />
+      <div className="path-box">{asset.path}</div>
+      {asset.previewPath && asset.previewPath !== asset.path && <p className="section-note">当前预览使用：{asset.previewPath.split('/').pop()}</p>}
+    </section>
+    {asset.kind === 'source' && <div className="info-callout"><CircleHelp size={17} /><span>Blender 源文件仅使用同名导出模型预览，原始工程不对外提供。</span></div>}
+  </div>;
+}
+
+export default function App() {
+  const [summary, setSummary] = useState(null);
+  const [apiError, setApiError] = useState('');
+  const [assets, setAssets] = useState({ total: 0, items: [] });
+  const [loadingAssets, setLoadingAssets] = useState(false);
+  const [scope, setScope] = useState('model');
+  const [pack, setPack] = useState('');
+  const [format, setFormat] = useState('');
+  const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [mode, setMode] = useState('character');
+  const [asset, setAsset] = useState(null);
+  const [characterId, setCharacterId] = useState('Regular_Male');
+  const [selection, setSelection] = useState({ style: '', slots: {}, accessories: [], hair: '', rightHand: '', leftHand: '' });
+  const [characterAnimation, setCharacterAnimation] = useState('Idle_Loop');
+  const [animationPaused, setAnimationPaused] = useState(false);
+  const [animationSpeed, setAnimationSpeed] = useState(1);
+  const [mobileSidebar, setMobileSidebar] = useState(false);
+  const [mobilePanel, setMobilePanel] = useState(false);
+
+  useEffect(() => {
+    fetch('/api/summary').then(res => { if (!res.ok) throw new Error('资源索引加载失败'); return res.json(); }).then(data => {
+      setSummary(data);
+      const first = data.config.characters.find(item => item.id === 'Regular_Male') || data.config.characters[0];
+      if (first) {
+        setCharacterId(first.id);
+        setSelection(createPreset(data.config, first.gender, 'Knight'));
+      }
+    }).catch(error => setApiError(error.message));
+  }, []);
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(search), 220);
+    return () => clearTimeout(timer);
+  }, [search]);
+  useEffect(() => {
+    const controller = new AbortController();
+    const params = new URLSearchParams({ scope, page: String(page), pageSize: '30' });
+    if (pack) params.set('pack', pack);
+    if (format) params.set('format', format);
+    if (debouncedSearch) params.set('q', debouncedSearch);
+    setLoadingAssets(true);
+    fetch(`/api/assets?${params}`, { signal: controller.signal }).then(res => res.json()).then(data => {
+      setAssets(data); setLoadingAssets(false);
+    }).catch(error => { if (error.name !== 'AbortError') { setApiError(error.message); setLoadingAssets(false); } });
+    return () => controller.abort();
+  }, [scope, pack, format, debouncedSearch, page, summary]);
+
+  const config = summary?.config;
+  const character = config?.characters.find(item => item.id === characterId);
+  const currentPack = mode === 'asset' ? asset?.pack : 'Modular Character Outfits - Fantasy[Source]';
+  const pageCount = Math.max(1, Math.ceil(assets.total / 30));
+  const formatOptions = useMemo(() => {
+    const allowed = scope === 'model' ? ['.gltf', '.glb', '.fbx', '.obj']
+      : scope === 'image' ? ['.png', '.jpg', '.jpeg', '.webp']
+        : scope === 'source' ? ['.blend'] : null;
+    return (summary?.formats || []).filter(item => !allowed || allowed.includes(item.name));
+  }, [summary, scope]);
+
+  function changeScope(value) { setScope(value); setFormat(''); setPage(1); }
+  function changePack(value) { setPack(value); setPage(1); }
+  function changeFormat(value) { setFormat(value); setPage(1); }
+  function openAsset(item) { setAsset(item); setMode('asset'); setMobileSidebar(false); setMobilePanel(false); }
+  function backToCharacter() { setMode('character'); setMobilePanel(false); }
+  function equip(role) {
+    if (!config) return;
+    if (role.type === 'character') {
+      setCharacterId(role.value.id);
+      setSelection(createPreset(config, role.value.gender, selection.style || 'Knight'));
+    } else if (role.type === 'outfit') {
+      const match = config.characters.find(item => item.gender === role.value.gender && !item.teen);
+      if (match) setCharacterId(match.id);
+      setSelection(createPreset(config, role.value.gender, role.value.style, role.value.variant));
+    } else if (role.type === 'part') {
+      const nextGender = role.value.gender;
+      if (character?.gender !== nextGender) {
+        const match = config.characters.find(item => item.gender === nextGender && !item.teen);
+        if (match) setCharacterId(match.id);
+        setSelection(createPreset(config, nextGender, role.value.style));
+      }
+      setSelection(previous => role.value.slot === 'Acc'
+        ? { ...previous, accessories: [...new Set([...previous.accessories, role.value.path])] }
+        : { ...previous, slots: { ...previous.slots, [role.value.slot]: role.value.path } });
+    } else if (role.type === 'hair') {
+      const next = config.characters.find(item => item.gender === role.value.gender && item.teen === role.value.teen);
+      if (next && next.id !== characterId) {
+        setCharacterId(next.id);
+        setSelection(createPreset(config, next.gender, selection.style || 'Knight'));
+      }
+      setSelection(previous => ({ ...previous, hair: role.value.path }));
+    } else if (role.type === 'shield') {
+      setSelection(previous => ({ ...previous, leftHand: role.value.path }));
+    } else if (role.type === 'hand') {
+      setSelection(previous => ({ ...previous, rightHand: role.value.path }));
+    }
+    setMode('character');
+    setMobilePanel(false);
+  }
+  async function reindex() {
+    try {
+      const response = await fetch('/api/reindex', { method: 'POST' });
+      if (!response.ok) throw new Error('刷新失败');
+      setSummary(await response.json());
+      setApiError('');
+    } catch (error) { setApiError(error.message); }
+  }
+
+  return <div className="app-shell">
+    <header className="topbar">
+      <button className="mobile-menu" onClick={() => setMobileSidebar(true)} aria-label="打开素材目录"><Menu size={21} /></button>
+      <div className="brand"><div className="brand-symbol"><Box size={19} strokeWidth={1.8} /></div><div><strong>材质图鉴</strong><span>MATERIAL ATLAS</span></div></div>
+      <div className="topbar-divider" />
+      <div className="topbar-caption">3D 资源查看与角色搭配工作台</div>
+      <div className="topbar-spacer" />
+      <div className="source-status"><span className="status-dot" /> 本地素材库 <strong>{summary ? summary.total.toLocaleString() : '—'}</strong> 个文件</div>
+      <button className="mobile-panel-button" onClick={() => setMobilePanel(true)}><SlidersHorizontal size={19} /></button>
+    </header>
+
+    <div className="workspace">
+      <aside className={`catalog-sidebar ${mobileSidebar ? 'mobile-open' : ''}`}>
+        <div className="sidebar-header">
+          <div><div className="eyebrow">ASSET LIBRARY</div><h2>素材目录</h2></div>
+          <button className="icon-button" title="重新扫描素材目录" onClick={reindex}><RefreshCw size={17} /></button>
+          <button className="mobile-close" onClick={() => setMobileSidebar(false)}><X size={20} /></button>
+        </div>
+        <div className="catalog-controls">
+          <label className="search-box"><Search size={17} /><input value={search} placeholder="搜索名称或路径…" onChange={event => { setSearch(event.target.value); setPage(1); }} />{search && <button onClick={() => setSearch('')} aria-label="清除搜索"><X size={14} /></button>}</label>
+          <div className="scope-tabs">{scopes.map(item => <button key={item.value} className={scope === item.value ? 'active' : ''} onClick={() => changeScope(item.value)}>{item.label}</button>)}</div>
+          <div className="catalog-filter-row">
+            <label><FolderOpen size={15} /><select value={pack} onChange={event => changePack(event.target.value)}><option value="">全部素材包</option>{summary?.packs.map(item => <option key={item.name} value={item.name}>{PACK_LABELS[item.name] || item.name} · {item.models}</option>)}</select></label>
+            <label className="format-filter"><select value={format} onChange={event => changeFormat(event.target.value)}><option value="">全部格式</option>{formatOptions.map(item => <option key={item.name} value={item.name}>{item.name.toUpperCase()}</option>)}</select></label>
+          </div>
+          <div className="results-count"><span>{loadingAssets ? '正在检索…' : `${assets.total.toLocaleString()} 个结果`}</span><span>PAGE {page} / {pageCount}</span></div>
+        </div>
+        <div className="asset-list">
+          {assets.items.map(item => <button key={item.path} className={`asset-row ${mode === 'asset' && asset?.path === item.path ? 'selected' : ''}`} onClick={() => openAsset(item)}>
+            <span className={`asset-glyph kind-${item.kind}`}><FileGlyph kind={item.kind} /></span>
+            <span className="asset-row-main"><strong title={item.name}>{displayName(item.name)}</strong><small>{PACK_LABELS[item.pack] || item.pack}</small></span>
+            <span className="asset-extension">{item.extension.replace('.', '').toUpperCase()}</span>
+          </button>)}
+          {!loadingAssets && assets.items.length === 0 && <div className="no-results"><Search size={27} /><strong>没有找到资源</strong><span>换个关键词或筛选条件试试</span></div>}
+        </div>
+        <div className="catalog-pagination"><button disabled={page <= 1} onClick={() => setPage(page - 1)}><ChevronLeft size={17} /> 上一页</button><span>{page} / {pageCount}</span><button disabled={page >= pageCount} onClick={() => setPage(page + 1)}>下一页 <ChevronRight size={17} /></button></div>
+      </aside>
+
+      <main className="main-area">
+        <div className="main-topline"><span>WORKSPACE / {mode === 'character' ? 'CHARACTER STUDIO' : 'ASSET INSPECTOR'}</span><span className="topline-pack"><Package size={14} /> {PACK_LABELS[currentPack] || currentPack}</span></div>
+        <div className="main-heading">
+          <div><div className="heading-kicker">{mode === 'character' ? '创造你的冒险者' : '探索素材细节'}</div><h1>{mode === 'character' ? '角色搭配工坊' : asset ? displayName(asset.name) : '资源查看器'}</h1><p>{mode === 'character' ? '让人物、服装与装备在同一个三维空间里相遇。' : asset?.path || ''}</p></div>
+          <div className="mode-switch"><button className={mode === 'character' ? 'active' : ''} onClick={backToCharacter}><Layers3 size={16} /> 人物搭配</button><button className={mode === 'asset' ? 'active' : ''} onClick={() => { if (asset) setMode('asset'); else setMobileSidebar(true); }}><Box size={16} /> 资源查看</button></div>
+        </div>
+        <div className="viewer-frame">
+          <div className="viewer-topbar"><span className="viewer-live"><span /> LIVE PREVIEW</span><span>{mode === 'character' ? `${character?.label || '人物'} / ${STYLE_LABELS[selection.style] || '原始角色'}` : asset?.extension.toUpperCase() || 'MODEL'}</span></div>
+          <ViewerStage mode={mode} asset={asset} character={character} selection={selection} animationLibrary={config?.animationLibrary} characterAnimation={characterAnimation} animationPaused={animationPaused} animationSpeed={animationSpeed} />
+          {mode === 'asset' && <DocumentPreview asset={asset} />}
+        </div>
+        <div className="bottom-strip"><div><span className="strip-index">01</span><span>挑选人物</span></div><div><span className="strip-index">02</span><span>组合服装</span></div><div><span className="strip-index">03</span><span>搭配装备</span></div><div className="strip-footnote">基于 Three.js 实时渲染</div></div>
+        {apiError && <div className="api-error">{apiError}</div>}
+      </main>
+
+      <aside className={`detail-sidebar ${mobilePanel ? 'mobile-open' : ''}`}>
+        <div className="detail-mobile-bar"><strong>{mode === 'character' ? '搭配工作台' : '资源详情'}</strong><button onClick={() => setMobilePanel(false)}><X size={20} /></button></div>
+        {config && (mode === 'character'
+          ? <CharacterPanel config={config} character={character} selection={selection} onCharacter={setCharacterId} onSelection={setSelection} animation={characterAnimation} onAnimation={setCharacterAnimation} animationPaused={animationPaused} onAnimationPaused={setAnimationPaused} animationSpeed={animationSpeed} onAnimationSpeed={setAnimationSpeed} />
+          : <AssetPanel asset={asset} config={config} onEquip={equip} />)}
+      </aside>
+    </div>
+    {(mobileSidebar || mobilePanel) && <button className="mobile-backdrop" aria-label="关闭侧栏" onClick={() => { setMobileSidebar(false); setMobilePanel(false); }} />}
+  </div>;
+}

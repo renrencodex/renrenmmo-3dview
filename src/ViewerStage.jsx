@@ -1,0 +1,584 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
+import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
+import { MTLLoader } from 'three/addons/loaders/MTLLoader.js';
+import { Focus, Grid3X3, LoaderCircle, Pause, Play, RotateCcw, ScanFace } from './icons.jsx';
+import { assetUrl, displayName } from './lib/assets.js';
+
+const gltfLoader = new GLTFLoader();
+THREE.Cache.enabled = true;
+const characterAnimationCache = new Map();
+const scaledAnimationCache = new WeakMap();
+const sharedTextures = new WeakMap();
+const textureOwners = new WeakMap();
+
+function textureSignature(texture) {
+  return [
+    texture.colorSpace, texture.channel, texture.mapping,
+    texture.wrapS, texture.wrapT, texture.magFilter, texture.minFilter,
+    texture.flipY, texture.generateMipmaps, texture.premultiplyAlpha,
+    texture.repeat.x, texture.repeat.y, texture.offset.x, texture.offset.y,
+    texture.center.x, texture.center.y, texture.rotation,
+  ].join('|');
+}
+
+function shareModelTextures(root) {
+  const materials = new Set();
+  root.traverse(child => {
+    const values = Array.isArray(child.material) ? child.material : child.material ? [child.material] : [];
+    values.forEach(material => materials.add(material));
+  });
+  for (const material of materials) {
+    for (const [key, texture] of Object.entries(material)) {
+      if (!texture?.isTexture || !texture.source?.data || typeof texture.source.data !== 'object') continue;
+      const image = texture.source.data;
+      let choices = sharedTextures.get(image);
+      if (!choices) {
+        choices = new Map();
+        sharedTextures.set(image, choices);
+      }
+      const signature = textureSignature(texture);
+      let canonical = choices.get(signature);
+      if (!canonical) {
+        canonical = texture;
+        choices.set(signature, canonical);
+        textureOwners.set(canonical, { count: 0, image, choices, signature });
+      } else if (canonical !== texture) {
+        material[key] = canonical;
+        texture.dispose();
+      }
+      textureOwners.get(canonical).count++;
+    }
+  }
+}
+
+function getCharacterAnimations(assetPath) {
+  if (!characterAnimationCache.has(assetPath)) {
+    const request = loadModel(assetPath).then(result => {
+      disposeRoot(result.object);
+      return result.animations;
+    }).catch(error => {
+      characterAnimationCache.delete(assetPath);
+      throw error;
+    });
+    characterAnimationCache.set(assetPath, request);
+  }
+  return characterAnimationCache.get(assetPath);
+}
+
+function clipForScale(clip, scale) {
+  if (scale === 1) return clip;
+  let variants = scaledAnimationCache.get(clip);
+  if (!variants) {
+    variants = new Map();
+    scaledAnimationCache.set(clip, variants);
+  }
+  const key = scale.toFixed(3);
+  if (!variants.has(key)) {
+    const scaled = clip.clone();
+    for (const track of scaled.tracks) {
+      if (!track.name.endsWith('.position')) continue;
+      for (let index = 0; index < track.values.length; index++) track.values[index] *= scale;
+    }
+    variants.set(key, scaled);
+  }
+  return variants.get(key);
+}
+
+function playCharacterClip(context, clipName) {
+  const clip = context.characterClips?.find(item => item.name === clipName);
+  if (!clip) return;
+  context.mixers = [];
+  for (const root of context.animatedRoots || []) {
+    const mixer = new THREE.AnimationMixer(root.object);
+    mixer.clipAction(clipForScale(clip, root.positionScale)).play();
+    context.mixers.push(mixer);
+  }
+}
+
+async function loadModel(assetPath) {
+  const extension = assetPath.split('.').pop().toLowerCase();
+  const url = assetUrl(assetPath);
+  const resourceDirectory = assetUrl(assetPath.slice(0, assetPath.lastIndexOf('/') + 1));
+  if (extension === 'gltf' || extension === 'glb') {
+    const gltf = await gltfLoader.loadAsync(url);
+    return { object: gltf.scene, animations: gltf.animations || [] };
+  }
+  if (extension === 'fbx') {
+    const loader = new FBXLoader();
+    loader.setResourcePath(resourceDirectory);
+    const object = await loader.loadAsync(url);
+    return { object, animations: object.animations || [] };
+  }
+  if (extension === 'obj') {
+    const loader = new OBJLoader();
+    const mtlPath = assetPath.replace(/\.obj$/i, '.mtl');
+    try {
+      const mtlLoader = new MTLLoader();
+      mtlLoader.setResourcePath(resourceDirectory);
+      const materials = await mtlLoader.loadAsync(assetUrl(mtlPath));
+      materials.preload();
+      loader.setMaterials(materials);
+    } catch { /* OBJ geometry is still useful when MTL is absent. */ }
+    const object = await loader.loadAsync(url);
+    return { object, animations: [] };
+  }
+  throw new Error('此文件格式不支持三维预览');
+}
+
+function decorateMeshes(root) {
+  root.traverse(child => {
+    if (!child.isMesh) return;
+    child.castShadow = true;
+    child.receiveShadow = true;
+    if (Array.isArray(child.material)) child.material.forEach(mat => { if (mat) mat.side = THREE.DoubleSide; });
+    else if (child.material) child.material.side = THREE.DoubleSide;
+  });
+}
+
+function disposeRoot(root) {
+  if (!root) return;
+  const geometries = new Set();
+  const materials = new Set();
+  root.traverse(child => {
+    if (child.geometry) geometries.add(child.geometry);
+    const values = Array.isArray(child.material) ? child.material : child.material ? [child.material] : [];
+    values.forEach(mat => materials.add(mat));
+  });
+  materials.forEach(mat => {
+    for (const value of Object.values(mat)) {
+      if (!value?.isTexture) continue;
+      const owner = textureOwners.get(value);
+      if (!owner) {
+        value.dispose();
+        continue;
+      }
+      owner.count--;
+      if (owner.count === 0) {
+        owner.choices.delete(owner.signature);
+        if (!owner.choices.size) sharedTextures.delete(owner.image);
+        textureOwners.delete(value);
+        value.dispose();
+      }
+    }
+    mat.dispose();
+  });
+  geometries.forEach(item => item.dispose());
+}
+
+function fitSingleModel(root) {
+  root.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(root);
+  const size = box.getSize(new THREE.Vector3());
+  const longest = Math.max(size.x, size.y, size.z);
+  if (Number.isFinite(longest) && longest > 0) {
+    root.scale.multiplyScalar(2.8 / longest);
+    root.updateMatrixWorld(true);
+    const scaledBox = new THREE.Box3().setFromObject(root);
+    const center = scaledBox.getCenter(new THREE.Vector3());
+    root.position.x -= center.x;
+    root.position.z -= center.z;
+    root.position.y -= scaledBox.min.y;
+  }
+}
+
+function positionCharacter(root) {
+  root.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(root);
+  if (!box.isEmpty()) {
+    const center = box.getCenter(new THREE.Vector3());
+    root.position.x -= center.x;
+    root.position.z -= center.z;
+    root.position.y -= box.min.y;
+  }
+}
+
+function propLength(name, shield) {
+  if (shield) return 0.85;
+  if (/dagger|pistol|revolver|potion|key|ring/i.test(name)) return 0.48;
+  if (/spear|staff|scythe|bow|claymore/i.test(name)) return 1.25;
+  if (/gun|rifle|shotgun/i.test(name)) return 0.92;
+  return 0.95;
+}
+
+function attachHandItem(characterRoot, loaded, handName, label, shield = false) {
+  const bone = characterRoot.getObjectByName(handName);
+  if (!bone) {
+    characterRoot.add(loaded.object);
+    return;
+  }
+  characterRoot.updateMatrixWorld(true);
+  const handPosition = bone.getWorldPosition(new THREE.Vector3());
+  const item = loaded.object;
+  const orient = new THREE.Group();
+  orient.add(item);
+  orient.updateMatrixWorld(true);
+  let box = new THREE.Box3().setFromObject(orient);
+  const size = box.getSize(new THREE.Vector3());
+  if (!shield) {
+    if (size.x > size.y && size.x > size.z) item.rotation.z = Math.PI / 2;
+    else if (size.z > size.y && size.z > size.x) item.rotation.x = -Math.PI / 2;
+  } else if (size.z > size.x && size.z > size.y) {
+    item.rotation.y = Math.PI / 2;
+  }
+  orient.updateMatrixWorld(true);
+  box = new THREE.Box3().setFromObject(orient);
+  const dimension = box.getSize(new THREE.Vector3());
+  const longest = Math.max(dimension.x, dimension.y, dimension.z) || 1;
+  orient.scale.setScalar(propLength(label, shield) / longest);
+  orient.updateMatrixWorld(true);
+  box = new THREE.Box3().setFromObject(orient);
+  const center = box.getCenter(new THREE.Vector3());
+  orient.position.set(-center.x, shield ? -center.y : -box.min.y - 0.12, -center.z);
+  const pivot = new THREE.Group();
+  pivot.position.copy(characterRoot.worldToLocal(handPosition.clone()));
+  pivot.position.y += shield ? -0.17 : -0.10;
+  pivot.position.z += shield ? 0.14 : 0.01;
+  pivot.rotation.z = handName === 'hand_r' ? -0.26 : 0.26;
+  pivot.add(orient);
+  characterRoot.add(pivot);
+  characterRoot.updateMatrixWorld(true);
+  bone.attach(pivot);
+}
+
+function frameCamera(context, root) {
+  root.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(root);
+  if (box.isEmpty()) return;
+  const center = box.getCenter(new THREE.Vector3());
+  const sphere = box.getBoundingSphere(new THREE.Sphere());
+  const distance = Math.max(sphere.radius * 3.15, 3.8);
+  context.controls.target.copy(center);
+  context.camera.position.set(center.x + distance * 0.46, center.y + distance * 0.28, center.z + distance * 0.89);
+  context.camera.near = Math.max(0.01, distance / 200);
+  context.camera.far = Math.max(100, distance * 30);
+  context.camera.updateProjectionMatrix();
+  context.controls.update();
+  context.frame = { center: center.clone(), distance };
+}
+
+export default function ViewerStage({ mode, asset, character, selection, animationLibrary, characterAnimation, animationPaused, animationSpeed }) {
+  const hostRef = useRef(null);
+  const contextRef = useRef(null);
+  const loadIdRef = useRef(0);
+  const framedKeyRef = useRef('');
+  const gridPreferenceRef = useRef(true);
+  const characterAnimationRef = useRef(characterAnimation);
+  const [loading, setLoading] = useState(false);
+  const [animationLoading, setAnimationLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [clips, setClips] = useState([]);
+  const [activeClip, setActiveClip] = useState(0);
+  const [showGrid, setShowGrid] = useState(true);
+  const [autoRotate, setAutoRotate] = useState(false);
+  const previewPath = asset?.previewPath || null;
+  const previewExt = previewPath?.split('.').pop().toLowerCase();
+  const modelVisible = mode === 'character' ? Boolean(character) : ['gltf', 'glb', 'fbx', 'obj'].includes(previewExt);
+  const imageVisible = mode === 'asset' && asset?.kind === 'image';
+  const loadKey = useMemo(() => mode === 'character'
+    ? JSON.stringify({ id: character?.id, selection })
+    : `asset:${previewPath}`, [mode, character?.id, selection, previewPath]);
+
+  useEffect(() => {
+    const host = hostRef.current;
+    if (!host) return;
+    let renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    } catch {
+      setError('浏览器无法启动 WebGL。请启用硬件加速后重试。');
+      return;
+    }
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.setSize(host.clientWidth, host.clientHeight);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.75;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    host.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(42, host.clientWidth / host.clientHeight, 0.01, 150);
+    camera.position.set(2.2, 2.0, 4.6);
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+    controls.minDistance = 0.7;
+    controls.maxDistance = 80;
+    controls.target.set(0, 1, 0);
+    controls.update();
+
+    scene.add(new THREE.HemisphereLight('#e7f6ff', '#594a31', 3.2));
+    const key = new THREE.DirectionalLight('#fff0d9', 4.3);
+    key.position.set(4, 8, 5);
+    key.castShadow = true;
+    key.shadow.mapSize.set(1024, 1024);
+    key.shadow.camera.left = -6;
+    key.shadow.camera.right = 6;
+    key.shadow.camera.top = 8;
+    key.shadow.camera.bottom = -6;
+    key.shadow.bias = -0.00015;
+    scene.add(key);
+    const rim = new THREE.DirectionalLight('#79c9ce', 2.0);
+    rim.position.set(-5, 4, -4);
+    scene.add(rim);
+    const fill = new THREE.DirectionalLight('#f4b66b', 1.0);
+    fill.position.set(-3, 2, 5);
+    scene.add(fill);
+
+    const platform = new THREE.Mesh(
+      new THREE.CylinderGeometry(2.65, 2.8, 0.12, 96),
+      new THREE.MeshStandardMaterial({ color: '#2b3431', metalness: 0.2, roughness: 0.78 }),
+    );
+    platform.position.y = -0.10;
+    platform.receiveShadow = true;
+    scene.add(platform);
+    const rimRing = new THREE.Mesh(
+      new THREE.TorusGeometry(2.66, 0.009, 8, 128),
+      new THREE.MeshBasicMaterial({ color: '#b99455', transparent: true, opacity: 0.6 }),
+    );
+    rimRing.rotation.x = Math.PI / 2;
+    rimRing.position.y = -0.035;
+    scene.add(rimRing);
+    const grid = new THREE.GridHelper(5.2, 18, '#7c745d', '#5c6862');
+    grid.position.y = -0.03;
+    grid.material.transparent = true;
+    grid.material.opacity = 0.22;
+    scene.add(grid);
+    const root = new THREE.Group();
+    scene.add(root);
+
+    const context = { renderer, scene, camera, controls, root, grid, platform, rimRing, mixers: [], animatedRoots: [], characterClips: null, animations: [], animationPaused, playbackSpeed: animationSpeed, frame: null };
+    contextRef.current = context;
+    const observer = new ResizeObserver(() => {
+      const width = Math.max(1, host.clientWidth);
+      const height = Math.max(1, host.clientHeight);
+      renderer.setSize(width, height);
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+    });
+    observer.observe(host);
+    const clock = new THREE.Clock();
+    renderer.setAnimationLoop(() => {
+      const delta = clock.getDelta();
+      if (!context.animationPaused) for (const mixer of context.mixers) mixer.update(delta * context.playbackSpeed);
+      controls.update();
+      renderer.render(scene, camera);
+    });
+
+    return () => {
+      observer.disconnect();
+      renderer.setAnimationLoop(null);
+      disposeRoot(root);
+      controls.dispose();
+      renderer.dispose();
+      renderer.domElement.remove();
+      contextRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    const context = contextRef.current;
+    if (!context) return;
+    const token = ++loadIdRef.current;
+    if (!modelVisible) {
+      context.mixers = [];
+      context.animatedRoots = [];
+      context.characterClips = null;
+      disposeRoot(context.root);
+      context.root.clear();
+      context.platform.visible = false;
+      context.rimRing.visible = false;
+      context.grid.visible = false;
+      setClips([]);
+      setLoading(false);
+      setAnimationLoading(false);
+      setError('');
+      return;
+    }
+    setLoading(true);
+    setAnimationLoading(false);
+    setError('');
+    setClips([]);
+    const staged = new THREE.Group();
+    const paths = mode === 'character'
+      ? [Object.values(selection.slots || {}), selection.accessories || [], [selection.hair, selection.rightHand, selection.leftHand]].flat().filter(Boolean)
+      : [previewPath];
+    const dressed = mode === 'character' && (Object.values(selection.slots || {}).some(Boolean) || selection.accessories?.length);
+    if (mode === 'character') paths.unshift(dressed ? character?.head : character?.full);
+
+    Promise.allSettled(paths.map(loadModel)).then(results => {
+      if (loadIdRef.current !== token) {
+        results.forEach(result => { if (result.status === 'fulfilled') disposeRoot(result.value.object); });
+        return;
+      }
+      const failures = results.filter(result => result.status === 'rejected');
+      const valid = results.map(result => result.status === 'fulfilled' ? result.value : null);
+      valid.forEach(item => {
+        if (!item) return;
+        decorateMeshes(item.object);
+        shareModelTextures(item.object);
+      });
+      THREE.Cache.clear();
+      if (mode === 'character') {
+        context.mixers = [];
+        context.animations = [];
+        context.characterClips = null;
+        context.animatedRoots = [];
+        const base = valid[0];
+        const teenPositionScale = character?.teen ? (character.gender === 'Female' ? 0.86 : 0.85) : 1;
+        if (base) {
+          staged.add(base.object);
+          context.animatedRoots.push({ object: base.object, positionScale: teenPositionScale });
+        }
+        const handStart = paths.length - [selection.rightHand, selection.leftHand].filter(Boolean).length;
+        for (let index = 1; index < valid.length; index++) {
+          const item = valid[index];
+          if (!item) continue;
+          const itemPath = paths[index];
+          if (itemPath === selection.rightHand && index >= handStart && base) {
+            attachHandItem(base.object, item, 'hand_r', itemPath.split('/').pop());
+          } else if (itemPath === selection.leftHand && index >= handStart && base) {
+            attachHandItem(base.object, item, 'hand_l', itemPath.split('/').pop(), true);
+          } else {
+            const adultOutfitPart = itemPath.startsWith('Modular Character Outfits - Fantasy[Source]/');
+            if (character?.teen && base && adultOutfitPart) {
+              const baseHand = base.object.getObjectByName('hand_r');
+              const partHand = item.object.getObjectByName('hand_r');
+              if (baseHand && partHand) {
+                const baseHeight = baseHand.getWorldPosition(new THREE.Vector3()).y;
+                const partHeight = partHand.getWorldPosition(new THREE.Vector3()).y;
+                if (partHeight > 0) item.object.scale.multiplyScalar(THREE.MathUtils.clamp(baseHeight / partHeight, 0.7, 1));
+              }
+            }
+            staged.add(item.object);
+            if (item.object.getObjectByName('root')) context.animatedRoots.push({ object: item.object, positionScale: adultOutfitPart ? 1 : teenPositionScale });
+          }
+        }
+        positionCharacter(staged);
+      } else if (valid[0]) {
+        staged.add(valid[0].object);
+        let visibleMeshes = 0;
+        let bones = 0;
+        valid[0].object.traverse(node => {
+          if (node.isMesh) visibleMeshes++;
+          if (node.isBone) bones++;
+        });
+        if (!visibleMeshes && bones) {
+          const skeleton = new THREE.SkeletonHelper(valid[0].object);
+          skeleton.material.dispose();
+          skeleton.material = new THREE.LineBasicMaterial({ color: '#d8be86', depthTest: false });
+          staged.add(skeleton);
+        }
+        fitSingleModel(staged);
+        const animationList = valid[0].animations;
+        if (animationList.length) {
+          const mixer = new THREE.AnimationMixer(valid[0].object);
+          mixer.clipAction(animationList[0]).play();
+          context.mixers = [mixer];
+          context.animations = animationList;
+          setClips(animationList.map((clip, index) => ({ name: clip.name || `动画 ${index + 1}`, index })));
+          setActiveClip(0);
+        } else {
+          context.mixers = [];
+          context.animations = [];
+        }
+      }
+      if (!staged.children.length) {
+        setError(failures[0]?.reason?.message || '模型未能加载');
+        setLoading(false);
+        return;
+      }
+      disposeRoot(context.root);
+      context.root.clear();
+      context.root.add(staged);
+      context.platform.visible = true;
+      context.rimRing.visible = true;
+      context.grid.visible = gridPreferenceRef.current;
+      if (mode === 'asset' || framedKeyRef.current !== character?.id) {
+        frameCamera(context, staged);
+        framedKeyRef.current = mode === 'character' ? character?.id : '';
+      }
+      setError(failures.length ? `${failures.length} 个部件加载失败，已显示其余模型。` : '');
+      setLoading(false);
+      if (mode === 'character' && animationLibrary?.path && context.animatedRoots.length) {
+        setAnimationLoading(true);
+        getCharacterAnimations(animationLibrary.path).then(animationClips => {
+          if (loadIdRef.current !== token) return;
+          context.characterClips = animationClips;
+          playCharacterClip(context, characterAnimationRef.current);
+          setAnimationLoading(false);
+        }).catch(animationError => {
+          if (loadIdRef.current !== token) return;
+          setError(`动作库加载失败：${animationError.message}`);
+          setAnimationLoading(false);
+        });
+      }
+    });
+    return () => { loadIdRef.current++; };
+  }, [loadKey, modelVisible, animationLibrary?.path]);
+
+  useEffect(() => {
+    gridPreferenceRef.current = showGrid;
+    const context = contextRef.current;
+    if (context) context.grid.visible = showGrid && modelVisible;
+  }, [showGrid, modelVisible]);
+  useEffect(() => {
+    const context = contextRef.current;
+    if (context) context.controls.autoRotate = autoRotate;
+  }, [autoRotate]);
+  useEffect(() => {
+    characterAnimationRef.current = characterAnimation;
+    const context = contextRef.current;
+    if (mode === 'character' && context?.characterClips) playCharacterClip(context, characterAnimation);
+  }, [characterAnimation, mode]);
+  useEffect(() => {
+    const context = contextRef.current;
+    if (context) {
+      context.animationPaused = mode === 'character' && animationPaused;
+      context.playbackSpeed = mode === 'character' ? animationSpeed : 1;
+    }
+  }, [animationPaused, animationSpeed, mode]);
+
+  function resetView() {
+    const context = contextRef.current;
+    if (context?.root.children.length) frameCamera(context, context.root);
+  }
+  function changeClip(index) {
+    const context = contextRef.current;
+    const mixer = context?.mixers[0];
+    if (!mixer || !context.animations?.[index]) return;
+    mixer.stopAllAction();
+    mixer.clipAction(context.animations[index]).reset().play();
+    setActiveClip(index);
+  }
+
+  return (
+    <div className="stage">
+      <div className="stage-glow" />
+      <div ref={hostRef} className="stage-canvas" style={{ visibility: modelVisible ? 'visible' : 'hidden' }} />
+      {imageVisible && <div className="image-preview"><img src={assetUrl(asset.path)} alt={asset.name} /></div>}
+      {!modelVisible && !imageVisible && <div className="empty-preview">
+        <div className="empty-preview-icon"><ScanFace size={34} strokeWidth={1.4} /></div>
+        <h2>{asset ? displayName(asset.name) : '选择一个素材'}</h2>
+        <p>{asset?.previewPath ? '此资源有对应的导出模型，可在资源详情中打开。' : '该格式暂不支持浏览器内预览。'}</p>
+      </div>}
+      {loading && <div className="stage-loading"><LoaderCircle className="spin" size={18} /> 正在装载模型…</div>}
+      {!loading && animationLoading && mode === 'character' && <div className="stage-loading"><LoaderCircle className="spin" size={18} /> 正在载入动作…</div>}
+      {error && <div className="stage-error">{error}</div>}
+      {modelVisible && <>
+        <div className="stage-hint">拖拽旋转 <span>·</span> 滚轮缩放 <span>·</span> 右键平移</div>
+        <div className="stage-toolbar">
+          <button title="重置视角" onClick={resetView}><Focus size={17} /></button>
+          <button title={autoRotate ? '停止旋转' : '自动旋转'} className={autoRotate ? 'active' : ''} onClick={() => setAutoRotate(value => !value)}>{autoRotate ? <Pause size={16} /> : <Play size={16} />}</button>
+          <button title={showGrid ? '隐藏网格' : '显示网格'} className={showGrid ? 'active' : ''} onClick={() => setShowGrid(value => !value)}><Grid3X3 size={17} /></button>
+        </div>
+        {clips.length > 0 && <div className="animation-picker"><RotateCcw size={14} /><select value={activeClip} onChange={event => changeClip(Number(event.target.value))}>{clips.map(clip => <option key={clip.index} value={clip.index}>{clip.name}</option>)}</select></div>}
+      </>}
+    </div>
+  );
+}
