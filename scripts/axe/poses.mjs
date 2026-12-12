@@ -1,0 +1,177 @@
+// Original animation keys in a Y-up space, facing +Z, with +X toward the lead side.
+// Hand centre relative to the shoulders (cm), prop pitch/yaw/bank/roll (degrees),
+// chest lean/turn/tilt, then pelvis drop/side shift/forward travel (cm).
+const rest = [0, -29, 37,  23, -7, -48, 0,   7, -10, -3,   7, -2, 0];
+const low = [0, -28, 38,  99, 0, -2, 0,     25, 4, 2,    17, 3, 4];
+const lift = [-9, 13, 35, -17, -16, -15, 0, -5, -20, -5,  6, -4, -3];
+
+// Poses shared between the single animation and the opening of the combo.
+// The brief, repeated keys are authored holds, also visible outside the viewer.
+const gather = [6, -35, 35, 40, 7, -39, -12, 13, 5, 1, 13, -1, -3];
+const coil = [39, 21, 9, 33, 131, -19, -66, -14, 71, 16, 11, -9, -15];
+const cut = [3, -7, 54, 88, -6, -5, -44, 16, -10, -6, 15, 6, 20];
+const cross = [-43, -29, 4, 119, -107, -7, -52, 26, -75, -16, 25, 7, 18];
+const sweep = [3, -13, 53, 89, -6, -5, -73, 12, -8, -3, 13, 5, 21];
+const finish = [-42, -19, -10, 99, -127, -4, -111, 16, -81, -12, 21, 7, 13];
+const opening = [
+  [0, rest], [1.5, gather],
+  [5.5, [35, 11, 16, 41, 113, -21, -54, -9, 64, 12, 16, -9, -14]],
+  [7.5, coil],
+  [9, [34, 19, 31, 39, 86, -12, -58, -3, 49, 11, 8, -3, -1]],
+  [11, [16, 1, 50, 70, 20, -6, -42, 11, 8, -2, 12, 4, 15]],
+  [12, cut], [13, [-2, -10, 52, 93, -15, -5, -46, 19, -20, -9, 17, 7, 22]],
+  [15, [-28, -22, 33, 113, -66, -6, -49, 25, -58, -14, 23, 9, 23]],
+  [18, cross],
+];
+
+export const fps = 30;
+export const motions = [
+  {
+    name: 'Axe_2H_Idle', label: '持斧待机', loop: true,
+    keys: [
+      [0, rest],
+      [24, [1, -28, 37, 21, -7, -49, 0, 5, -9, -2, 6, -1, 0]],
+      [48, [1, -29, 38, 24, -6, -50, 0, 7, -8, -3, 7, 0, 0]],
+      [70, [-1, -30, 37, 25, -8, -48, 0, 8, -10, -4, 8, -1, 0]],
+      [90, rest],
+    ],
+  },
+  {
+    name: 'Axe_2H_Chop', label: '双手斜斩', impactFrames: [12],
+    step: [4, 11, 20, 28, 32],
+    keys: [
+      ...opening,
+      [21, [-39, -30, 10, 115, -94, -7, -46, 25, -67, -14, 24, 5, 16]],
+      [26, [-12, -32, 34, 57, -43, -28, -20, 13, -23, -8, 13, -2, 2]],
+      [30, rest],
+    ],
+  },
+  {
+    name: 'Axe_2H_Woodcut', label: '连续伐木', loop: true, contact: 24,
+    keys: [
+      [0, [-5, -16, 37, 36, -9, -24, 0, 9, -13, -4, 10, -3, 0]],
+      [10, [-12, 6, 35, 6, -20, -10, 0, 0, -23, -6, 8, -4, -3]],
+      [15, lift],
+      [17, [-6, 14, 38, -15, -12, -12, 0, 2, -13, -3, 8, -2, 0]],
+      [19, [-4, 5, 44, 14, -6, -8, 0, 12, -7, -1, 11, 0, 2]],
+      [24, low],
+      [26, [1, -26, 37, 94, 1, -3, 0, 28, 7, 2, 18, 4, 4]],
+      [29, [1, -28, 37, 97, 1, -4, 0, 26, 7, 3, 17, 4, 4]],
+      [35, [0, -28, 36, 86, -2, -9, 0, 22, 3, 3, 15, 3, 3]],
+      [42, [-2, -25, 36, 60, -6, -19, 0, 14, -6, 0, 12, -1, 1]],
+      [48, [-5, -16, 37, 36, -9, -24, 0, 9, -13, -4, 10, -3, 0]],
+    ],
+  },
+  {
+    name: 'Axe_2H_Swing', label: '双手横扫', impactFrames: [17],
+    step: [8, 16, 25, 33, 30],
+    keys: [
+      [0, rest], [4, gather],
+      [8, [35, -13, -3, 65, 116, -16, -72, 11, 70, 8, 20, -8, -11]],
+      [11, [41, -4, -8, 64, 138, -8, -98, 5, 81, 11, 16, -9, -14]],
+      [13, [39, -6, 11, 73, 113, -10, -93, 6, 69, 8, 13, -5, -4]],
+      [15, [31, -10, 39, 82, 56, -7, -86, 8, 34, 2, 11, 2, 13]],
+      [17, sweep], [18, [-2, -14, 51, 91, -16, -4, -79, 13, -17, -5, 15, 6, 22]],
+      [20, [-29, -17, 38, 96, -72, -4, -97, 15, -55, -8, 18, 9, 19]],
+      [23, finish],
+      [25, [-40, -23, -5, 102, -119, -5, -102, 17, -77, -11, 21, 5, 12]],
+      [29, [-23, -30, 27, 80, -55, -14, -49, 14, -35, -7, 15, -1, 3]],
+      [35, rest],
+    ],
+  },
+  {
+    name: 'Axe_2H_Heavy', label: '蓄力重斩', impactFrames: [26],
+    step: [15, 24, 37, 48, 38],
+    keys: [
+      [0, rest],
+      [6, [12, -42, 30, 58, 18, -32, 0, 23, 21, 6, 24, 3, 3]],
+      [11, [23, 0, 35, 6, 36, -22, -6, 5, 39, 9, 13, -5, -7]],
+      [16, [18, 35, 25, -45, 17, -16, -5, -16, 38, 10, 9, -9, -14]],
+      [19, [12, 45, 19, -80, 7, -12, -4, -23, 28, 8, 8, -8, -16]],
+      [21, [12, 47, 22, -76, 6, -12, -4, -18, 24, 7, 8, -5, -10]],
+      [23, [12, 36, 42, -26, 9, -12, -7, -3, 17, 5, 8, 0, 6]],
+      [25, [7, 8, 53, 51, 1, -9, -12, 13, 3, 1, 14, 5, 21]],
+      [26, [1, -6, 55, 87, -6, -6, -16, 18, -8, -4, 18, 7, 24]],
+      [28, [-1, -10, 51, 94, -10, -6, -18, 23, -13, -6, 21, 8, 26]],
+      [31, [-21, -28, 35, 124, -49, -6, -29, 34, -43, -15, 30, 10, 23]],
+      [34, [-36, -30, 14, 129, -93, -4, -35, 36, -64, -18, 32, 9, 19]],
+      [38, [-30, -32, 17, 120, -75, -7, -33, 30, -54, -16, 27, 6, 15]],
+      [45, [-10, -33, 33, 62, -31, -27, -16, 14, -20, -7, 14, -1, 2]],
+      [50, rest],
+    ],
+  },
+  {
+    name: 'Axe_2H_Combo', label: '战斗双连斩', loop: true, impactFrames: [12, 29],
+    step: [4, 11, 38, 48, 32],
+    keys: [
+      ...opening,
+      [21, [-41, -25, -7, 107, -122, -4, -83, 21, -79, -13, 23, 8, 14]],
+      [23, finish],
+      [25, [-39, -16, 9, 96, -106, -5, -105, 14, -68, -9, 18, 1, 11]],
+      [27, [-25, -14, 36, 91, -61, -5, -91, 11, -43, -6, 15, 1, 13]],
+      [29, sweep], [30, [8, -11, 52, 86, 5, -6, -75, 10, 1, 0, 12, 5, 21]],
+      [32, [31, -4, 37, 71, 58, -8, -84, 4, 37, 4, 10, 4, 15]],
+      [36, [39, 13, -4, 49, 123, -15, -82, -6, 76, 13, 13, 1, 6]],
+      [38, [38, 12, -8, 51, 133, -16, -86, -5, 79, 14, 15, 1, 4]],
+      [44, [22, -20, 29, 42, 36, -31, -24, 9, 32, 6, 16, 2, 2]],
+      [50, rest],
+    ],
+  },
+];
+
+// Each step describes lift, plant, release and settle frames and travel in cm.
+// Only the leading foot moves. Plant intervals are exactly flat even in a loop.
+function stride([lift, plant, release, settle, travel], frame) {
+  const t = Math.min(1, Math.max(0, Math.min(
+    (frame - lift) / (plant - lift), (settle - frame) / (settle - release))));
+  const liftAmount = Math.sin(Math.PI * t) ** 2;
+  const toe = Math.sin(2 * Math.PI * t) * liftAmount;
+  return [travel * t * t * (3 - 2 * t), 11 * liftAmount, 15 * toe];
+}
+
+export function samplePose(motion, frame) {
+  // The avatar faces +Z, so its own right is -X. Convert the authored
+  // positions and rotations before IK, keeping the rig and meshes unscaled.
+  const duration = motion.keys.at(-1)[0];
+  const edge = Math.min(1, frame / 3, (duration - frame) / 3);
+  const at = dt => sampleCurve(motion, frame + edge * dt);
+  const current = at(0);
+  if (motion.step && edge > 0) {
+    // Blend through the keys and stagger the body segments. The hips initiate
+    // a turn, then the shoulders, then the hands. All tracks meet at the seam.
+    const early = at(-0.8), late = at(0.8), lead = at(1.4);
+    for (let i = 0; i < current.length; i++) {
+      if (i < 7) current[i] = 0.64 * current[i] + 0.18 * (early[i] + late[i]);
+      else if (i < 10) current[i] = 0.51 * current[i] + 0.38 * late[i] + 0.11 * early[i];
+      else current[i] = 0.25 * current[i] + 0.55 * late[i] + 0.20 * lead[i];
+    }
+  }
+  const [x, y, z, pitch, yaw, bank, roll, lean, spin, tilt, drop, shift, depth] = current;
+  const pose = [-x, y, z, pitch, -yaw, -bank, -roll, lean, -spin, -tilt, drop, -shift, depth];
+  if (motion.step) pose.push(...stride(motion.step, frame), -at(0.9)[8]);
+  return pose;
+}
+
+// Monotone cubic curves keep the pose at each extremum and blend loop tangents.
+function sampleCurve({ keys, loop }, frame) {
+  const last = keys.length - 1;
+  const i = keys.findIndex(([time]) => frame <= time);
+  if (keys[i][0] === frame) return keys[i][1].slice();
+  const dt = keys[i][0] - keys[i - 1][0];
+  const t = (frame - keys[i - 1][0]) / dt;
+  return keys[i][1].map((b, axis) => {
+    const a = keys[i - 1][1][axis];
+    function slope(k) {
+      const [time, value] = keys[k];
+      return (keys[k + 1][1][axis] - value[axis]) / (keys[k + 1][0] - time);
+    }
+    function tangent(k) {
+      if (!loop && (k === 0 || k === last)) return 0;
+      const left = slope(k === 0 ? last - 1 : k - 1);
+      const right = slope(k === last ? 0 : k);
+      return left * right > 0 ? 2 * left * right / (left + right) : 0;
+    }
+    return a + (b - a) * t * t * (3 - 2 * t)
+      + dt * t * (1 - t) * ((1 - t) * tangent(i - 1) - t * tangent(i));
+  });
+}

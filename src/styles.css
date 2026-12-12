@@ -91,6 +91,10 @@ a{color:inherit;text-decoration:none}
 .animation-picker{position:absolute;z-index:3;left:18px;top:15px;display:flex;gap:6px;align-items:center;padding:7px 9px;color:#d9dfce;background:#1b2522cc;border:1px solid #58675b;border-radius:8px;font-size:11px}
 .animation-picker select{max-width:170px;color:inherit;background:transparent;border:0;outline:0;font-size:11px}
 .animation-picker option{color:#fff;background:#26312a}
+.axe-status{position:absolute;z-index:3;left:16px;top:14px;display:flex;align-items:center;gap:10px;padding:5px 6px 5px 12px;border:1px solid #65745f99;border-radius:9px;background:#1a241fd9;font-size:11px;color:#eddbb9}
+.axe-status span+span{color:#b5c6ac;font-size:10px}
+.axe-status button{display:grid;place-items:center;width:26px;height:26px;border:0;background:#394638;border-radius:5px;color:#d7dfcd}
+.axe-status button:hover{background:#546248}
 .image-preview{position:absolute;z-index:2;inset:35px 40px 35px;display:grid;place-items:center}
 .image-preview img{max-width:100%;max-height:100%;object-fit:contain;filter:drop-shadow(0 15px 30px #0005)}
 .empty-preview{position:absolute;z-index:2;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:25px;text-align:center}
@@ -136,6 +140,16 @@ a{color:inherit;text-decoration:none}
 .motion-controls button:hover{border-color:#a7aa79;color:#fff1ce}
 .motion-controls label{display:flex;align-items:center;gap:6px;color:#aebcac;font-size:10px}
 .motion-controls select{height:34px;padding:0 5px;border:1px solid #455346;border-radius:7px;color:#e5eadf;background:#303b31;font-size:11px}
+.axe-shortcut{margin-left:auto;border-radius:6px;border:1px solid #8e7a4f;padding:5px 9px;background:#3c3c2f;color:#f5d396;font-size:11px}
+.axe-shortcut:hover{border-color:#e5c183;background:#4c4935}
+.axe-settings{margin-top:9px}
+.axe-toggles,.axe-slot{display:flex;align-items:center;justify-content:space-between;margin-top:9px;color:#bdcabc;font-size:11px}
+.axe-toggles [role=group]{display:flex;padding:3px;gap:3px;background:#181f1b;border-radius:7px}
+.axe-toggles button{border:0;border-radius:5px;color:#acb8ad;background:transparent;font-size:11px;padding:6px 14px}
+.axe-toggles button[aria-pressed=true]{background:#44513e;color:#f8e8c8}
+.axe-toggles label{display:flex;align-items:center;gap:4px;cursor:pointer}
+.axe-toggles input{accent-color:#cfa967;cursor:pointer}
+.motion-controls .replay{flex:0 0 34px;display:grid;place-items:center}
 .section-note{margin:12px 0 0;color:#88988b;font-size:10px;line-height:1.5}
 .slot-list{display:flex;flex-direction:column;gap:8px}
 .slot-row{display:flex;align-items:center;gap:8px;min-width:0}

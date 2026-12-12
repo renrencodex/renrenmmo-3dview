@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 const materialRoot = process.env.MATERIAL_ROOT || '/root/workspace/material';
 const root = path.resolve(materialRoot);
 const animationLibraryPath = 'Universal Animation Library[Pro]/Unreal-Godot/UAL1.glb';
+const axeDirectory = fileURLToPath(new URL('../generated/animations/TwoHandAxe/', import.meta.url));
 const modelExtensions = new Set(['.gltf', '.glb', '.fbx', '.obj']);
 const imageExtensions = new Set(['.png', '.jpg', '.jpeg', '.webp']);
 const sourceExtensions = new Set(['.blend']);
@@ -141,10 +142,37 @@ function makeConfigurator(files, fileMap) {
       handItems.push({ path: file.path, name: file.stem, pack: file.pack, shield: /shield/i.test(file.stem) });
     }
   }
+  const axeLibrary = readAxeLibrary(characters, fileMap);
+  for (const variant of axeLibrary?.variants || []) {
+    if (handItems.some(item => item.path === variant.path)) continue;
+    const file = fileMap.get(variant.path);
+    handItems.push({ path: file.path, name: file.stem, pack: file.pack, shield: false });
+  }
   parts.sort((a, b) => a.name.localeCompare(b.name));
   hair.sort((a, b) => a.name.localeCompare(b.name));
   handItems.sort((a, b) => a.name.localeCompare(b.name));
-  return { characters, parts, outfits, hair, handItems, animationLibrary: readAnimationLibrary(fileMap) };
+  return {
+    characters, parts, outfits, hair, handItems,
+    animationLibrary: readAnimationLibrary(fileMap),
+    axeLibrary,
+  };
+}
+
+// Keep generated animations out of the original material index. Only known rigs
+// with a compatible character and at least one available prop are advertised.
+function readAxeLibrary(characters, fileMap) {
+  const manifest = path.join(axeDirectory, 'manifest.json');
+  if (!fs.existsSync(manifest)) return null;
+  const { clips, fps, dominantHand, rigs, variants } = JSON.parse(fs.readFileSync(manifest, 'utf8'));
+  const available = {};
+  for (const { id } of characters) {
+    const file = id + '.glb';
+    if (rigs[id]?.file !== file || !fs.existsSync(path.join(axeDirectory, file))) continue;
+    available[id] = { file, path: '@animations/TwoHandAxe/' + file, scale: rigs[id].scale };
+  }
+  const props = variants.filter(item => fileMap.has(item.path));
+  if (!props.length || !Object.keys(available).length) return null;
+  return { clips, fps, dominantHand, rigs: available, variants: props };
 }
 
 function readAnimationLibrary(fileMap) {
@@ -214,7 +242,9 @@ function handleAsset(req, res, url) {
   let relative;
   try { relative = decodeURIComponent(url.pathname.slice('/asset/'.length)); }
   catch { res.writeHead(400); res.end('Invalid path'); return true; }
-  const file = catalog.fileMap.get(relative) || catalog.lowerMap.get(relative.toLowerCase());
+  const rig = Object.values(catalog.summary.config.axeLibrary?.rigs || {}).find(r => r.path === relative);
+  const file = rig ? { path: rig.file, kind: 'model' }
+    : catalog.fileMap.get(relative) || catalog.lowerMap.get(relative.toLowerCase());
   if (!file) { res.writeHead(404); res.end('Asset not found'); return true; }
   const fetchSite = req.headers['sec-fetch-site'];
   const fetchDest = req.headers['sec-fetch-dest'];
@@ -225,8 +255,9 @@ function handleAsset(req, res, url) {
     res.end('Preview only');
     return true;
   }
-  const absolute = path.resolve(root, file.path);
-  if (!absolute.startsWith(root + path.sep)) { res.writeHead(403); res.end(); return true; }
+  const directory = rig ? path.resolve(axeDirectory) : root;
+  const absolute = path.resolve(directory, file.path);
+  if (!absolute.startsWith(directory + path.sep)) { res.writeHead(403); res.end(); return true; }
   const stat = fs.statSync(absolute);
   const ext = path.extname(file.path).toLowerCase();
   const headers = {

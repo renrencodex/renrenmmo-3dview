@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   Archive, Box, Check, ChevronLeft, ChevronRight,
   CircleHelp, File, FileCode2, FolderOpen, ImageIcon, Layers3,
-  Menu, Package, RefreshCw, Search, SlidersHorizontal, Sparkles, X,
+  Menu, Package, RefreshCw, RotateCcw, Search, SlidersHorizontal, Sparkles, X,
 } from './icons.jsx';
 import ViewerStage from './ViewerStage.jsx';
 import {
@@ -53,15 +53,64 @@ function DocumentPreview({ asset }) {
   return <div className="document-overlay"><pre>{content || '正在读取文档…'}</pre></div>;
 }
 
-function CharacterPanel({ config, character, selection, onCharacter, onSelection, animation, onAnimation, animationPaused, onAnimationPaused, animationSpeed, onAnimationSpeed }) {
+function MotionPicker({ library, axe, playback }) {
+  const { animation, chooseAnimation, paused, setPaused, speed, setSpeed, setOptions, replay } = playback;
+  const all = library?.clips || [];
+  const featured = featuredActions.filter(name => all.includes(name));
+  const custom = axe.library?.clips || [];
+  const change = update => setOptions(previous => ({ ...previous, ...update }));
+  return <section className="panel-section">
+    <SectionHeading index="03" title="动作预览" action={custom.length > 0 &&
+      <button className="axe-shortcut" onClick={() => chooseAnimation(axe.clip ? 'Idle_Loop' : 'Axe_2H_Combo')}>
+        {axe.clip ? '退出双手持物' : '双手持物 · ' + custom.length}
+      </button>} />
+    <div className="motion-picker">
+      <select value={animation} onChange={event => chooseAnimation(event.target.value)} aria-label="选择人物动作">
+        {custom.length > 0 && <optgroup label="双手斧 / 锤 / 镐">{custom.map(item =>
+          <option key={item.name} value={item.name}>{item.label} · {item.duration.toFixed(2).replace(/0$/, '')} 秒</option>)}</optgroup>}
+        <optgroup label="常用动作">{featured.map(name => <option key={name} value={name}>{actionLabel(name)}</option>)}</optgroup>
+        <optgroup label="其他动作">{all.filter(name => !featured.includes(name)).map(name => <option key={name} value={name}>{actionLabel(name)}</option>)}</optgroup>
+      </select>
+      {axe.clip && <div className="axe-settings">
+        <label className="slot-row"><span className="slot-label">双手道具</span>
+          <select value={axe.variant.path} onChange={e => change({ path: e.target.value })}>
+            {axe.library.variants.map(item => <option key={item.path} value={item.path}>{item.label}</option>)}
+          </select>
+        </label>
+        <div className="axe-toggles">
+          <div role="group" aria-label="播放模式">
+            <button aria-pressed={!axe.loop} onClick={() => change({ loop: false })}>单次</button>
+            <button aria-pressed={axe.loop} onClick={() => change({ loop: true })}>循环</button>
+          </div>
+          {axe.clip.contact && <label><input type="checkbox" checked={axe.stump}
+            onChange={e => change({ stump: e.target.checked })} /> 显示木桩</label>}
+          {axe.clip.impactFrames && <>
+            {axe.opponentPath && <label><input type="checkbox" checked={axe.opponent}
+              onChange={e => change({ opponent: e.target.checked })} /> 显示对手</label>}
+            <label><input type="checkbox" checked={axe.effects}
+              onChange={e => change({ effects: e.target.checked })} /> 挥击光效</label>
+          </>}
+        </div>
+      </div>}
+      <div className="motion-controls">
+        <button onClick={() => setPaused(!paused)}>{paused ? '▶ 继续播放' : 'Ⅱ 暂停动作'}</button>
+        {axe.clip && <button className="replay" onClick={replay} aria-label="重新播放" title="重新播放"><RotateCcw size={15} /></button>}
+        <label>速度 <select value={speed} onChange={event => setSpeed(Number(event.target.value))}>
+          {[0.5, 1, 1.5, 2].map(rate => <option key={rate} value={rate}>{rate}×</option>)}
+        </select></label>
+      </div>
+    </div>
+    <p className="section-note">{all.length + custom.length} 个动作 · {axe.clip ? '退出双手持物后恢复原有装备。' : '首次播放需加载动作资源。'}</p>
+  </section>;
+}
+
+function CharacterPanel({ config, character, selection, onCharacter, onSelection, axe, playback }) {
   const gender = character?.gender || 'Male';
   const teen = character?.teen || false;
   const style = selection.style || 'Knight';
   const availableParts = config.parts.filter(part => part.gender === gender);
   const availableHair = config.hair.filter(item => item.gender === gender && item.teen === teen);
   const accessories = availableParts.filter(part => part.slot === 'Acc');
-  const animationNames = config.animationLibrary?.clips || [];
-  const featuredAvailable = featuredActions.filter(name => animationNames.includes(name));
   const groupedHandItems = useMemo(() => {
     const groups = new Map();
     for (const item of config.handItems.filter(item => !item.shield)) {
@@ -127,20 +176,7 @@ function CharacterPanel({ config, character, selection, onCharacter, onSelection
       <p className="section-note">套系会填入一组部件，下方每个位置都可单独更换。</p>
     </section>
 
-    <section className="panel-section">
-      <SectionHeading index="03" title="动作预览" />
-      <div className="motion-picker">
-        <select value={animation} onChange={event => onAnimation(event.target.value)} aria-label="选择人物动作">
-          <optgroup label="常用动作">{featuredAvailable.map(name => <option key={name} value={name}>{actionLabel(name)}</option>)}</optgroup>
-          <optgroup label={`全部动作 · ${animationNames.length}`}>{animationNames.filter(name => !featuredAvailable.includes(name)).map(name => <option key={name} value={name}>{actionLabel(name)}</option>)}</optgroup>
-        </select>
-        <div className="motion-controls">
-          <button onClick={() => onAnimationPaused(!animationPaused)}>{animationPaused ? '▶ 继续播放' : 'Ⅱ 暂停动作'}</button>
-          <label>速度 <select value={animationSpeed} onChange={event => onAnimationSpeed(Number(event.target.value))}><option value={0.5}>0.5×</option><option value={1}>1×</option><option value={1.5}>1.5×</option><option value={2}>2×</option></select></label>
-        </div>
-      </div>
-      <p className="section-note">{animationNames.length} 个动作；首次播放需加载动作资源。</p>
-    </section>
+    <MotionPicker library={config.animationLibrary} axe={axe} playback={playback} />
 
     <section className="panel-section">
       <SectionHeading index="04" title="分件混搭" />
@@ -173,7 +209,10 @@ function CharacterPanel({ config, character, selection, onCharacter, onSelection
           <option value="">不装备</option>
           {availableHair.map(item => <option key={item.path} value={item.path}>{displayName(item.name.replace('Hair_', ''))}</option>)}
         </select></label>
-        <label className="slot-row"><span className="slot-label">右手</span><select value={selection.rightHand || ''} onChange={event => onSelection(previous => ({ ...previous, rightHand: event.target.value }))}>
+        {axe.clip ? <div className="axe-slot">双手 · {axe.variant.label}
+          <button className="text-button" onClick={() => playback.chooseAnimation('Idle_Loop')}>恢复原装备</button>
+        </div> : <>
+        <label className="slot-row"><span className="slot-label">右手</span><select value={selection.rightHand || ''} onChange={event => playback.chooseHand(event.target.value)}>
           <option value="">不装备</option>
           {groupedHandItems.map(([pack, items]) => <optgroup key={pack} label={PACK_LABELS[pack] || pack}>{items.map(item => <option key={item.path} value={item.path}>{displayName(item.name)}</option>)}</optgroup>)}
         </select></label>
@@ -181,6 +220,7 @@ function CharacterPanel({ config, character, selection, onCharacter, onSelection
           <option value="">不装备</option>
           {config.handItems.filter(item => item.shield).map(item => <option key={item.path} value={item.path}>{displayName(item.name)}</option>)}
         </select></label>
+        </>}
       </div>
       <p className="section-note">服装与人物共用骨骼定位；手持物会跟随手部位置摆放。</p>
     </section>
@@ -237,6 +277,9 @@ export default function App() {
   const [characterAnimation, setCharacterAnimation] = useState('Idle_Loop');
   const [animationPaused, setAnimationPaused] = useState(false);
   const [animationSpeed, setAnimationSpeed] = useState(1);
+  const [axeOptions, setAxeOptions] = useState({
+    path: '', loop: null, stump: true, opponent: true, effects: true, replay: 0,
+  });
   const [mobileSidebar, setMobileSidebar] = useState(false);
   const [mobilePanel, setMobilePanel] = useState(false);
 
@@ -247,6 +290,11 @@ export default function App() {
       if (first) {
         setCharacterId(first.id);
         setSelection(createPreset(data.config, first.gender, 'Knight'));
+        const motion = new URLSearchParams(window.location.search).get('motion');
+        const library = data.config.axeLibrary;
+        if (library?.rigs[first.id] && library.clips.some(clip => clip.name === motion)) {
+          setCharacterAnimation(motion);
+        }
       }
     }).catch(error => setApiError(error.message));
   }, []);
@@ -269,6 +317,39 @@ export default function App() {
 
   const config = summary?.config;
   const character = config?.characters.find(item => item.id === characterId);
+  const library = config?.axeLibrary?.rigs[characterId] ? config.axeLibrary : null;
+  const clip = library?.clips.find(item => item.name === characterAnimation);
+  const axe = {
+    ...axeOptions,
+    library, clip, rig: library?.rigs[characterId],
+    variant: library?.variants.find(item => item.path === (axeOptions.path || selection.rightHand)) || library?.variants[0],
+    loop: axeOptions.loop ?? clip?.loop,
+    opponentPath: config?.animationLibrary?.clips.includes('Hit_Chest') && config.animationLibrary.clips.includes('Idle_Loop')
+      && config.outfits.find(o => o.gender === 'Male' && o.style === 'Knight' && o.variant === 'Cloth')?.path,
+  };
+  function chooseAnimation(name) {
+    setCharacterAnimation(name);
+    setAnimationPaused(false);
+    setAxeOptions(previous => ({ ...previous, loop: null }));
+  }
+  function replay() {
+    setAnimationPaused(false);
+    setAxeOptions(previous => ({ ...previous, replay: previous.replay + 1 }));
+  }
+  function chooseHand(path) {
+    if (library?.variants.some(item => item.path === path)) {
+      if (!clip) chooseAnimation('Axe_2H_Idle');
+      setAxeOptions(previous => ({ ...previous, path }));
+    } else {
+      if (clip) chooseAnimation('Idle_Loop');
+      setSelection(previous => ({ ...previous, rightHand: path }));
+    }
+  }
+  const playback = {
+    animation: !clip && characterAnimation.startsWith('Axe_2H_') ? 'Idle_Loop' : characterAnimation,
+    chooseAnimation, chooseHand, paused: animationPaused, setPaused: setAnimationPaused,
+    speed: animationSpeed, setSpeed: setAnimationSpeed, setOptions: setAxeOptions, replay,
+  };
   const currentPack = mode === 'asset' ? asset?.pack : 'Modular Character Outfits - Fantasy[Source]';
   const pageCount = Math.max(1, Math.ceil(assets.total / 30));
   const formatOptions = useMemo(() => {
@@ -310,9 +391,10 @@ export default function App() {
       }
       setSelection(previous => ({ ...previous, hair: role.value.path }));
     } else if (role.type === 'shield') {
+      if (clip) chooseAnimation('Idle_Loop');
       setSelection(previous => ({ ...previous, leftHand: role.value.path }));
     } else if (role.type === 'hand') {
-      setSelection(previous => ({ ...previous, rightHand: role.value.path }));
+      chooseHand(role.value.path);
     }
     setMode('character');
     setMobilePanel(false);
@@ -372,7 +454,7 @@ export default function App() {
         </div>
         <div className="viewer-frame">
           <div className="viewer-topbar"><span className="viewer-live"><span /> LIVE PREVIEW</span><span>{mode === 'character' ? `${character?.label || '人物'} / ${STYLE_LABELS[selection.style] || '原始角色'}` : asset?.extension.toUpperCase() || 'MODEL'}</span></div>
-          <ViewerStage mode={mode} asset={asset} character={character} selection={selection} animationLibrary={config?.animationLibrary} characterAnimation={characterAnimation} animationPaused={animationPaused} animationSpeed={animationSpeed} />
+          <ViewerStage mode={mode} asset={asset} character={character} selection={selection} animationLibrary={config?.animationLibrary} axe={axe} playback={playback} />
           {mode === 'asset' && <DocumentPreview asset={asset} />}
         </div>
         <div className="bottom-strip"><div><span className="strip-index">01</span><span>挑选人物</span></div><div><span className="strip-index">02</span><span>组合服装</span></div><div><span className="strip-index">03</span><span>搭配装备</span></div><div className="strip-footnote">基于 Three.js 实时渲染</div></div>
@@ -382,7 +464,7 @@ export default function App() {
       <aside className={`detail-sidebar ${mobilePanel ? 'mobile-open' : ''}`}>
         <div className="detail-mobile-bar"><strong>{mode === 'character' ? '搭配工作台' : '资源详情'}</strong><button onClick={() => setMobilePanel(false)}><X size={20} /></button></div>
         {config && (mode === 'character'
-          ? <CharacterPanel config={config} character={character} selection={selection} onCharacter={setCharacterId} onSelection={setSelection} animation={characterAnimation} onAnimation={setCharacterAnimation} animationPaused={animationPaused} onAnimationPaused={setAnimationPaused} animationSpeed={animationSpeed} onAnimationSpeed={setAnimationSpeed} />
+          ? <CharacterPanel config={config} character={character} selection={selection} onCharacter={setCharacterId} onSelection={setSelection} axe={axe} playback={playback} />
           : <AssetPanel asset={asset} config={config} onEquip={equip} />)}
       </aside>
     </div>

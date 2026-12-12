@@ -10,6 +10,9 @@ export default defineConfig(async ({ mode }) => {
     base: './',
     server: {
       host: '0.0.0.0',
+      fs: {
+        deny: ['.env', '.env.*', '*.{crt,pem,key,p12,pfx,cer,der}', '.npmrc', '.yarnrc.yml', '**/.git/**', '**/generated/animations/**'],
+      },
       port: 4173,
       strictPort: true,
       allowedHosts: ['4173-01m7samwgwe9dscwgrcwftf5v1.preview.renrencodex.com'],

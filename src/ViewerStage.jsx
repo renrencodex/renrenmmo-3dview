@@ -7,6 +7,8 @@ import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
 import { MTLLoader } from 'three/addons/loaders/MTLLoader.js';
 import { Focus, Grid3X3, LoaderCircle, Pause, Play, RotateCcw, ScanFace } from './icons.jsx';
 import { assetUrl, displayName } from './lib/assets.js';
+import { createAxePlayer, fitAxe } from './lib/axe.js';
+import { loadOpponent } from './lib/combat.js';
 
 const gltfLoader = new GLTFLoader();
 THREE.Cache.enabled = true;
@@ -95,6 +97,7 @@ function playCharacterClip(context, clipName) {
   for (const root of context.animatedRoots || []) {
     const mixer = new THREE.AnimationMixer(root.object);
     mixer.clipAction(clipForScale(clip, root.positionScale)).play();
+    mixer.update(0);
     context.mixers.push(mixer);
   }
 }
@@ -245,6 +248,19 @@ function attachHandItem(characterRoot, loaded, handName, label, shield = false) 
 }
 
 function frameCamera(context, root) {
+  if (context.axePlayer) {
+    // Look across the support arm so the avatar's right hand and the arc
+    // stay visible when the two hands would otherwise overlap in profile.
+    const scale = context.axeScale;
+    const distance = Math.max(4.08, 3.96 / context.camera.aspect) * scale;
+    context.controls.target.set(0, 1.09 * scale, 0.53 * scale);
+    context.camera.position.set(0.95, 0.235, 0.23).multiplyScalar(distance).add(context.controls.target);
+    context.camera.near = 0.01;
+    context.camera.far = 150;
+    context.camera.updateProjectionMatrix();
+    context.controls.update();
+    return;
+  }
   root.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(root);
   if (box.isEmpty()) return;
@@ -260,7 +276,12 @@ function frameCamera(context, root) {
   context.frame = { center: center.clone(), distance };
 }
 
-export default function ViewerStage({ mode, asset, character, selection, animationLibrary, characterAnimation, animationPaused, animationSpeed }) {
+export default function ViewerStage({ mode, asset, character, selection, animationLibrary, axe, playback }) {
+  const { animation: characterAnimation, paused: animationPaused, speed: animationSpeed } = playback;
+  const twoHanded = mode === 'character' && !!axe.clip;
+  const opponentPath = twoHanded && axe.clip.impactFrames && axe.opponent && axe.opponentPath;
+  const axeRef = useRef(axe);
+  const [finished, setFinished] = useState(false);
   const hostRef = useRef(null);
   const contextRef = useRef(null);
   const loadIdRef = useRef(0);
@@ -269,6 +290,8 @@ export default function ViewerStage({ mode, asset, character, selection, animati
   const characterAnimationRef = useRef(characterAnimation);
   const [loading, setLoading] = useState(false);
   const [animationLoading, setAnimationLoading] = useState(false);
+  const [propLoading, setPropLoading] = useState(false);
+  const [propError, setPropError] = useState('');
   const [error, setError] = useState('');
   const [clips, setClips] = useState([]);
   const [activeClip, setActiveClip] = useState(0);
@@ -279,8 +302,8 @@ export default function ViewerStage({ mode, asset, character, selection, animati
   const modelVisible = mode === 'character' ? Boolean(character) : ['gltf', 'glb', 'fbx', 'obj'].includes(previewExt);
   const imageVisible = mode === 'asset' && asset?.kind === 'image';
   const loadKey = useMemo(() => mode === 'character'
-    ? JSON.stringify({ id: character?.id, selection })
-    : `asset:${previewPath}`, [mode, character?.id, selection, previewPath]);
+    ? JSON.stringify({ id: character?.id, selection, variants: twoHanded && axe.library.variants })
+    : `asset:${previewPath}`, [mode, character?.id, selection, previewPath, twoHanded, axe.library]);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -298,7 +321,7 @@ export default function ViewerStage({ mode, asset, character, selection, animati
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.75;
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
     host.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
@@ -362,10 +385,18 @@ export default function ViewerStage({ mode, asset, character, selection, animati
       camera.updateProjectionMatrix();
     });
     observer.observe(host);
-    const clock = new THREE.Clock();
+    const clock = new THREE.Timer();
+    clock.connect(document);
     renderer.setAnimationLoop(() => {
+      clock.update();
       const delta = clock.getDelta();
-      if (!context.animationPaused) for (const mixer of context.mixers) mixer.update(delta * context.playbackSpeed);
+      if (!context.animationPaused) {
+        for (const mixer of context.mixers) mixer.update(delta * context.playbackSpeed);
+        if (!context.waitingForOpponent) {
+          context.axePlayer?.update(context.skipDelta ? 0 : Math.min(delta, 0.1) * context.playbackSpeed);
+        }
+        context.skipDelta = false;
+      }
       controls.update();
       renderer.render(scene, camera);
     });
@@ -373,6 +404,8 @@ export default function ViewerStage({ mode, asset, character, selection, animati
     return () => {
       observer.disconnect();
       renderer.setAnimationLoop(null);
+      context.axePlayer = null;
+      clock.dispose();
       disposeRoot(root);
       controls.dispose();
       renderer.dispose();
@@ -385,6 +418,11 @@ export default function ViewerStage({ mode, asset, character, selection, animati
     const context = contextRef.current;
     if (!context) return;
     const token = ++loadIdRef.current;
+    context.axePlayer = null;
+    context.hasOpponent = false;
+    context.waitingForOpponent = false;
+    context.characterClips = null;
+    setFinished(false);
     if (!modelVisible) {
       context.mixers = [];
       context.animatedRoots = [];
@@ -405,19 +443,31 @@ export default function ViewerStage({ mode, asset, character, selection, animati
     setError('');
     setClips([]);
     const staged = new THREE.Group();
+    const hands = twoHanded ? [axe.variant.path] : [selection.rightHand, selection.leftHand].filter(Boolean);
     const paths = mode === 'character'
-      ? [Object.values(selection.slots || {}), selection.accessories || [], [selection.hair, selection.rightHand, selection.leftHand]].flat().filter(Boolean)
+      ? [...Object.values(selection.slots || {}), ...selection.accessories, selection.hair, ...hands].filter(Boolean)
       : [previewPath];
     const dressed = mode === 'character' && (Object.values(selection.slots || {}).some(Boolean) || selection.accessories?.length);
     if (mode === 'character') paths.unshift(dressed ? character?.head : character?.full);
 
-    Promise.allSettled(paths.map(loadModel)).then(results => {
+    const requests = paths.map(loadModel);
+    if (twoHanded) requests.push(getCharacterAnimations(axe.rig.path));
+    Promise.allSettled(requests).then(results => {
+      const axeClips = twoHanded && results.pop();
       if (loadIdRef.current !== token) {
         results.forEach(result => { if (result.status === 'fulfilled') disposeRoot(result.value.object); });
         return;
       }
       const failures = results.filter(result => result.status === 'rejected');
       const valid = results.map(result => result.status === 'fulfilled' ? result.value : null);
+      if (twoHanded && (!valid[0] || valid.slice(-hands.length).includes(null) ||
+          !axe.library.clips.every(({ name }) => axeClips.value?.some(clip => clip.name === name)))) {
+        valid.forEach(item => disposeRoot(item?.object));
+        THREE.Cache.clear();
+        setLoading(false);
+        setError('双手持物预览加载失败，请检查人物、动作文件和道具。');
+        return;
+      }
       valid.forEach(item => {
         if (!item) return;
         decorateMeshes(item.object);
@@ -435,12 +485,15 @@ export default function ViewerStage({ mode, asset, character, selection, animati
           staged.add(base.object);
           context.animatedRoots.push({ object: base.object, positionScale: teenPositionScale });
         }
-        const handStart = paths.length - [selection.rightHand, selection.leftHand].filter(Boolean).length;
+        const handStart = paths.length - hands.length;
+        const axeProps = new Map();
         for (let index = 1; index < valid.length; index++) {
           const item = valid[index];
           if (!item) continue;
           const itemPath = paths[index];
-          if (itemPath === selection.rightHand && index >= handStart && base) {
+          if (twoHanded && index >= handStart) {
+            axeProps.set(itemPath, fitAxe(item.object, axe.variant, axe.rig.scale));
+          } else if (itemPath === selection.rightHand && index >= handStart && base) {
             attachHandItem(base.object, item, 'hand_r', itemPath.split('/').pop());
           } else if (itemPath === selection.leftHand && index >= handStart && base) {
             attachHandItem(base.object, item, 'hand_l', itemPath.split('/').pop(), true);
@@ -460,6 +513,24 @@ export default function ViewerStage({ mode, asset, character, selection, animati
           }
         }
         positionCharacter(staged);
+        if (twoHanded) {
+          context.axeScale = axe.rig.scale;
+          context.axePlayer = createAxePlayer(base.object,
+            context.animatedRoots.slice(1).map(part => part.object),
+            axeProps, axeClips.value, () => setFinished(true));
+          context.axePlayer.play({ ...axeRef.current, variant: axe.variant });
+          // Place the animated shoes on the surface, independent of the rest pose
+          // bounds, which can include a cloak or other long clothing.
+          const feet = valid[paths.indexOf(selection.slots.Feet)]?.object || (!dressed && base.object);
+          if (feet) {
+            staged.updateMatrixWorld(true);
+            const box = new THREE.Box3();
+            feet.traverse(child => { if (child.isSkinnedMesh) box.expandByObject(child, true); });
+            if (!box.isEmpty()) staged.position.y += -0.04 - box.min.y;
+          }
+          context.axePlayer.ground(-0.04 - staged.position.y);
+          context.skipDelta = true;
+        }
       } else if (valid[0]) {
         staged.add(valid[0].object);
         let visibleMeshes = 0;
@@ -499,13 +570,14 @@ export default function ViewerStage({ mode, asset, character, selection, animati
       context.platform.visible = true;
       context.rimRing.visible = true;
       context.grid.visible = gridPreferenceRef.current;
-      if (mode === 'asset' || framedKeyRef.current !== character?.id) {
+      const frameKey = mode === 'character' ? character?.id + (twoHanded ? ':axe' : '') : '';
+      if (mode === 'asset' || framedKeyRef.current !== frameKey) {
         frameCamera(context, staged);
-        framedKeyRef.current = mode === 'character' ? character?.id : '';
+        framedKeyRef.current = frameKey;
       }
       setError(failures.length ? `${failures.length} 个部件加载失败，已显示其余模型。` : '');
       setLoading(false);
-      if (mode === 'character' && animationLibrary?.path && context.animatedRoots.length) {
+      if (mode === 'character' && !twoHanded && animationLibrary?.path && context.animatedRoots.length) {
         setAnimationLoading(true);
         getCharacterAnimations(animationLibrary.path).then(animationClips => {
           if (loadIdRef.current !== token) return;
@@ -520,7 +592,7 @@ export default function ViewerStage({ mode, asset, character, selection, animati
       }
     });
     return () => { loadIdRef.current++; };
-  }, [loadKey, modelVisible, animationLibrary?.path]);
+  }, [loadKey, modelVisible, animationLibrary?.path, twoHanded]);
 
   useEffect(() => {
     gridPreferenceRef.current = showGrid;
@@ -536,6 +608,78 @@ export default function ViewerStage({ mode, asset, character, selection, animati
     const context = contextRef.current;
     if (mode === 'character' && context?.characterClips) playCharacterClip(context, characterAnimation);
   }, [characterAnimation, mode]);
+  useEffect(() => { axeRef.current = axe; }, [axe]);
+  useEffect(() => {
+    const player = contextRef.current?.axePlayer;
+    if (!twoHanded || !player) return;
+    setFinished(false);
+    player.play(axeRef.current);
+    contextRef.current.skipDelta = true;
+  }, [twoHanded, axe.clip, axe.loop, axe.replay]);
+  useEffect(() => {
+    const player = contextRef.current?.axePlayer;
+    const variant = axe.variant;
+    setPropError('');
+    if (!twoHanded || !player || loading) return;
+    if (player.hasProp(variant.path)) {
+      player.setVariant(variant);
+      return;
+    }
+    let active = true;
+    setPropLoading(true);
+    loadModel(variant.path).then(({ object }) => {
+      if (!active || player !== contextRef.current?.axePlayer) {
+        disposeRoot(object);
+        return;
+      }
+      decorateMeshes(object);
+      shareModelTextures(object);
+      player.mount(variant.path, fitAxe(object, variant, axe.rig.scale));
+      player.setVariant(variant);
+    }).catch(() => {
+      if (active) setPropError('道具加载失败，保留之前的道具。');
+    }).finally(() => {
+      if (active) setPropLoading(false);
+    });
+    return () => { active = false; setPropLoading(false); };
+  }, [twoHanded, axe.variant, axe.rig, loading, loadKey]);
+  useEffect(() => {
+    const player = contextRef.current?.axePlayer;
+    player?.setPreview(axeRef.current);
+  }, [axe.stump, axe.opponent, axe.effects]);
+  useEffect(() => {
+    const context = contextRef.current;
+    const player = context?.axePlayer;
+    if (!opponentPath || !player || loading || context.hasOpponent) return;
+    // A preview-only character can be hidden or changed without reloading the
+    // main model. Delay the first strike until its counterpart is ready.
+    let active = true;
+    context.waitingForOpponent = true;
+    setAnimationLoading(true);
+    getCharacterAnimations(animationLibrary.path)
+      .then(clips => active && loadOpponent(gltfLoader, assetUrl(opponentPath), clips))
+      .then(partner => {
+        if (!active || context.axePlayer !== player) {
+          disposeRoot(partner?.object);
+          return;
+        }
+        player.setOpponent(partner);
+        context.hasOpponent = true;
+      }).catch(() => {
+        if (active) setError('对手加载失败，仍可预览角色动作。');
+      }).finally(() => {
+        if (active) {
+          context.waitingForOpponent = false;
+          context.skipDelta = true;
+          setAnimationLoading(false);
+        }
+      });
+    return () => {
+      active = false;
+      context.waitingForOpponent = false;
+      setAnimationLoading(false);
+    };
+  }, [loading, opponentPath, animationLibrary?.path, loadKey]);
   useEffect(() => {
     const context = contextRef.current;
     if (context) {
@@ -569,8 +713,15 @@ export default function ViewerStage({ mode, asset, character, selection, animati
       </div>}
       {loading && <div className="stage-loading"><LoaderCircle className="spin" size={18} /> 正在装载模型…</div>}
       {!loading && animationLoading && mode === 'character' && <div className="stage-loading"><LoaderCircle className="spin" size={18} /> 正在载入动作…</div>}
-      {error && <div className="stage-error">{error}</div>}
+      {!loading && !animationLoading && propLoading && <div className="stage-loading"><LoaderCircle className="spin" size={18} /> 正在载入道具…</div>}
+      {(error || propError) && <div className="stage-error">{error || propError}</div>}
       {modelVisible && <>
+        {twoHanded && !loading && !error && <div className="axe-status">
+          <span>{axe.clip.label}</span>
+          {axe.library.dominantHand === 'right' && <span>右手主导</span>}
+          <span>{animationPaused ? '暂停' : finished ? '已完成 · 待机' : axe.loop ? '循环' : '单次'}</span>
+          <button title="重播动作" aria-label="重播动作" onClick={playback.replay}><RotateCcw size={14} /></button>
+        </div>}
         <div className="stage-hint">拖拽旋转 <span>·</span> 滚轮缩放 <span>·</span> 右键平移</div>
         <div className="stage-toolbar">
           <button title="重置视角" onClick={resetView}><Focus size={17} /></button>
