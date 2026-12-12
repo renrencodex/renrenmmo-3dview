@@ -1,31 +1,124 @@
-# 材质图鉴
+# 材质图鉴 · RenrenMMO 3D 资源查看器
 
-基于 Three.js 的本地 3D 素材查看器，读取 `/root/workspace/material` 中的素材，不复制 3.5 GB 原文件。
+在浏览器里搜索本地素材、预览 GLB、混搭人物装备，并播放角色动作和模型自带动画。前端使用 React 和 Three.js，Vite 中间件从服务器上的素材目录只读加载文件。原始素材保留在项目外。
 
-## 启动
+[快速启动](#快速启动) · [浏览与搭配](#浏览与搭配) · [部署与排查](#部署与排查) · [服务接口](#服务接口) · [法师施法](#法师施法动画) · [双手持物](#双手持物动画) · [开发验证](#开发验证)
+
+## 快速启动
+
+准备 Node.js、npm、支持 WebGL 的浏览器和可读取的素材目录。项目在 Node.js 24 上验证通过，锁定的 Vite 版本要求 Node.js `^20.19.0 || >=22.12.0`。
+
+在项目根目录安装依赖。下面的命令会保留已有的 `.env`。
 
 ```bash
-npm install
-npm run dev
+npm ci
+test -f .env || cp .env.example .env
 ```
 
-在浏览器打开 `http://localhost:4173`。生产模式可运行 `npm run build && npm start`。
-
-素材目录在项目根目录的 `.env` 中配置：
+在 `.env` 中将 `MATERIAL_ROOT` 指向包含各素材包的父目录。系统环境变量优先于 `.env`。[配置示例](.env.example) 使用以下默认路径。
 
 ```dotenv
 MATERIAL_ROOT=/root/workspace/material
 ```
 
-修改后重启服务。系统环境变量 `MATERIAL_ROOT` 的优先级高于 `.env`；新部署可复制 `.env.example` 为 `.env` 再修改路径。
+确认目录可读后启动开发服务。
 
-## 功能
+```bash
+npm run dev
+```
 
-- 浏览与搜索 12 个素材包中的全部公开文件，按素材包、格式和类型筛选。
-- 三维预览 glTF、GLB、FBX、OBJ；查看图片和文本。Blender 源文件有同名导出模型时自动使用导出模型预览。页面不提供下载入口，服务拒绝源文件、压缩包和直接导航请求。
-- 将基础人物与骑士、游侠、法师、贵族、平民服装混搭；分别选择上身、手臂、下装、鞋靴、头部、配饰、发型、右手物品和左手盾牌。少年人物会按骨骼位置适配服装尺寸。
-- 轨道视角、缩放、自动旋转、网格开关和模型自带动画播放。当前人物动作包括 120 个通用动作和 7 个双手持物动作，切换服装时保留所选动作。
-- `npm test` 检查目录索引、搜索、预览权限、GLB 兼容性、掌心接触、手腕连续性、落脚、换装和道具切换。
+打开 [http://localhost:4173](http://localhost:4173)。使用完整素材库时，可直接试播[释放火球](http://localhost:4173/?motion=Staff_Fireball&staff=crystal&loop=1)或[跳起竖劈](http://localhost:4173/?motion=Axe_2H_JumpChop&loop=1)。远程访问时，将链接中的 `http://localhost:4173` 换成部署地址，保留问号后的参数。
+
+## 浏览与搭配
+
+| 想做什么 | 在页面上操作 |
+| --- | --- |
+| 查找资源 | 在「素材目录」输入文件名或路径，按素材包和格式筛选。默认显示模型，选择「全部」可查看其他类型。 |
+| 直接看 GLB | 选择「模型 → .GLB」，点击文件。带多个动画片段的模型可在预览区切换动作。 |
+| 查看细节 | 拖动旋转，滚轮缩放，右键平移。工具栏可重置视角、自动旋转或开关网格。 |
+| 搭配角色 | 在「人物搭配」中选体型和服装套系，再更换上身、手臂、下装、鞋靴、头部、配饰、发型和左右手装备。少年体型会自动适配服装尺寸。 |
+| 预览动作 | 在「动作预览」选择通用动作、双手持物或法师施法。支持暂停和 0.5× 至 2× 调速。自定义动作还可重播、切换道具和恢复原装备。 |
+| 更新目录 | 在同一目录中增删文件后，点击「素材目录」旁的「重新扫描素材目录」。更改 `MATERIAL_ROOT` 后需重启服务。 |
+
+当前参考素材库有 12 个素材包、8,028 个文件和 4,907 个模型。人物搭配支持标准男性、标准女性、少年、少女四种体型，以及骑士、游侠、法师、贵族、平民五个套系。完整配置下可选 **132 个动作**，其中包含 120 个通用动作、7 个双手持物动作和 5 个法师施法动作。实际可用内容由素材索引和已生成的动作库决定。
+
+### 格式与只读范围
+
+- 可直接预览 glTF、GLB、FBX、OBJ 以及 PNG、JPG、JPEG、WebP。请保留模型引用的贴图、二进制文件及相对目录结构。
+- 选择 `.blend`、`.bin` 或 `.mtl` 时，查看器会查找对应的导出模型。匹配成功时，资源详情会标出预览所用的文件。
+- 页面可读取不超过 1 MiB 的 TXT、MD、JSON、YAML 和 INI 文档。压缩包等其余类型可查看索引信息。
+
+页面不提供下载入口。资源接口拒绝直接导航、带 `download` 参数的请求以及对 Blender 源文件和压缩包的读取。浏览器渲染必须接收模型数据，预览限制无法完全阻止提取这些数据。素材需要保密时，请在部署入口限制访问者范围。
+
+## 部署与排查
+
+在可访问素材目录的环境里构建并启动预览服务。
+
+```bash
+npm run build
+npm start
+```
+
+- `npm start` 运行 Vite Preview，使用 `dist/` 中的构建结果。部署时保留 `vite.config.js`、`server/`、`generated/animations/` 和包含 Vite 在内的项目依赖。只发布 `dist/` 会缺少素材接口和人物配置。
+- 开发和预览服务都监听 `0.0.0.0:4173`，端口被占用时会退出。需要并行调试可运行 `npm run dev -- --port 4187`。
+- 使用反向代理时，将页面、`/api/` 和 `/asset/` 转发到同一服务。新域名出现 `Blocked request` 时，将实际主机名加入 [`vite.config.js`](vite.config.js) 的 `server.allowedHosts` 和 `preview.allowedHosts`，然后重启对应服务。
+
+| 现象 | 排查方法 |
+| --- | --- |
+| 构建或启动时报目录不存在 | 插件加载时就会扫描素材。确认当前进程的 `MATERIAL_ROOT`、目录挂载和读取权限。 |
+| 有模型，人物、服装或通用动作缺失 | 检查素材包目录名和大小写。人物与服装分别读取 `Universal Base Characters[Source]` 和 `Modular Character Outfits - Fantasy[Source]`，通用动作读取 `Universal Animation Library[Pro]/Unreal-Godot/UAL1.glb`。 |
+| 看不到双手持物或法师施法 | 检查对应的 `manifest.json`、体型 GLB 和道具是否齐全。根据下文生成所需动作库，再重新扫描并刷新页面。 |
+| 资源地址返回 403 | 直接打开资源地址会被拒绝。请从查看器打开模型，并核对代理是否让资源请求与页面同源。 |
+
+## 服务接口
+
+服务启动时在内存中建立索引，跳过隐藏条目和 `node_modules`。项目生成的动画与法杖单独注册，不计入原始素材数量。
+
+| 方法与路径 | 用途 |
+| --- | --- |
+| [`GET /api/summary`](http://localhost:4173/api/summary) | 返回素材包、格式统计和 `config`。其中 `animationLibrary`、`axeLibrary`、`staffLibrary` 分别对应三类动作。 |
+| [`GET /api/assets`](http://localhost:4173/api/assets?scope=model&format=.glb&page=1&pageSize=30) | 按 `scope`、`pack`、`format`、`q` 筛选。默认 `scope=model`，`scope=all` 可查全部。格式带点，如 `.glb`。页码 `page` 从 1 开始，`pageSize` 默认 36，上限 100。 |
+| `POST /api/reindex` | 重新扫描素材和动作清单，更新内存索引并返回新摘要。原始文件保持不变。 |
+| `GET /asset/<相对路径>`、`HEAD /asset/<相对路径>` | 供查看器按索引读取预览内容和依赖，支持单个字节范围请求。 |
+
+## 法师施法动画
+
+在「人物搭配 → 动作预览」选择「法师施法」，也可以从右手装备中的「法杖」进入持杖待机。角色右手握杖，左手引导魔法。预览时可以暂停换杖、调整速度、重播、关闭魔法特效和隐藏目标。点击「退出施法」即可恢复原来的左右手装备。
+
+用下表中的链接直接进入法师装扮。手动切换施法动作会保留当前服装。地址参数 `staff` 可选 `crystal`、`wood` 和 `metal`。加上 `&loop=1` 可循环播放火球和范围魔法，或让蓄力和引导一直持续。点击「收势」会在当前循环结束后回到持杖待机。
+
+| 动作 | motion 参数 | 一次时长 | 预览流程 |
+| --- | --- | --- | --- |
+| [持杖待机](http://localhost:4173/?motion=Staff_Idle&staff=metal) | `Staff_Idle` | 3 秒 | 默认循环 |
+| [举杖蓄力](http://localhost:4173/?motion=Staff_Charge&staff=wood&loop=1) | `Staff_Charge` | 1.4 秒 | 起手、蓄力、取消蓄力 |
+| [释放火球](http://localhost:4173/?motion=Staff_Fireball&staff=crystal&loop=1) | `Staff_Fireball` | 1.1 秒 | 起手、发射火球、回位 |
+| [持续引导](http://localhost:4173/?motion=Staff_Channel&staff=wood&loop=1) | `Staff_Channel` | 2.7 秒 | 起手、引导、光束脉冲两轮、收势 |
+| [范围魔法](http://localhost:4173/?motion=Staff_Area&staff=metal&loop=1) | `Staff_Area` | 2 秒 | 起手、蓄力、举杖、法阵爆发、回位 |
+
+### 游戏接入
+
+`generated/animations/Staff/` 包含三款独立法杖 GLB、四份体型对应的动画 GLB 和 `manifest.json`。每份动画 GLB 包含 65 根骨骼、两个手部挂点和 9 段原地动画，人物和衣服网格由素材库提供。清单中 `actions[].sequence` 记录上表五个动作对应的片段顺序，`hold` 指定可持续循环的片段。所有动作都从待机姿势出发并回到待机。
+
+1. 用 `GLTFLoader` 载入对应体型的动画 GLB，将 `animations` 中的片段交给目标人物的 `AnimationMixer`。其他骨架需要先做重定向。
+2. 若目标人物缺少挂点，按 `rigs[体型].sockets` 的 `parent`、`position` 和 `rotation` 在 `hand_r` 下创建 `StaffSocket`，在 `hand_l` 下创建 `MagicHand_L`。位置和四元数均使用父节点局部坐标。
+3. 将法杖 GLB 的 `scene` 挂到 `StaffSocket` 下，按 `rigs[体型].scale` 等比缩放。模型的 `StaffGrip` 位于握柄中心。`StaffTip` 标记杖头发射点，`MagicHand_L` 标记左手引导点。
+4. 动画每秒采样 60 次。清单 `clips[].events` 和 GLB 的 `animations[].extras.events` 使用片段内的帧号，除以 `fps`（30）得到秒数。切换片段时要处理末帧事件，循环时要重新触发第 0 帧事件。火球在完整动作第 0.60 秒发出，第 0.90 秒命中。游戏可按实际距离重新计算飞行时间。
+
+| GLB 片段 | 时长 | 片段内事件与帧号 |
+| --- | --- | --- |
+| `Staff_Idle` | 3 秒 | 循环 |
+| `Staff_Charge_Enter` | 0.4 秒 | `chargeStart` 0、`chargeReady` 12 |
+| `Staff_Charge_Loop` | 0.6 秒 | 循环 |
+| `Staff_Charge_Exit` | 0.4 秒 | `chargeEnd` 0 |
+| `Staff_Fireball_Release` | 0.7 秒 | `fireballRelease` 6、`fireballImpact` 15 |
+| `Staff_Channel_Enter` | 0.3 秒 | `channelStart` 6 |
+| `Staff_Channel_Loop` | 0.8 秒 | 每轮 `channelPulse` 0 和 12 |
+| `Staff_Channel_Exit` | 0.4 秒 | `channelStop` 0 |
+| `Staff_Area_Release` | 1 秒 | `areaCast` 12、`areaImpact` 17 |
+
+火球、光束、法阵和目标反应由查看器实时绘制。游戏可参考 `src/lib/staff.js` 和 `src/lib/magic.js`，按事件和挂点接入自己的特效。浏览器预览会读取素材库中的 Kenney 粒子贴图，缺少贴图时仍可显示着色器特效。
+
+在 `scripts/staff/` 中修改模型、关键帧或骨骼约束后运行 `npm run generate:staff`。生成器会校验七份 GLB。部署时保留整个 `generated/animations/Staff/` 目录并重启服务。`/api/summary` 的 `config.staffLibrary` 提供当前可用的体型、法杖、片段、动作和粒子贴图路径。
 
 ## 双手持物动画
 
@@ -60,6 +153,19 @@ MATERIAL_ROOT=/root/workspace/material
 
 `/api/summary` 的 `config.axeLibrary` 列出已匹配的角色、动作和道具。项目生成的动画与原素材索引分开管理。缺少匹配资源时，相应的预览选项会隐藏。
 
-素材包仍由原目录管理；本项目不修改素材文件。请使用支持 WebGL 的浏览器。若在远程环境运行，需要将服务监听的 4173 端口开放给浏览器。
+## 开发验证
 
-浏览器端三维渲染必须接收模型数据。因此，这些限制能阻止页面下载操作及直接打开资源地址，但无法保证素材不会被有技术能力的访问者从浏览器内存或网络请求中提取。
+项目代码位置和按模块运行测试的方法见 [AGENTS.md](AGENTS.md)。首次使用已附带的动画库时可直接预览。修改动画源码后，按需运行对应生成器。命令会覆盖各自目录的 GLB 和清单。
+
+| 命令 | 输入与输出 |
+| --- | --- |
+| `npm run generate:staff` | 根据四种体型的骨架、施法关键帧和法杖几何，生成 [Staff](generated/animations/Staff/) 下的四份动作 GLB、三款法杖和清单。 |
+| `npm run generate:axe` | 读取四种体型和素材库中的配套道具，生成 [TwoHandAxe](generated/animations/TwoHandAxe/) 下的四份动作 GLB 和清单。 |
+| `npm test` | 检查索引、搜索、预览权限、GLB 合规性、握持与落脚、服装同步、动作衔接和特效时机。 |
+| `npm run build` | 构建浏览器端应用，输出到 `dist/`。 |
+
+完整测试依赖参考素材库和两套生成文件。测试命令直接读取进程环境变量。若自定义路径只写在 `.env` 中，可运行以下命令加载该配置并执行全部测试。
+
+```bash
+node --env-file=.env --test
+```

@@ -1,0 +1,356 @@
+{
+  "fps": 30,
+  "dominantHand": "right",
+  "variants": [
+    {
+      "id": "crystal",
+      "label": "星辉 · 水晶长杖",
+      "file": "Staff_Crystal.glb",
+      "color": "#9c77ff",
+      "tip": 0.88
+    },
+    {
+      "id": "wood",
+      "label": "森灵 · 藤木长杖",
+      "file": "Staff_Wood.glb",
+      "color": "#54ffb1",
+      "tip": 0.84
+    },
+    {
+      "id": "metal",
+      "label": "日轮 · 金属长杖",
+      "file": "Staff_Metal.glb",
+      "color": "#ffdc76",
+      "tip": 0.89
+    }
+  ],
+  "rigs": {
+    "Regular_Male": {
+      "file": "Regular_Male.glb",
+      "scale": 1.00034345943666,
+      "sockets": {
+        "StaffSocket": {
+          "parent": "hand_r",
+          "position": [
+            -0.04501545567464971,
+            0.08659111347067008,
+            0
+          ],
+          "rotation": [
+            3.769839275579522e-17,
+            -0.7880107536067219,
+            -0.6156614753256582,
+            4.8251742354908285e-17
+          ]
+        },
+        "MagicHand_L": {
+          "parent": "hand_l",
+          "position": [
+            0.05001717297183301,
+            0.09003091134929941,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ]
+        }
+      }
+    },
+    "Regular_Female": {
+      "file": "Regular_Female.glb",
+      "scale": 0.9746391481973203,
+      "sockets": {
+        "StaffSocket": {
+          "parent": "hand_r",
+          "position": [
+            -0.04385876166887941,
+            0.06100094203380205,
+            0
+          ],
+          "rotation": [
+            3.769839275579522e-17,
+            -0.7880107536067219,
+            -0.6156614753256582,
+            4.8251742354908285e-17
+          ]
+        },
+        "MagicHand_L": {
+          "parent": "hand_l",
+          "position": [
+            0.048731957409866015,
+            0.08771752333775883,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ]
+        }
+      }
+    },
+    "Teen_Male": {
+      "file": "Teen_Male.glb",
+      "scale": 0.8494382663823633,
+      "sockets": {
+        "StaffSocket": {
+          "parent": "hand_r",
+          "position": [
+            -0.03822472198720635,
+            0.07475990407956698,
+            0
+          ],
+          "rotation": [
+            3.769839275579522e-17,
+            -0.7880107536067219,
+            -0.6156614753256582,
+            4.8251742354908285e-17
+          ]
+        },
+        "MagicHand_L": {
+          "parent": "hand_l",
+          "position": [
+            0.04247191331911816,
+            0.0764494439744127,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ]
+        }
+      }
+    },
+    "Teen_Female": {
+      "file": "Teen_Female.glb",
+      "scale": 0.840974632923606,
+      "sockets": {
+        "StaffSocket": {
+          "parent": "hand_r",
+          "position": [
+            -0.03784385848156227,
+            0.05263506384229176,
+            0
+          ],
+          "rotation": [
+            3.769839275579522e-17,
+            -0.7880107536067219,
+            -0.6156614753256582,
+            4.8251742354908285e-17
+          ]
+        },
+        "MagicHand_L": {
+          "parent": "hand_l",
+          "position": [
+            0.042048731646180296,
+            0.07568771696312454,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ]
+        }
+      }
+    }
+  },
+  "clips": [
+    {
+      "name": "Staff_Idle",
+      "label": "持杖待机",
+      "loop": true,
+      "frames": 90,
+      "duration": 3,
+      "sampleRate": 60,
+      "events": []
+    },
+    {
+      "name": "Staff_Charge_Enter",
+      "label": "蓄力起手",
+      "loop": false,
+      "frames": 12,
+      "duration": 0.4,
+      "sampleRate": 60,
+      "events": [
+        {
+          "name": "chargeStart",
+          "frame": 0
+        },
+        {
+          "name": "chargeReady",
+          "frame": 12
+        }
+      ]
+    },
+    {
+      "name": "Staff_Charge_Loop",
+      "label": "持续蓄力",
+      "loop": true,
+      "frames": 18,
+      "duration": 0.6,
+      "sampleRate": 60,
+      "events": []
+    },
+    {
+      "name": "Staff_Charge_Exit",
+      "label": "取消蓄力",
+      "loop": false,
+      "frames": 12,
+      "duration": 0.4,
+      "sampleRate": 60,
+      "events": [
+        {
+          "name": "chargeEnd",
+          "frame": 0
+        }
+      ]
+    },
+    {
+      "name": "Staff_Fireball_Release",
+      "label": "火球释放",
+      "loop": false,
+      "frames": 21,
+      "duration": 0.7,
+      "sampleRate": 60,
+      "events": [
+        {
+          "name": "fireballRelease",
+          "frame": 6
+        },
+        {
+          "name": "fireballImpact",
+          "frame": 15
+        }
+      ]
+    },
+    {
+      "name": "Staff_Channel_Enter",
+      "label": "引导起手",
+      "loop": false,
+      "frames": 9,
+      "duration": 0.3,
+      "sampleRate": 60,
+      "events": [
+        {
+          "name": "channelStart",
+          "frame": 6
+        }
+      ]
+    },
+    {
+      "name": "Staff_Channel_Loop",
+      "label": "持续引导",
+      "loop": true,
+      "frames": 24,
+      "duration": 0.8,
+      "sampleRate": 60,
+      "events": [
+        {
+          "name": "channelPulse",
+          "frame": 0
+        },
+        {
+          "name": "channelPulse",
+          "frame": 12
+        }
+      ]
+    },
+    {
+      "name": "Staff_Channel_Exit",
+      "label": "引导收势",
+      "loop": false,
+      "frames": 12,
+      "duration": 0.4,
+      "sampleRate": 60,
+      "events": [
+        {
+          "name": "channelStop",
+          "frame": 0
+        }
+      ]
+    },
+    {
+      "name": "Staff_Area_Release",
+      "label": "范围魔法释放",
+      "loop": false,
+      "frames": 30,
+      "duration": 1,
+      "sampleRate": 60,
+      "events": [
+        {
+          "name": "areaCast",
+          "frame": 12
+        },
+        {
+          "name": "areaImpact",
+          "frame": 17
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "name": "Staff_Idle",
+      "label": "持杖待机",
+      "sequence": [
+        "Staff_Idle"
+      ],
+      "loop": true,
+      "duration": 3
+    },
+    {
+      "name": "Staff_Charge",
+      "label": "举杖蓄力",
+      "sequence": [
+        "Staff_Charge_Enter",
+        "Staff_Charge_Loop",
+        "Staff_Charge_Exit"
+      ],
+      "hold": "Staff_Charge_Loop",
+      "duration": 1.4
+    },
+    {
+      "name": "Staff_Fireball",
+      "label": "释放火球",
+      "sequence": [
+        "Staff_Charge_Enter",
+        "Staff_Fireball_Release"
+      ],
+      "target": true,
+      "duration": 1.1
+    },
+    {
+      "name": "Staff_Channel",
+      "label": "持续引导",
+      "sequence": [
+        "Staff_Charge_Enter",
+        "Staff_Channel_Enter",
+        "Staff_Channel_Loop",
+        "Staff_Channel_Loop",
+        "Staff_Channel_Exit"
+      ],
+      "hold": "Staff_Channel_Loop",
+      "target": true,
+      "duration": 2.7
+    },
+    {
+      "name": "Staff_Area",
+      "label": "范围魔法",
+      "sequence": [
+        "Staff_Charge_Enter",
+        "Staff_Charge_Loop",
+        "Staff_Area_Release"
+      ],
+      "target": true,
+      "duration": 2
+    }
+  ]
+}

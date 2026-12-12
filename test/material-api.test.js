@@ -78,6 +78,34 @@ test('each avatar has an independent read-only preview of the seven extra clips'
   assert.equal((await request('/asset/%40animations/TwoHandAxe/manifest.json', 'GET', headers)).status, 404);
 });
 
+test('spell presets and their seven GLBs are available through read-only preview', async () => {
+  const { config } = JSON.parse((await request('/api/summary')).body);
+  const { rigs, variants, actions, clips, particles } = config.staffLibrary;
+  assert.deepEqual(Object.keys(rigs).sort(), config.characters.map(c => c.id).sort());
+  assert.equal(variants.length, 3);
+  assert.equal(clips.length, 9);
+  assert.equal(Object.keys(particles).length, 4);
+  assert.deepEqual(actions.map(a => [a.name, a.duration]), [
+    ['Staff_Idle', 3], ['Staff_Charge', 1.4], ['Staff_Fireball', 1.1],
+    ['Staff_Channel', 2.7], ['Staff_Area', 2],
+  ]);
+  const names = [...config.animationLibrary.clips, ...config.axeLibrary.clips.map(c => c.name), ...actions.map(a => a.name)];
+  assert.equal(new Set(names).size, 132);
+  const headers = { 'sec-fetch-site': 'same-origin', 'sec-fetch-dest': 'empty' };
+  for (const entry of [...Object.values(rigs), ...variants]) {
+    const url = '/asset/' + entry.path.split('/').map(encodeURIComponent).join('/');
+    const result = await request(url, 'GET', { ...headers, range: 'bytes=0-3' });
+    assert.equal(result.status, 206);
+    assert.equal(result.body.toString(), 'glTF');
+    assert.equal(result.headers['Content-Disposition'], 'inline');
+    assert.equal((await request(url)).status, 403);
+    assert.equal((await request(url + '?download=1', 'GET', headers)).status, 403);
+    assert.equal((await request(url, 'POST', headers)).status, 405);
+  }
+  assert.equal((await request('/asset/%40animations/Staff/manifest.json', 'GET', headers)).status, 404);
+  assert.equal((await request('/asset/%40animations/Staff/..%2Fmanifest.json', 'GET', headers)).status, 404);
+});
+
 test('asset streaming resolves glTF case mismatch and rejects paths outside catalog', async () => {
   const path = 'Fantasy Props MegaKit[Pro]/Exports/glTF/Firepit.bin';
   const url = '/asset/' + path.split('/').map(encodeURIComponent).join('/');

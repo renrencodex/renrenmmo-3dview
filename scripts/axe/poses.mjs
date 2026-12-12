@@ -1,3 +1,5 @@
+import { sampleCurve } from '../animation.mjs';
+
 // Original animation keys in a Y-up space, facing +Z, with +X toward the lead side.
 // Hand centre relative to the shoulders (cm), prop pitch/yaw/bank/roll (degrees),
 // chest lean/turn/tilt, then pelvis drop/side shift/forward travel (cm).
@@ -190,7 +192,7 @@ export function samplePose(motion, frame) {
   // positions and rotations before IK, keeping the rig and meshes unscaled.
   const duration = motion.keys.at(-1)[0];
   const edge = Math.min(1, frame / 3, (duration - frame) / 3);
-  const at = dt => sampleCurve(motion, frame + edge * dt);
+  const at = dt => sampleCurve(motion, frame + edge * dt, gravity);
   const current = at(0);
   if ((motion.step || motion.feet) && edge > 0) {
     // Blend through the keys and stagger the body segments. The hips initiate
@@ -216,35 +218,4 @@ export function samplePose(motion, frame) {
     pose.push(...foot(rz, ry, rt), -at(0.9)[8], ...foot(lz, ly, lt), rise);
   }
   return pose;
-}
-
-// Monotone cubic curves keep the pose at each extremum and blend loop tangents.
-function sampleCurve({ keys, loop, takeoffFrame, landingFrame }, frame) {
-  const last = keys.length - 1;
-  const i = keys.findIndex(([time]) => frame <= time);
-  if (keys[i][0] === frame) return keys[i][1].slice();
-  const dt = keys[i][0] - keys[i - 1][0];
-  const t = (frame - keys[i - 1][0]) / dt;
-  return keys[i][1].map((b, axis) => {
-    const a = keys[i - 1][1][axis];
-    function slope(k) {
-      const [time, value] = keys[k];
-      return (keys[k + 1][1][axis] - value[axis]) / (keys[k + 1][0] - time);
-    }
-    function tangent(k) {
-      if (!loop && (k === 0 || k === last)) return 0;
-      // Match the vertical velocity on the grounded side of each transition.
-      // Pelvis drop is positive down, opposite to the ballistic displacement.
-      if (axis === 10 && takeoffFrame !== undefined) {
-        const speed = 0.5 * gravity * (landingFrame - takeoffFrame);
-        if (keys[k][0] === takeoffFrame && frame < takeoffFrame) return -speed;
-        if (keys[k][0] === landingFrame && frame > landingFrame) return speed;
-      }
-      const left = slope(k === 0 ? last - 1 : k - 1);
-      const right = slope(k === last ? 0 : k);
-      return left * right > 0 ? 2 * left * right / (left + right) : 0;
-    }
-    return a + (b - a) * t * t * (3 - 2 * t)
-      + dt * t * (1 - t) * ((1 - t) * tangent(i - 1) - t * tangent(i));
-  });
 }

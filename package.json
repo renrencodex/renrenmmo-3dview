@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "generate:axe": "node scripts/bake-axe.mjs",
+    "generate:staff": "node scripts/bake-staff.mjs",
     "dev": "node ./node_modules/vite/bin/vite.js --host 0.0.0.0",
     "build": "node ./node_modules/vite/bin/vite.js build",
     "start": "node ./node_modules/vite/bin/vite.js preview --host 0.0.0.0",

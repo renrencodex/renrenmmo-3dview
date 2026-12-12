@@ -1,0 +1,46 @@
+# 仓库开发指南
+
+本仓库是「材质图鉴」，用 React、Three.js 和 Vite 实现素材只读预览、角色搭配和动作播放。面向用户的界面与文档使用简体中文。安装、部署和游戏接入示例见 [README.md](README.md)。
+
+## 按任务查找代码
+
+| 任务 | 入口 | 需要一起检查的内容 |
+| --- | --- | --- |
+| 素材扫描、筛选、访问控制 | `server/material-api.js` | `vite.config.js`、`test/material-api.test.js` |
+| 人物搭配、动作选择、链接参数 | `src/App.jsx` | `src/lib/assets.js`、`src/styles.css` |
+| 模型加载、镜头、播放和资源释放 | `src/ViewerStage.jsx` | `src/lib/costume.js` 同步衣服与身体骨骼 |
+| 双手持物 | `scripts/axe/`、`scripts/bake-axe.mjs` | `src/lib/axe.js`、`src/lib/combat.js`、`src/lib/stump.js` |
+| 法师施法 | `scripts/staff/`、`scripts/bake-staff.mjs` | `src/lib/staff.js`、`src/lib/magic.js` |
+| 共用骨架、插值和 GLB 编码 | `scripts/rig.mjs`、`scripts/animation.mjs` | 两套动作的生成结果与对应测试 |
+
+沿用仓库的 ES 模块和 React 函数组件写法。浏览器代码放在 `src/`，文件系统操作留在 `server/` 或 `scripts/`。沿用 npm 和 `package-lock.json`。
+
+## 素材与预览
+
+- 将 `MATERIAL_ROOT` 视为只读输入，默认路径为 `/root/workspace/material`。保留素材包原始目录、大小写和文件名。不要把素材复制到 `public/`、`dist/` 或 Git 中。
+- `vite.config.js` 在导入服务插件前加载环境变量。`server/material-api.js` 在模块初始化时扫描目录，开发、构建、预览和测试都需要能读取该目录。修改根路径后重启服务。目录内容变化可用「重新扫描素材目录」更新索引。
+- 前端使用 `assetUrl(path)` 逐段编码目录相对路径。新增格式时一起检查服务端分类、预览映射、MIME、前端筛选和加载器。保留索引匹配、路径边界检查、只读方法和预览限制，不添加下载入口。
+- 项目生成的 GLB 通过 `config.axeLibrary` 和 `config.staffLibrary` 公布。保持 `@animations/` 路径的文件允许列表，避免把整个生成目录作为静态目录暴露。保持 Vite 开发和预览服务的域名配置一致。
+
+## 动作开发
+
+- 在 `poses.mjs` 修改关键帧、循环和事件，在对应的 `rig.mjs` 调整姿势约束。双手道具映射在 `scripts/axe/props.mjs`，法杖几何在 `scripts/staff/models.mjs`。新增法杖时同步检查服务端接受的文件名。
+- 修改生成逻辑后运行对应的 `npm run generate:axe` 或 `npm run generate:staff`。共用骨架或编码逻辑变化时检查两套输出。生成器会覆盖 `generated/animations/` 下对应子目录的 GLB 和 `manifest.json`，将受影响的生成物与源码一起维护。
+- 保持四种体型的骨骼名称、挂点和片段名称与播放器一致。事件秒数用帧号除以 `fps`，采样密度由 `sampleRate` 描述。法师预览按 `actions[].sequence` 组合片段，检查循环首尾、跨段事件和收势衔接。
+- 播放、服装同步、目标反应和特效使用同一时间轴。暂停换道具时保留当前姿势，退出自定义动作后恢复原装备。切换模型时忽略过期的异步加载结果，释放几何体、材质和已无引用的贴图。
+
+## 验证改动
+
+在仓库根目录使用 Node.js 24 和 `npm ci` 可复现当前开发环境。按改动范围选择检查。
+
+| 范围 | 命令 |
+| --- | --- |
+| 目录索引与预览权限 | `node --test test/material-api.test.js` |
+| 双手持物 | `node --test test/axe-animation.test.js` |
+| 法师施法 | `node --test test/staff-animation.test.js` |
+| 全部回归测试 | `npm test` |
+| 前端构建 | `npm run build` |
+
+测试依赖完整的参考素材库和已生成的 GLB。`npm test` 直接执行 `node --test`。自定义路径仅写在 `.env` 时，使用 `node --env-file=.env --test`，或先导出 `MATERIAL_ROOT`。若缺少素材，说明受影响的检查，保留已有断言。
+
+涉及画面或交互时，在浏览器检查实际渲染。默认端口为 4173，已有预览服务运行时可用 `npm run dev -- --port 4187` 单独调试。根据改动检查 GLB 加载、换装、暂停换道具、重播、切回通用动作，以及浏览器控制台和失败请求。Node 测试覆盖骨骼和时间轴，着色器显示与镜头取景需在浏览器确认。

@@ -6,6 +6,7 @@ const materialRoot = process.env.MATERIAL_ROOT || '/root/workspace/material';
 const root = path.resolve(materialRoot);
 const animationLibraryPath = 'Universal Animation Library[Pro]/Unreal-Godot/UAL1.glb';
 const axeDirectory = fileURLToPath(new URL('../generated/animations/TwoHandAxe/', import.meta.url));
+const staffDirectory = fileURLToPath(new URL('../generated/animations/Staff/', import.meta.url));
 const modelExtensions = new Set(['.gltf', '.glb', '.fbx', '.obj']);
 const imageExtensions = new Set(['.png', '.jpg', '.jpeg', '.webp']);
 const sourceExtensions = new Set(['.blend']);
@@ -155,6 +156,7 @@ function makeConfigurator(files, fileMap) {
     characters, parts, outfits, hair, handItems,
     animationLibrary: readAnimationLibrary(fileMap),
     axeLibrary,
+    staffLibrary: readStaffLibrary(characters, fileMap),
   };
 }
 
@@ -173,6 +175,28 @@ function readAxeLibrary(characters, fileMap) {
   const props = variants.filter(item => fileMap.has(item.path));
   if (!props.length || !Object.keys(available).length) return null;
   return { clips, fps, dominantHand, rigs: available, variants: props };
+}
+
+function readStaffLibrary(characters, fileMap) {
+  const manifest = path.join(staffDirectory, 'manifest.json');
+  if (!fs.existsSync(manifest)) return null;
+  const data = JSON.parse(fs.readFileSync(manifest, 'utf8'));
+  const exists = file => fs.existsSync(path.join(staffDirectory, file));
+  const withPath = item => ({ ...item, path: '@animations/Staff/' + item.file });
+  const rigs = {};
+  for (const { id } of characters) {
+    const rig = data.rigs[id];
+    if (rig?.file === id + '.glb' && exists(rig.file)) rigs[id] = withPath(rig);
+  }
+  const variants = data.variants.filter(({ file }) =>
+    /^Staff_(Crystal|Wood|Metal)\.glb$/.test(file) && exists(file)).map(withPath);
+  if (!variants.length || !Object.keys(rigs).length) return null;
+  const particles = {};
+  for (const name of ['magic_01', 'flare_01', 'flame_02', 'spark_01']) {
+    const file = 'Kenney Particle Pack/addons/kenney_particle_pack/' + name + '.png';
+    if (fileMap.has(file)) particles[name] = file;
+  }
+  return { ...data, rigs, variants, particles };
 }
 
 function readAnimationLibrary(fileMap) {
@@ -242,8 +266,12 @@ function handleAsset(req, res, url) {
   let relative;
   try { relative = decodeURIComponent(url.pathname.slice('/asset/'.length)); }
   catch { res.writeHead(400); res.end('Invalid path'); return true; }
-  const rig = Object.values(catalog.summary.config.axeLibrary?.rigs || {}).find(r => r.path === relative);
-  const file = rig ? { path: rig.file, kind: 'model' }
+  const { axeLibrary, staffLibrary } = catalog.summary.config;
+  const axe = Object.values(axeLibrary?.rigs || {}).find(r => r.path === relative);
+  const staff = staffLibrary && [...Object.values(staffLibrary.rigs), ...staffLibrary.variants]
+    .find(r => r.path === relative);
+  const generated = axe || staff;
+  const file = generated ? { path: generated.file, kind: 'model' }
     : catalog.fileMap.get(relative) || catalog.lowerMap.get(relative.toLowerCase());
   if (!file) { res.writeHead(404); res.end('Asset not found'); return true; }
   const fetchSite = req.headers['sec-fetch-site'];
@@ -255,7 +283,7 @@ function handleAsset(req, res, url) {
     res.end('Preview only');
     return true;
   }
-  const directory = rig ? path.resolve(axeDirectory) : root;
+  const directory = generated ? path.resolve(axe ? axeDirectory : staffDirectory) : root;
   const absolute = path.resolve(directory, file.path);
   if (!absolute.startsWith(directory + path.sep)) { res.writeHead(403); res.end(); return true; }
   const stat = fs.statSync(absolute);
