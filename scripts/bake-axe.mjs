@@ -16,7 +16,7 @@ const variants = await Promise.all(props.filter(([, file]) => fs.existsSync(path
   .map(prop => measureProp(material, prop, gripSpacing)));
 const manifest = {
   fps, dominantHand: 'right', variants, rigs: {},
-  clips: motions.map(({ keys, step, loop = false, ...info }) => ({
+  clips: motions.map(({ keys, step, feet, loop = false, ...info }) => ({
     ...info, duration: keys.at(-1)[0] / fps, loop, sampleRate: info.impactFrames ? fps * 2 : fps,
   })),
 };
@@ -60,6 +60,7 @@ function bake({ group, pose }) {
     const clip = doc.createAnimation(motion.name).setExtras({
       loop: !!motion.loop, fps, sampleRate, dominantHand: manifest.dominantHand,
       impactFrames: motion.impactFrames || [],
+      takeoffFrame: motion.takeoffFrame, landingFrame: motion.landingFrame,
     });
     const times = [];
     const data = channels.map(() => []);

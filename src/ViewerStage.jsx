@@ -247,18 +247,30 @@ function attachHandItem(characterRoot, loaded, handName, label, shield = false) 
   bone.attach(pivot);
 }
 
+function frameTwoHanded(context, jump, reset) {
+  const { camera, controls, axeScale: scale } = context;
+  const distance = airborne => Math.max(airborne ? 4.8 : 4.08, 3.96 / camera.aspect) * scale;
+  const height = airborne => (airborne ? 1.4 : 1.09) * scale;
+  if (reset) {
+    // View across the support arm so both palms remain visible in profile.
+    controls.target.set(0, height(jump), 0.53 * scale);
+    camera.position.set(0.95, 0.235, 0.23).multiplyScalar(distance(jump)).add(controls.target);
+    camera.near = 0.01;
+    camera.far = 150;
+    camera.updateProjectionMatrix();
+  } else {
+    // Allow room for the full arc without losing the user's orbit or pan.
+    camera.position.sub(controls.target).multiplyScalar(distance(jump) / distance(context.jumpView));
+    controls.target.y += height(jump) - height(context.jumpView);
+    camera.position.add(controls.target);
+  }
+  context.jumpView = jump;
+  controls.update();
+}
+
 function frameCamera(context, root) {
   if (context.axePlayer) {
-    // Look across the support arm so the avatar's right hand and the arc
-    // stay visible when the two hands would otherwise overlap in profile.
-    const scale = context.axeScale;
-    const distance = Math.max(4.08, 3.96 / context.camera.aspect) * scale;
-    context.controls.target.set(0, 1.09 * scale, 0.53 * scale);
-    context.camera.position.set(0.95, 0.235, 0.23).multiplyScalar(distance).add(context.controls.target);
-    context.camera.near = 0.01;
-    context.camera.far = 150;
-    context.camera.updateProjectionMatrix();
-    context.controls.update();
+    frameTwoHanded(context, context.jumpView, true);
     return;
   }
   root.updateMatrixWorld(true);
@@ -515,6 +527,7 @@ export default function ViewerStage({ mode, asset, character, selection, animati
         positionCharacter(staged);
         if (twoHanded) {
           context.axeScale = axe.rig.scale;
+          context.jumpView = !!axeRef.current.clip.takeoffFrame;
           context.axePlayer = createAxePlayer(base.object,
             context.animatedRoots.slice(1).map(part => part.object),
             axeProps, axeClips.value, () => setFinished(true));
@@ -610,11 +623,14 @@ export default function ViewerStage({ mode, asset, character, selection, animati
   }, [characterAnimation, mode]);
   useEffect(() => { axeRef.current = axe; }, [axe]);
   useEffect(() => {
-    const player = contextRef.current?.axePlayer;
+    const context = contextRef.current;
+    const player = context?.axePlayer;
     if (!twoHanded || !player) return;
     setFinished(false);
     player.play(axeRef.current);
-    contextRef.current.skipDelta = true;
+    const jump = !!axe.clip.takeoffFrame;
+    if (jump !== context.jumpView) frameTwoHanded(context, jump, false);
+    context.skipDelta = true;
   }, [twoHanded, axe.clip, axe.loop, axe.replay]);
   useEffect(() => {
     const player = contextRef.current?.axePlayer;

@@ -319,6 +319,18 @@
       "duration": 1.6666666666666667,
       "loop": true,
       "sampleRate": 60
+    },
+    {
+      "name": "Axe_2H_JumpChop",
+      "label": "跳起竖劈",
+      "impactFrames": [
+        27
+      ],
+      "takeoffFrame": 10,
+      "landingFrame": 28,
+      "duration": 1.6666666666666667,
+      "loop": false,
+      "sampleRate": 60
     }
   ]
 }

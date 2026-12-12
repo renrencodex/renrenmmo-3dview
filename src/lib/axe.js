@@ -130,7 +130,7 @@ export function createAxePlayer(base, parts, props, clips, onFinished) {
     if (!opponent) return;
     opponent.object.visible = !!showOpponent && !!clip.impactFrames;
     if (opponent.object.visible) {
-      const z = variant.length * (1 - variant.origin[1]) + 0.47;
+      const z = variant.length * (1 - variant.origin[1]) + (clip.takeoffFrame ? 0.72 : 0.47);
       opponent.object.position.set(-0.065 * rig.scale, groundY, z * rig.scale);
       opponent.object.scale.setScalar(rig.scale);
       opponent.update(time, offset, effects, current.getClip().duration);

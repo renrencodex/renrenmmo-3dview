@@ -25,6 +25,16 @@ const opening = [
 ];
 
 export const fps = 30;
+const gravity = 981 / (fps * fps); // cm per frame squared at the reference scale
+
+// Rotate the ankle about a stationary point on the front of the sole.
+// The reference ankle is 8.6 cm above the floor and 27 cm behind the toe.
+function toePivot(degrees) {
+  const angle = degrees * Math.PI / 180;
+  const sin = Math.sin(angle), delta = 1 - Math.cos(angle);
+  return [27 * delta + 8.6 * sin, 27 * sin - 8.6 * delta, degrees];
+}
+
 export const motions = [
   {
     name: 'Axe_2H_Idle', label: '持斧待机', loop: true,
@@ -117,6 +127,52 @@ export const motions = [
       [50, rest],
     ],
   },
+  {
+    name: 'Axe_2H_JumpChop', label: '跳起竖劈', impactFrames: [27],
+    takeoffFrame: 10, landingFrame: 28,
+    keys: [
+      [0, rest],
+      [3, [6, -36, 36, 42, 11, -38, -6, 17, 16, 4, 18, 1, -3]],
+      [5, [12, -39, 33, 56, 24, -32, -9, 28, 29, 8, 29, 3, -6]],
+      [8, [16, -9, 42, 19, 22, -18, -6, 12, 31, 6, 20, 2, -2]],
+      [10, [14, 19, 38, -16, 12, -14, -4, -1, 28, 4, 5, 0, 2]],
+      [14, [10, 42, 23, -57, 7, -9, -4, -13, 25, 6, 5, -1, 7]],
+      [19, [8, 47, 17, -89, 4, -7, -3, -21, 22, 8, 5, -1, 14]],
+      [21, [6, 48, 19, -86, 3, -6, -2, -18, 18, 6, 5, 0, 17]],
+      [23, [5, 46, 29, -59, 2, -6, -2, -10, 12, 4, 7, 1, 20]],
+      [25, [4, 30, 49, 9, 1, -4, -2, 4, 6, 1, 9, 2, 23]],
+      [27, [1, -5, 55, 91, -2, -3, -3, 19, -5, -3, 10.5, 4, 26]],
+      [28, [0, -15, 53, 104, -3, -3, -4, 25, -9, -4, 11, 5, 28]],
+      [31, [-2, -31, 40, 131, -6, -5, -6, 40, -17, -6, 32, 8, 31]],
+      [33, [-3, -32, 38, 133, -7, -6, -7, 42, -19, -7, 34, 8, 32]],
+      [36, [-5, -34, 38, 127, -10, -9, -10, 34, -20, -8, 26, 6, 29]],
+      [40, [-9, -30, 38, 93, -20, -16, -13, 19, -23, -6, 16, 1, 15]],
+      [45, [-5, -26, 36, 37, -13, -39, -5, 8, -16, -4, 10, -4, 3]],
+      [50, rest],
+    ],
+    // Ankle travel, tuck and pitch for right then left, relative to the
+    // airborne body. The rear leg trails, then steps back first on recovery.
+    feet: {
+      keys: [
+        [0,  [0, 0, 0, 0, 0, 0]],
+        [8,  [0, 0, 0, 0, 0, 0]],
+        // Lift each heel around the front of the sole before leaving the floor.
+        [10, [...toePivot(10), ...toePivot(12)]],
+        [14, [12, 20, 18, -13, 10, 36]],
+        [18, [33, 36, 16, -16, 18, 53]],
+        [21, [43, 33, 9, -12, 19, 52]],
+        [25, [43, 11, -5, 3, 10, 31]],
+        [28, [39, 0, 0, 12, 3, 6.5]],
+        [29, [39, 0, 0, 12, 0, 0]],
+        [35, [39, 0, 0, 12, 0, 0]],
+        [37, [39, 0, 0, 6, 6, 11]],
+        [39, [39, 0, 0, 0, 0, 0]],
+        [45, [18, 11, 13, 0, 0, 0]],
+        [49, [0, 0, 0, 0, 0, 0]],
+        [50, [0, 0, 0, 0, 0, 0]],
+      ],
+    },
+  },
 ];
 
 // Each step describes lift, plant, release and settle frames and travel in cm.
@@ -136,24 +192,34 @@ export function samplePose(motion, frame) {
   const edge = Math.min(1, frame / 3, (duration - frame) / 3);
   const at = dt => sampleCurve(motion, frame + edge * dt);
   const current = at(0);
-  if (motion.step && edge > 0) {
+  if ((motion.step || motion.feet) && edge > 0) {
     // Blend through the keys and stagger the body segments. The hips initiate
     // a turn, then the shoulders, then the hands. All tracks meet at the seam.
     const early = at(-0.8), late = at(0.8), lead = at(1.4);
     for (let i = 0; i < current.length; i++) {
       if (i < 7) current[i] = 0.64 * current[i] + 0.18 * (early[i] + late[i]);
       else if (i < 10) current[i] = 0.51 * current[i] + 0.38 * late[i] + 0.11 * early[i];
-      else current[i] = 0.25 * current[i] + 0.55 * late[i] + 0.20 * lead[i];
+      else if (!motion.feet || i !== 10) current[i] = 0.25 * current[i] + 0.55 * late[i] + 0.20 * lead[i];
     }
   }
   const [x, y, z, pitch, yaw, bank, roll, lean, spin, tilt, drop, shift, depth] = current;
   const pose = [-x, y, z, pitch, -yaw, -bank, -roll, lean, -spin, -tilt, drop, -shift, depth];
   if (motion.step) pose.push(...stride(motion.step, frame), -at(0.9)[8]);
+  if (motion.feet) {
+    const [rz, ry, rt, lz, ly, lt] = sampleCurve(motion.feet, frame);
+    // Use the same ballistic displacement for the hips and both foot targets.
+    // The root remains fixed, so the clip also works outside the viewer.
+    const up = Math.max(0, frame - motion.takeoffFrame);
+    const down = Math.max(0, motion.landingFrame - frame);
+    const rise = 0.5 * gravity * up * down;
+    const foot = (z, y, toe) => frame < motion.takeoffFrame ? toePivot(toe) : [z, y + rise, toe];
+    pose.push(...foot(rz, ry, rt), -at(0.9)[8], ...foot(lz, ly, lt), rise);
+  }
   return pose;
 }
 
 // Monotone cubic curves keep the pose at each extremum and blend loop tangents.
-function sampleCurve({ keys, loop }, frame) {
+function sampleCurve({ keys, loop, takeoffFrame, landingFrame }, frame) {
   const last = keys.length - 1;
   const i = keys.findIndex(([time]) => frame <= time);
   if (keys[i][0] === frame) return keys[i][1].slice();
@@ -167,6 +233,13 @@ function sampleCurve({ keys, loop }, frame) {
     }
     function tangent(k) {
       if (!loop && (k === 0 || k === last)) return 0;
+      // Match the vertical velocity on the grounded side of each transition.
+      // Pelvis drop is positive down, opposite to the ballistic displacement.
+      if (axis === 10 && takeoffFrame !== undefined) {
+        const speed = 0.5 * gravity * (landingFrame - takeoffFrame);
+        if (keys[k][0] === takeoffFrame && frame < takeoffFrame) return -speed;
+        if (keys[k][0] === landingFrame && frame > landingFrame) return speed;
+      }
       const left = slope(k === 0 ? last - 1 : k - 1);
       const right = slope(k === last ? 0 : k);
       return left * right > 0 ? 2 * left * right / (left + right) : 0;

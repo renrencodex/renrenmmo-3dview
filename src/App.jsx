@@ -290,10 +290,12 @@ export default function App() {
       if (first) {
         setCharacterId(first.id);
         setSelection(createPreset(data.config, first.gender, 'Knight'));
-        const motion = new URLSearchParams(window.location.search).get('motion');
+        const params = new URLSearchParams(window.location.search);
+        const motion = params.get('motion');
         const library = data.config.axeLibrary;
         if (library?.rigs[first.id] && library.clips.some(clip => clip.name === motion)) {
           setCharacterAnimation(motion);
+          if (params.get('loop') === '1') setAxeOptions(previous => ({ ...previous, loop: true }));
         }
       }
     }).catch(error => setApiError(error.message));

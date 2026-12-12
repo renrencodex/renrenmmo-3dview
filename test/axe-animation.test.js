@@ -24,7 +24,7 @@ async function readSkeleton(file) {
 
 const position = bone => bone.getWorldPosition(new Vector3());
 for (const [id, rig] of Object.entries(library.rigs)) {
-  test(id + ' plays all six GLB animations with each two-handed prop and synchronized clothing', async () => {
+  test(id + ' plays all seven GLB animations with each two-handed prop and synchronized clothing', async () => {
     const bytes = fs.readFileSync(new URL(rig.file, directory));
     const { issues } = await validateBytes(bytes);
     assert.equal(issues.numErrors + issues.numWarnings, 0);
@@ -53,6 +53,7 @@ for (const [id, rig] of Object.entries(library.rigs)) {
     const knuckles = ['middle_01_r', 'middle_01_l'].map(name => base.getObjectByName(name));
     const gloves = hands.map(hand => arms.getObjectByName(hand.name));
     const feet = ['foot_r', 'foot_l'].map(name => base.getObjectByName(name));
+    const pelvis = base.getObjectByName('pelvis');
     const shoulders = ['upperarm_r', 'upperarm_l'].map(name => base.getObjectByName(name));
     const torso = ['spine_02', 'spine_03'].map(name => base.getObjectByName(name));
     for (const clip of library.clips) {
@@ -60,9 +61,12 @@ for (const [id, rig] of Object.entries(library.rigs)) {
       const extras = parser.json.animations.find(c => c.name === clip.name).extras;
       assert.equal(extras.dominantHand, 'right');
       assert.deepEqual(extras.impactFrames, clip.impactFrames || []);
+      assert.equal(extras.takeoffFrame, clip.takeoffFrame);
+      assert.equal(extras.landingFrame, clip.landingFrame);
       assert.equal(extras.fps, library.fps);
       assert.equal(extras.sampleRate, clip.sampleRate);
       const combat = !!clip.impactFrames;
+      const jump = clip.name === 'Axe_2H_JumpChop';
       assert.equal(clip.sampleRate, combat ? 60 : 30);
       assert.ok(Math.abs(baked.duration - clip.duration) < 0.00001);
       for (const track of baked.tracks) {
@@ -80,6 +84,11 @@ for (const [id, rig] of Object.entries(library.rigs)) {
         const tail = variant.length * variant.origin[1] * rig.scale;
         assert.ok(prop.visible && [...props.values()].filter(p => p.visible).length === 1);
         const planted = feet.map(position);
+        const toes = feet.map((foot, j) => foot.worldToLocal(planted[j].clone()
+          .addScaledVector(new Vector3(0, -0.086, 0.27), rig.scale)));
+        const toeContacts = feet.map((foot, j) => foot.localToWorld(toes[j].clone()));
+        const startHeight = position(pelvis).y;
+        const descent = new Box3();
         const lastRotation = hands.map(hand => hand.quaternion.clone());
         assert.ok(planted[0].z > planted[1].z, 'right foot leads the stance');
         const rate = clip.sampleRate * 2;
@@ -90,6 +99,7 @@ for (const [id, rig] of Object.entries(library.rigs)) {
         // Midpoints exercise the actual interpolation used in browser playback.
         for (let frame = 0; frame <= Math.round(clip.duration * rate); frame++) {
           if (frame) player.update(1 / rate);
+          const timeline = frame * library.fps / rate;
           // Check the closest point on the shaft, including its extension past
           // the second palm. Both palms can stay attached while the end clips.
           for (const joint of torso) {
@@ -109,21 +119,43 @@ for (const [id, rig] of Object.entries(library.rigs)) {
             assert.ok(forearm.angleTo(forward) < 70 * Math.PI / 180, clip.name + ' folded wrist');
             assert.ok(lastRotation[j].angleTo(hands[j].quaternion) < 0.35, clip.name + ' wrist discontinuity');
             lastRotation[j].copy(hands[j].quaternion);
-            if (!combat || feet[j].name === 'foot_l') assert.ok(position(feet[j]).distanceTo(planted[j]) < 0.002, 'foot sliding');
+            if (jump) {
+              const foot = position(feet[j]).sub(planted[j]).divideScalar(rig.scale);
+              assert.ok(foot.y >= -0.002 && Math.abs(foot.x) < 0.002, 'jump foot drift');
+              const toe = feet[j].localToWorld(toes[j].clone()).sub(toeContacts[j]);
+              if (timeline <= clip.takeoffFrame) assert.ok(toe.length() < 0.002, 'toe sliding at takeoff');
+              else if (timeline < clip.landingFrame) assert.ok(foot.y > 0.01 && toe.y > 0, 'both feet must be airborne');
+              if (timeline >= clip.landingFrame + j && timeline <= (j ? 35 : 39)) {
+                assert.ok(foot.distanceTo(new Vector3(0, 0, j ? 0.12 : 0.39)) < 0.002, 'sliding on landing');
+              }
+            } else if (!combat || feet[j].name === 'foot_l') {
+              assert.ok(position(feet[j]).distanceTo(planted[j]) < 0.002, 'foot sliding');
+            }
           }
           const step = position(feet[0]).sub(planted[0]).divideScalar(rig.scale);
           lift = Math.max(lift, step.y);
           assert.ok(step.y >= -0.002 && Math.abs(step.x) < 0.002, 'foot below ground or drifting sideways');
-          span.expandByPoint(socket.localToWorld(new Vector3(0, 0.78 * rig.scale, 0)));
-          const timeline = frame * library.fps / rate;
-          if (combat) {
+          const tip = socket.localToWorld(new Vector3(0, 0.78 * rig.scale, 0));
+          span.expandByPoint(tip);
+          if (jump) {
+            if (timeline === (clip.takeoffFrame + clip.landingFrame) / 2) {
+              assert.ok(position(pelvis).y - startHeight > 0.4 * rig.scale, 'pelvis must rise with the jump');
+              assert.ok(step.y > 0.7 && position(feet[1]).y - planted[1].y > 0.5 * rig.scale, 'legs tuck in flight');
+            }
+            if (timeline >= 23 && timeline <= 33) descent.expandByPoint(tip);
+            if (timeline >= clip.landingFrame && timeline <= 38) {
+              prop.updateWorldMatrix(true, true);
+              assert.ok(new Box3().setFromObject(prop, true).min.y >= 0, variant.label + ' went below ground');
+            }
+          } else if (combat) {
             const turn = (position(shoulders[1]).z - position(shoulders[0]).z) / rig.scale;
             if (timeline < clip.impactFrames[0]) windup = Math.max(windup, turn);
             else followThrough = Math.min(followThrough, turn);
           }
           if (clip.impactFrames?.includes(timeline)) {
             events++;
-            assert.ok(step.z > 0.29 && Math.abs(step.y) < 0.002, 'step planted on impact');
+            if (jump) assert.ok(step.y > 0.08, 'jump event must precede landing');
+            else assert.ok(step.z > 0.29 && Math.abs(step.y) < 0.002, 'step planted on impact');
             assert.ok(player.trail.visible && player.trail.geometry.attributes.position.array.every(Number.isFinite));
           }
           if (timeline === clip.contact) {
@@ -133,10 +165,13 @@ for (const [id, rig] of Object.entries(library.rigs)) {
             assert.ok(Math.abs(bottom - top) < 0.001, 'stump contact');
           }
         }
-        assert.ok(position(feet[0]).distanceTo(planted[0]) < 0.002, 'right step returns to start');
+        feet.forEach((foot, j) => assert.ok(position(foot).distanceTo(planted[j]) < 0.002, 'feet return to start'));
         assert.equal(events, clip.impactFrames?.length || 0);
         if (combat) {
-          assert.ok(windup > 0.15 && followThrough < -0.15, 'right-handed torso rotation');
+          if (jump) {
+            const arc = descent.getSize(new Vector3()).divideScalar(rig.scale);
+            assert.ok(arc.y > 2.3 && arc.x < 0.2, 'jump must follow a high, vertical arc');
+          } else assert.ok(windup > 0.15 && followThrough < -0.15, 'right-handed torso rotation');
           assert.ok(lift > 0.085, 'foot should lift during the step');
           assert.ok(span.getSize(new Vector3()).z / rig.scale > 1.65, 'wide motion arc');
         }

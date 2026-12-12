@@ -136,9 +136,10 @@ export function createRig(gltf) {
   }
 
   function pose([cx, cy, cz, pitch, yaw, bank, roll, lean, spin, tilt, drop, shift, depth,
-    step = 0, liftFoot = 0, toe = 0, hipSpin = spin]) {
+    step = 0, liftFoot = 0, toe = 0, hipSpin = spin,
+    backStep = 0, backLift = 0, backToe = 0, rise = 0]) {
     const cm = scale / 100;
-    rig.pelvis.position.copy(rest.pelvis.position).addScaledVector(V(shift, -drop, depth), cm);
+    rig.pelvis.position.copy(rest.pelvis.position).addScaledVector(V(shift, rise - drop, depth), cm);
     rig.root.worldToLocal(rig.pelvis.position);
     function bend(name, x, y, z) {
       rotateTo(rig[name], orient(x, y, z).multiply(rest[name].rotation));
@@ -160,8 +161,9 @@ export function createRig(gltf) {
     const shoulderRoll = 12 + reach * (18 + 7 * MathUtils.smoothstep(yaw, 0, 80));
     for (const s of sides) {
       const { lead, sign, get, arm, leg, foot, footRotation } = s;
-      const target = lead ? foot.clone().addScaledVector(V(0, liftFoot, step), cm) : foot;
-      solve(leg, target, V(sign * 0.38, 0, 1), lead ? turn(X, toe).multiply(footRotation) : footRotation);
+      const travel = lead ? V(0, liftFoot, step) : V(0, backLift, backStep);
+      const target = foot.clone().addScaledVector(travel, cm);
+      solve(leg, target, V(sign * 0.38, 0, 1), turn(X, lead ? toe : backToe).multiply(footRotation));
       const clavicle = get('clavicle');
       const lift = Math.max(0, cy + 15) * 0.32;
       rotateTo(clavicle, orient(lean, spin, tilt).multiply(turn(Z, lift * sign))

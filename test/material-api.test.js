@@ -41,11 +41,11 @@ test('catalog search paginates and maps source files to model previews', async (
   assert.ok(source.items[0].previewPath.endsWith('.fbx'));
 });
 
-test('each avatar has an independent read-only preview of the six extra clips', async () => {
+test('each avatar has an independent read-only preview of the seven extra clips', async () => {
   const { config } = JSON.parse((await request('/api/summary')).body);
   const { rigs, variants, clips } = config.axeLibrary;
   assert.equal(config.axeLibrary.dominantHand, 'right');
-  assert.equal(new Set([...config.animationLibrary.clips, ...clips.map(clip => clip.name)]).size, 126);
+  assert.equal(new Set([...config.animationLibrary.clips, ...clips.map(clip => clip.name)]).size, 127);
   const { fps } = config.axeLibrary;
   assert.deepEqual(clips.map(c => [c.name, c.duration * fps, c.impactFrames || []]), [
     ['Axe_2H_Idle', 90, []],
@@ -54,7 +54,11 @@ test('each avatar has an independent read-only preview of the six extra clips', 
     ['Axe_2H_Swing', 35, [17]],
     ['Axe_2H_Heavy', 50, [26]],
     ['Axe_2H_Combo', 50, [12, 29]],
+    ['Axe_2H_JumpChop', 50, [27]],
   ]);
+  const jump = clips.find(clip => clip.name === 'Axe_2H_JumpChop');
+  assert.equal(jump.label, '跳起竖劈');
+  assert.deepEqual([jump.takeoffFrame, jump.landingFrame, jump.loop], [10, 28, false]);
   assert.equal(variants.length, 10);
   for (const variant of variants) {
     assert.ok(config.handItems.some(item => item.path === variant.path));
