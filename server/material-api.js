@@ -70,6 +70,41 @@ function preferredPreview(file, modelsByPackAndStem, fileMap) {
   return choices[0]?.path || null;
 }
 
+// FBX and MTL exports often reference a bare filename, while the pack ships
+// its textures beside the glTF export or in a separate Textures directory.
+function indexTextureFallbacks(files) {
+  const modelDirs = new Set();
+  const images = new Map();
+  for (const file of files) {
+    if (file.extension === '.fbx' || file.extension === '.obj') {
+      modelDirs.add(path.posix.dirname(file.path));
+    }
+    if (file.kind !== 'image') continue;
+    const key = file.pack + '/' + file.name.toLowerCase();
+    if (!images.has(key)) images.set(key, []);
+    images.get(key).push(file);
+  }
+
+  return relative => {
+    const dir = path.posix.dirname(relative);
+    if (!modelDirs.has(dir)) return;
+    const key = relative.split('/')[0] + '/' + path.posix.basename(relative).toLowerCase();
+    const matches = images.get(key);
+    if (!matches) return;
+    // Prefer nearby copies, then the glTF version over engine-specific maps.
+    let best, score = Infinity;
+    for (const image of matches) {
+      const distance = path.posix.relative(dir, image.path).split('/').length;
+      const rank = 2 * distance + (/\/glTF(\/| )/i.test(image.path) ? 0 : 1);
+      if (rank < score) {
+        best = image;
+        score = rank;
+      }
+    }
+    return best;
+  };
+}
+
 function makeCatalog() {
   const files = [];
   walk(root, files);
@@ -106,7 +141,7 @@ function makeCatalog() {
     kinds: Object.fromEntries(kinds),
     config,
   };
-  return { files, fileMap, lowerMap, summary };
+  return { files, fileMap, lowerMap, summary, findTexture: indexTextureFallbacks(files) };
 }
 
 function makeConfigurator(files, fileMap) {
@@ -272,7 +307,7 @@ function handleAsset(req, res, url) {
     .find(r => r.path === relative);
   const generated = axe || staff;
   const file = generated ? { path: generated.file, kind: 'model' }
-    : catalog.fileMap.get(relative) || catalog.lowerMap.get(relative.toLowerCase());
+    : catalog.fileMap.get(relative) || catalog.lowerMap.get(relative.toLowerCase()) || catalog.findTexture(relative);
   if (!file) { res.writeHead(404); res.end('Asset not found'); return true; }
   const fetchSite = req.headers['sec-fetch-site'];
   const fetchDest = req.headers['sec-fetch-dest'];

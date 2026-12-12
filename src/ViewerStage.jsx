@@ -2,9 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
-import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
-import { MTLLoader } from 'three/addons/loaders/MTLLoader.js';
+import { hideCollisionMeshes, loadPropModel } from './lib/propLoader.js';
 import { Focus, Grid3X3, LoaderCircle, Pause, Play, RotateCcw, ScanFace } from './icons.jsx';
 import { assetUrl, displayName } from './lib/assets.js';
 import { createAxePlayer, fitAxe } from './lib/axe.js';
@@ -106,35 +104,16 @@ function playCharacterClip(context, clipName) {
 
 async function loadModel(assetPath) {
   const extension = assetPath.split('.').pop().toLowerCase();
-  const url = assetUrl(assetPath);
-  const resourceDirectory = assetUrl(assetPath.slice(0, assetPath.lastIndexOf('/') + 1));
   if (extension === 'gltf' || extension === 'glb') {
-    const gltf = await gltfLoader.loadAsync(url);
+    const gltf = await gltfLoader.loadAsync(assetUrl(assetPath));
     return { object: gltf.scene, animations: gltf.animations || [] };
   }
-  if (extension === 'fbx') {
-    const loader = new FBXLoader();
-    loader.setResourcePath(resourceDirectory);
-    const object = await loader.loadAsync(url);
-    return { object, animations: object.animations || [] };
-  }
-  if (extension === 'obj') {
-    const loader = new OBJLoader();
-    const mtlPath = assetPath.replace(/\.obj$/i, '.mtl');
-    try {
-      const mtlLoader = new MTLLoader();
-      mtlLoader.setResourcePath(resourceDirectory);
-      const materials = await mtlLoader.loadAsync(assetUrl(mtlPath));
-      materials.preload();
-      loader.setMaterials(materials);
-    } catch { /* OBJ geometry is still useful when MTL is absent. */ }
-    const object = await loader.loadAsync(url);
-    return { object, animations: [] };
-  }
+  if (extension === 'fbx' || extension === 'obj') return loadPropModel(assetPath);
   throw new Error('此文件格式不支持三维预览');
 }
 
 function decorateMeshes(root) {
+  hideCollisionMeshes(root);
   root.traverse(child => {
     if (!child.isMesh) return;
     child.castShadow = true;

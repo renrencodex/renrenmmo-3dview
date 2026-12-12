@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { Writable } from 'node:stream';
 import test from 'node:test';
 import { materialApiPlugin } from '../server/material-api.js';
+import { assetUrl } from '../src/lib/assets.js';
 
 let middleware;
 materialApiPlugin().configureServer({ middlewares: { use(handler) { middleware = handler; } } });
@@ -120,4 +121,35 @@ test('asset streaming resolves glTF case mismatch and rejects paths outside cata
   assert.equal((await request('/asset/Medieval%20Weapons%20Pack%20by%20Quaternius/Blends/Sword.blend', 'GET', browserHeaders)).status, 403);
   const denied = await request('/asset/..%2F..%2Fetc%2Fpasswd');
   assert.equal(denied.status, 404);
+});
+
+test('FBX and OBJ image references resolve inside the same pack with preview restrictions intact', async () => {
+  const headers = { 'sec-fetch-site': 'same-origin', 'sec-fetch-dest': 'image', range: 'bytes=0-255' };
+  const folder = 'Fantasy Props MegaKit[Pro]/Exports/';
+  for (const [pack, dirs, filename] of [
+    [folder, ['FBX', 'FBX (Unity)', 'FBX (Unreal Engine)'], 'T_Trim_Metal_Normal.png'],
+    [folder, ['FBX'], 'T_Trim_Furniture_BaseColor.png'],
+    ['Medieval Village MegaKit[Source]/', ['FBX', 'OBJ'], 'T_WoodTrim_BaseColor.png'],
+    ['Stylized Nature MegaKit[Pro]/', ['FBX', 'OBJ'], 'Bark_BirchTree.png'],
+  ]) {
+    const original = await request(assetUrl(pack + 'glTF/' + filename), 'GET', headers);
+    assert.equal(original.status, 206);
+    for (const dir of dirs) {
+      const alias = assetUrl(pack + dir + '/' + filename.toLowerCase());
+      const preview = await request(alias, 'GET', headers);
+      assert.equal(preview.status, 206, alias);
+      assert.equal(preview.headers['Content-Type'], 'image/png');
+      assert.deepEqual(preview.body, original.body);
+      assert.equal((await request(alias)).status, 403);
+      assert.equal((await request(alias + '?download=1', 'GET', headers)).status, 403);
+    }
+  }
+  for (const path of [
+    folder + 'FBX/Bark_BirchTree.png',
+    folder + 'Unlisted/T_Trim_Metal_Normal.png',
+    folder + 'FBX/Firepit.bin',
+    folder + 'FBX/../T_Trim_Metal_Normal.png',
+  ]) {
+    assert.equal((await request(assetUrl(path), 'GET', headers)).status, 404, path);
+  }
 });
