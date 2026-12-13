@@ -3,13 +3,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
+import { groundSources } from './ground.mjs';
 import { decode } from './materials/glb.mjs';
 import { getMaterialRoot } from '../server/material-paths.js';
 import { characterIds } from '../server/characters.js';
-import { channels, styles, previewFiles } from '../server/preview-files.js';
+import { channels, styles, previewFiles, groundFiles } from '../server/preview-files.js';
 
 const root = fs.realpathSync(getMaterialRoot());
-const game = path.resolve(process.argv[2] || '../renrenmmo', 'packages/client/public/models');
+const client = path.resolve(process.argv.slice(2).find(arg => arg !== '--check') ?? '../renrenmmo', 'packages/client');
+const game = path.join(client, 'public/models');
+const check = process.argv.includes('--check');
 const generated = fileURLToPath(new URL('../generated', import.meta.url));
 const directory = path.join(generated, 'game-preview');
 const read = name => fs.readFileSync(path.join(game, name));
@@ -86,14 +89,42 @@ for (const name of previewFiles) {
     throw Error('预览贴图格式异常 ' + name);
 }
 
+// 地表原件、着色参数与游戏底图都必须和生成记录匹配。
+const landscape = path.join(client, 'src/assets/landscape');
+const ground = JSON.parse(fs.readFileSync(path.join(landscape, 'ground-manifest.json')));
+for (const source of groundSources) {
+  const file = path.join(root, source);
+  if (fs.realpathSync(file) !== file || sha(fs.readFileSync(file)) !== ground.sources.find(s => s.source === source)?.sha256)
+    throw Error('地表源素材与游戏不一致 ' + source);
+}
+if (sha(fs.readFileSync(path.join(landscape, 'ground.generated.ts'))) !== ground.files['ground.generated.ts'])
+  throw Error('游戏着色参数已变更，请核对 ground.generated.ts');
+for (const file of ['scripts/ground.mjs', 'src/lib/groundSurface.js']) {
+  if (sha(fs.readFileSync(path.join(generated, '..', file))) !== ground.viewer[file])
+    throw Error('请先重新生成游戏地表 ' + file);
+}
+for (const name of groundFiles) {
+  const data = fs.readFileSync(path.join(landscape, name));
+  if (sha(data) !== (ground.files[name] ?? ground.base[name]) || data.toString('ascii', 8, 12) !== 'WEBP')
+    throw Error('地表贴图不匹配 ' + name);
+  textures.set(name, data);
+}
+
 // 仅维护握点数字，图片留在本机。逐文件替换，拒绝经目录链接写入素材库。
 const base = fs.realpathSync(generated);
 if (base === root || base.startsWith(root + path.sep) || root.startsWith(base + path.sep) || fs.lstatSync(generated).isSymbolicLink())
   throw Error('预览产物不能写入素材库或链接目录');
-fs.mkdirSync(directory, { recursive: true });
+if (!check) fs.mkdirSync(directory, { recursive: true });
 if (fs.realpathSync(directory) !== path.join(base, 'game-preview') || directory === root)
   throw Error('预览目录无效');
 function replace(file, data) {
+  if (check) {
+    if (!fs.lstatSync(file, { throwIfNoEntry: false })?.isFile() || !fs.readFileSync(file).equals(Buffer.from(data))) {
+      console.error('缺失或与游戏不一致', file);
+      process.exitCode = 1;
+    }
+    return;
+  }
   const next = file + '.' + process.pid;
   fs.writeFileSync(next, data, {flag:'wx'});
   fs.renameSync(next, file);
@@ -102,4 +133,4 @@ for (const [file, bytes] of textures) replace(path.join(directory, file), bytes)
 replace(path.join(generated, 'shield-grips.json'), JSON.stringify(grips, (key, value) =>
   typeof value === 'number' ? Number(value.toFixed(8)) : value, 2).replace(/\[\s+([-0-9.,\s]+)\]/g,
   (_, values) => '[' + values.trim().replace(/,\s+/g, ', ') + ']') + '\n');
-console.log('已同步', textures.size, '张预览贴图、', characterIds.length, '套持盾手型和', Object.keys(grips.shields).length, '个握点');
+if (!process.exitCode) console.log(check ? '已核对' : '已同步', textures.size, '张预览贴图、', characterIds.length, '套持盾手型和', Object.keys(grips.shields).length, '个握点');

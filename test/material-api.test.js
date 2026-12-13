@@ -5,7 +5,7 @@ import path from 'node:path';
 import { Writable } from 'node:stream';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { previewFiles } from '../server/preview-files.js';
+import { previewFiles, groundFiles } from '../server/preview-files.js';
 import { indexTextures, materialApiPlugin } from '../server/material-api.js';
 import { assetUrl, modelUrl } from '../src/lib/assets.js';
 import { decode } from '../scripts/materials/glb.mjs';
@@ -314,18 +314,20 @@ test('shared and legacy image references resolve inside the same pack with previ
   }
 });
 
-test('游戏预览严格限制到 42 张贴图，未安装预览包时保留原素材模式', async () => {
+test('游戏角色和地表预览分别限制到 42 张与 6 张贴图，缺包时保留原素材模式', async () => {
   const headers = { 'sec-fetch-site': 'same-origin', 'sec-fetch-dest': 'image' };
   assert.equal(new Set(previewFiles).size, 42);
+  assert.equal(new Set([...previewFiles, ...groundFiles]).size, 48);
+  assert.equal(typeof catalog.config.groundPreview, 'boolean');
   assert.equal(typeof catalog.config.gamePreview, 'boolean');
   const file = previewFiles[0];
   assert.equal((await request('/generated/game-preview/' + file)).status, 403);
   assert.equal((await request(assetUrl('@preview/manifest.json'), 'GET', headers)).status, 404);
   assert.equal((await request(assetUrl('@preview/shield-grips.json'), 'GET', headers)).status, 404);
-  for (const name of previewFiles) {
+  for (const name of [...previewFiles, ...groundFiles]) {
     const url = assetUrl('@preview/' + name);
     const result = await request(url, 'GET', headers);
-    if (!catalog.config.gamePreview) {
+    if (!(groundFiles.includes(name) ? catalog.config.groundPreview : catalog.config.gamePreview)) {
       assert.equal(result.status, 404);
       continue;
     }

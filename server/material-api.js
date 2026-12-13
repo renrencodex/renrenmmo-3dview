@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { previewFiles } from './preview-files.js';
+import { previewFiles, groundFiles } from './preview-files.js';
 import { characterIds, characterLabels } from './characters.js';
 import { walk, indexTextures } from './material-files.js';
 import { getMaterialRoot, modelPath, readModelJSON } from './material-paths.js';
@@ -15,9 +15,10 @@ const axeDirectory = fileURLToPath(new URL('../generated/animations/TwoHandAxe/'
 const staffDirectory = fileURLToPath(new URL('../generated/animations/Staff/', import.meta.url));
 const gameDirectory = path.join(project, 'generated/game-preview');
 const gameTextures = new Map(previewFiles.map(name => ['@preview/' + name, name]));
-function hasGamePreview() {
+const groundTextures = new Map(groundFiles.map(name => ['@preview/' + name, name]));
+function hasGamePreview(files) {
   return fs.existsSync(gameDirectory) && fs.realpathSync(gameDirectory) === gameDirectory &&
-    previewFiles.every(file => fs.lstatSync(path.join(gameDirectory, file), { throwIfNoEntry: false })?.isFile());
+    files.every(file => fs.lstatSync(path.join(gameDirectory, file), { throwIfNoEntry: false })?.isFile());
 }
 const previewKinds = new Set(['model', 'image', 'dependency', 'document']);
 const mimeTypes = {
@@ -144,7 +145,7 @@ function makeConfigurator(files, fileMap) {
   hair.sort((a, b) => a.name.localeCompare(b.name));
   handItems.sort((a, b) => a.name.localeCompare(b.name));
   return {
-    characters, parts, outfits, hair, handItems, gamePreview: hasGamePreview(),
+    characters, parts, outfits, hair, handItems, gamePreview: hasGamePreview(previewFiles), groundPreview: hasGamePreview(groundFiles),
     animationLibrary: readAnimationLibrary(fileMap),
     axeLibrary,
     staffLibrary: readStaffLibrary(characters, fileMap),
@@ -256,7 +257,8 @@ function handleAsset(req, res, url) {
   const staff = staffLibrary && [...Object.values(staffLibrary.rigs), ...staffLibrary.variants]
     .find(r => r.path === relative);
   const generated = axe || staff;
-  const texture = catalog.summary.config.gamePreview && gameTextures.get(relative);
+  const texture = (catalog.summary.config.gamePreview && gameTextures.get(relative)) ||
+    (catalog.summary.config.groundPreview && groundTextures.get(relative));
   const file = texture ? { path: texture, kind: 'image' } : generated ? { path: generated.file, kind: 'model' }
     : catalog.fileMap.get(relative) || catalog.lowerMap.get(relative.toLowerCase()) || catalog.findTexture(relative);
   if (!file) { res.writeHead(404); res.end('Asset not found'); return true; }

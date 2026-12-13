@@ -110,17 +110,23 @@ npm run materials:verify
 | 高清 | 1024 基础色和 512 法线、粗糙度与环境遮蔽细节，遮蔽强度 0.55 | 1024 基础色、法线和 ORM |
 | 流畅 | 1024 基础色 | 从游戏服装中提取的 512 基础色、法线和 ORM，关闭主光投影 |
 
-在查看器根目录运行以下命令。参数指向游戏仓库，省略时默认使用 `../renrenmmo`。请使用已校准五款盾牌的游戏版本（v0.28.2 起）。
+在查看器根目录运行以下命令。参数指向游戏仓库，省略时默认使用 `../renrenmmo`。同步前请确认游戏已按下方说明生成地表清单。
 
 ```bash
 npm run generate:preview -- /root/workspace/default
 ```
 
-命令会核对游戏 `packages/client/public/models/surfaces-v1/manifest.json` 中的素材散列，读取皮肤、服装与盾牌的发布文件。持盾姿势和握点保存在 `generated/shield-grips.json` 中，随前端一起构建。42 张 WebP 写到本机的 `generated/game-preview/`，这个目录由 Git 忽略。预览服务无需访问游戏仓库。
+命令会核对游戏 `packages/client/public/models/surfaces-v1/manifest.json` 中的素材散列，读取皮肤、服装与盾牌的发布文件。持盾姿势和握点保存在 `generated/shield-grips.json` 中，随前端一起构建。42 张角色和服装贴图及 6 张地表 WebP 写到本机的 `generated/game-preview/`，这个目录由 Git 忽略。预览服务无需访问游戏仓库。
 
 - 首次升级或更新握点时运行 `npm run build` 并重启预览服务。仅更新贴图时，重新扫描并刷新页面即可。未安装完整贴图包时隐藏对比开关，仍可预览原素材与持盾动作。
 - 需要重新校准盾牌时，先在游戏根目录执行 `node tools/models/build-weapons.mjs --shield-grips`，再回到查看器同步预览。
 - 动作由查看器生成。修改动作后在这里运行 `npm run generate:axe` 和 `npm run generate:staff`，再到游戏根目录运行 `node tools/models/build-combat.mjs`。游戏直接读取两份清单与 12 份动作 GLB。以上流程都不会改写 `material-store/`。
+
+### 地表和脚印预览
+
+在「人物搭配 → 游戏效果」下，从展台下拉菜单选择草地、林地、泥路、湿岸或石板。切换足部服装可比较裸足和靴底。以当前已挂载的鞋子为准，加载失败回退到全身模型时显示裸足印。查看器用固定的左右脚印展示深浅变化，石板上不留印。游戏中的跳跃脚印还要等角色到达服务器确认的终点。默认展台保持原样。地表包不完整时隐藏地表入口，已有的角色贴图包仍可用。
+
+本库的 `scripts/ground.mjs` 从原始脚部和靴底网格采样压痕，并处理树叶透明通道。`src/lib/groundSurface.js` 统一维护着色器和脚印参数。游戏的 `tools/models/build-ground.mjs` 读取这些规则，提供已有的地面颜色底图并压缩产物。生成后在游戏根目录用 `node tools/models/build-ground.mjs --check` 核对，再回到本库运行 `npm run generate:preview -- /游戏仓库绝对路径`。附加 `--check` 只读比对本地预览与游戏产物。两个检查都会报告不一致的文件并返回非零状态。
 
 ### 格式与只读范围
 
@@ -242,11 +248,12 @@ npm start
 | --- | --- |
 | 素材库修改模型、骨骼或动作 | 更新源数据或生成规则、对应的 GLB、清单和预览，再在游戏仓库重建受影响的资源。双手持物和施法动作的生成顺序见[游戏效果预览](#游戏效果预览) |
 | 游戏修改皮肤、服装贴图、盾牌握点或手型 | 在查看器根目录运行 `npm run generate:preview -- /游戏仓库绝对路径`，导入游戏当前发布文件中的数据。核对 `generated/shield-grips.json` 和本地贴图，更新「游戏效果」预览 |
+| 地表和脚印 | 按[地表和脚印预览](#地表和脚印预览)重建并核对游戏产物和预览包。检查裸足、着靴、湿岸和石板，切回原始素材时恢复展台 |
 | 游戏修改其他素材或改变生成参数 | 把可复用的修正同步到本库的制作规则或导入流程，补齐预览和测试，再重建游戏资源。移除或替换素材时同步清理旧引用 |
 
 当前由开发者按表执行，两个仓库没有自动联动。后续自动化需分别提供同步命令和只读的一致性检查命令。检查发现缺失、过期或不匹配的文件时，应列出具体路径并返回非零退出码。
 
-`npm run materials:verify` 只检查原始素材库与其清单，`config.gamePreview` 只表示预览贴图包齐全。确认两边使用同一版素材还需完成以下检查。
+`npm run materials:verify` 只检查原始素材库与其清单，`config.gamePreview` 与 `config.groundPreview` 分别表示角色和地表预览包齐全。确认两边使用同一版素材还需完成以下检查。
 
 1. 按完整路径和清单核对来源。完全相同的文件比较 SHA-256。动作经过游戏裁剪和压缩后，分别用游戏 `packages/client/combat-manifest.json` 的 `sourceSha256` 和 `sha256` 核对本库源动作与游戏导出文件。
 2. 在本库执行 `npm test` 和 `npm run build`，在游戏仓库执行 `pnpm typecheck`、`pnpm test` 和 `pnpm build`。涉及原始素材时另运行 `npm run materials:verify`。在两边使用相同体型、装备、动作和画质核对受影响的效果，重点检查挂点、动作时序和材质细节。

@@ -11,6 +11,7 @@ import { createStageFloor, groundHeight } from './lib/stageFloor.js';
 import { Focus, Grid3X3, LoaderCircle, Pause, Play, RotateCcw, ScanFace } from './icons.jsx';
 import { assetUrl, displayName, modelUrl } from './lib/assets.js';
 import { coverBody, mountShield } from './lib/characterFit.js';
+import { mountedShoes, showGround } from './lib/groundPreview.js';
 import { gameMaterials, showGameMaterials } from './lib/gamePreview.js';
 import { createAxePlayer, fitAxe } from './lib/axe.js';
 import { createStaffPlayer } from './lib/staff.js';
@@ -308,7 +309,7 @@ function staffViewFor(clip) {
   return clip.target ? 'target' : 'solo';
 }
 
-export default function ViewerStage({ mode, gameView, asset, character, selection, animationLibrary, materialMaps, motion, playback }) {
+export default function ViewerStage({ mode, gameView, groundPreview, asset, character, selection, animationLibrary, materialMaps, motion, playback }) {
   const { animation: characterAnimation, paused: animationPaused, speed: animationSpeed } = playback;
   const customMotion = mode === 'character' && !!motion.clip;
   const staff = customMotion && motion.kind === 'staff';
@@ -332,6 +333,10 @@ export default function ViewerStage({ mode, gameView, asset, character, selectio
   const [clips, setClips] = useState([]);
   const [activeClip, setActiveClip] = useState(0);
   const [showGrid, setShowGrid] = useState(true);
+  const [ground, setGround] = useState('');
+  const [groundFailed, setGroundFailed] = useState(false);
+  const surface = gameView && groundPreview ? ground : '';
+  const [boots, setBoots] = useState(false);
   const [autoRotate, setAutoRotate] = useState(false);
   const [quality, setQuality] = useState(readQuality);
   const [autoLevel, setAutoLevel] = useState(deviceQuality);
@@ -451,6 +456,7 @@ export default function ViewerStage({ mode, gameView, asset, character, selectio
       context.characterClips = null;
       disposeRoot(context.root);
       context.root.clear();
+      setBoots(false);
       context.floor.visible = false;
       context.grid.visible = false;
       setClips([]);
@@ -490,6 +496,7 @@ export default function ViewerStage({ mode, gameView, asset, character, selectio
       }
       const failures = results.filter(result => result.status === 'rejected');
       const valid = results.map(result => result.status === 'fulfilled' ? result.value : null);
+      let shoes = null;
       if (customMotion && (!valid[0] || valid.slice(-hands.length).includes(null) ||
           !motion.library.clips.every(({ name }) => rigClips.value?.some(clip => clip.name === name)))) {
         valid.forEach(item => disposeRoot(item?.object));
@@ -550,6 +557,7 @@ export default function ViewerStage({ mode, gameView, asset, character, selectio
             if (item.object.getObjectByName('root')) context.animatedRoots.push({ object: item.object, positionScale: adultOutfitPart ? 1 : teenPositionScale });
           }
         }
+        shoes = mountedShoes(staged, paths, valid, selection.slots);
         const parts = context.animatedRoots.slice(1).map(part => part.object);
         if (shield) {
           context.holdShield = mountShield(base.object, shield.object, selection.leftHand, character.id, parts);
@@ -574,7 +582,7 @@ export default function ViewerStage({ mode, gameView, asset, character, selectio
           context.motionPlayer.play({ ...motionRef.current, variant: motion.variant });
           // Place the animated shoes on the surface, independent of the rest pose
           // bounds, which can include a cloak or other long clothing.
-          const feet = valid[paths.indexOf(selection.slots.Feet)]?.object || (!onlyHead && base.object);
+          const feet = shoes || (!onlyHead && base.object);
           if (feet) {
             staged.updateMatrixWorld(true);
             const box = new THREE.Box3();
@@ -621,6 +629,7 @@ export default function ViewerStage({ mode, gameView, asset, character, selectio
       disposeRoot(context.root);
       context.root.clear();
       context.root.add(staged);
+      setBoots(Boolean(shoes));
       context.lighting.shadow.needsUpdate = true;
       context.floor.visible = true;
       context.grid.visible = gridPreferenceRef.current;
@@ -671,6 +680,16 @@ export default function ViewerStage({ mode, gameView, asset, character, selectio
       context.lighting.game(false);
     };
   }, [entries, level, gameView]);
+
+  useEffect(() => {
+    const context = contextRef.current;
+    setGroundFailed(false);
+    if (!context || !surface) return;
+    const preview = showGround(context.floor, surface, level === 'high', boots);
+    let active = true;
+    preview.ready.catch(() => { if (active) setGroundFailed(true); });
+    return () => { active = false; preview.dispose(); };
+  }, [surface, level, boots]);
 
   useEffect(() => {
     gridPreferenceRef.current = showGrid;
@@ -810,6 +829,7 @@ export default function ViewerStage({ mode, gameView, asset, character, selectio
         <div className="stage-loading"><LoaderCircle className="spin" size={18} /> 正在加载游戏材质…</div>}
       {!error && !propError && surfaceStatus === 'failed' &&
         <div className="stage-error">游戏材质加载失败，已保留原材质。重新选择游戏效果可重试。</div>}
+      {groundFailed && !error && !propError && <div className="stage-error">地表加载失败，已保留展台。</div>}
       {(error || propError) && <div className="stage-error">{error || propError}</div>}
       {modelVisible && <>
         {customMotion && !loading && !error && <div className="axe-status">
@@ -820,6 +840,16 @@ export default function ViewerStage({ mode, gameView, asset, character, selectio
         </div>}
         <div className="stage-hint">拖拽旋转 <span>·</span> 滚轮缩放 <span>·</span> 右键平移</div>
         <div className="stage-toolbar">
+          {gameView && groundPreview && <label className="quality-picker ground-picker">
+            <select aria-label="预览地表" value={ground} onChange={event => setGround(event.target.value)}>
+              <option value="">展台</option>
+              <option value="grass">草地</option>
+              <option value="forest">林地</option>
+              <option value="dirt">泥路</option>
+              <option value="wet">湿岸</option>
+              <option value="stone">石板</option>
+            </select>
+          </label>}
           <label className="quality-picker">
             <span>画质</span>
             <select aria-label="画质" value={quality} onChange={event => chooseQuality(event.target.value)}>

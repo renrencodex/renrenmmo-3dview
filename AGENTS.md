@@ -11,6 +11,7 @@
 | 人物搭配、动作选择、链接参数 | `src/App.jsx` | `src/lib/assets.js`、`src/styles.css` |
 | 模型加载、镜头、播放和资源释放 | `src/ViewerStage.jsx` | `src/lib/costume.js` 同步衣服与身体骨骼 |
 | 游戏效果、皮肤与持盾 | `scripts/import-preview.mjs`、`src/lib/gamePreview.js`、`src/lib/characterFit.js` | `server/characters.js`、`server/preview-files.js`、`generated/shield-grips.json` |
+| 地表与脚印 | `scripts/ground.mjs`、`src/lib/groundSurface.js`、`src/lib/groundPreview.js` | 游戏侧 `build-ground.mjs` 导出后再同步预览，两个脚本都支持只读的 `--check` |
 | 双手持物 | `scripts/axe/`、`scripts/bake-axe.mjs` | `src/lib/axe.js`、`src/lib/combat.js`、`src/lib/stump.js` |
 | 法师施法 | `scripts/staff/`、`scripts/bake-staff.mjs` | `src/lib/staff.js`、`src/lib/magic.js` |
 | 共用骨架、插值和 GLB 编码 | `scripts/rig.mjs`、`scripts/animation.mjs` | 两套动作的生成结果与对应测试 |
@@ -24,7 +25,7 @@
 - `vite.config.js` 在导入服务插件前加载环境变量。`server/material-api.js` 在模块初始化时扫描目录，开发、构建、预览和测试都需要能读取该目录。修改根路径后重启服务。隐藏的 `.manifest.json`、`.preview/` 和 `.material-work/` 不对外提供静态访问。目录内容变化可用「重新扫描素材目录」更新索引。
 - 前端使用 `assetUrl(path)` 逐段编码目录相对路径。新增格式时一起检查服务端分类、预览映射、MIME、前端筛选和加载器。保留索引匹配、路径边界检查、只读方法和预览限制，不添加下载入口。
 - 项目生成的 GLB 通过 `config.axeLibrary` 和 `config.staffLibrary` 公布。保持 `@animations/` 路径的文件允许列表，避免把整个生成目录作为静态目录暴露。保持 Vite 开发和预览服务的域名配置一致。
-- `npm run generate:preview -- /游戏仓库绝对路径` 仅离线读取《人人大陆》发布的衍生数据。持盾手型和五款盾牌的握点由游戏模型导入，维护生成的 JSON，勿在查看器手调坐标。42 张本地贴图由 Git 忽略，服务仅在完整时通过 `config.gamePreview` 和 `@preview/` 白名单开放。保留缺包时的原材质预览，不能将游戏仓库挂载到服务。
+- `npm run generate:preview -- /游戏仓库绝对路径` 仅离线读取《人人大陆》发布的衍生数据。持盾手型和五款盾牌的握点由游戏模型导入，维护生成的 JSON，勿在查看器手调坐标。42 张角色贴图和 6 张地表贴图由 Git 忽略，服务分别通过 `config.gamePreview`、`config.groundPreview` 和 `@preview/` 白名单开放完整包。保留缺包时的原材质预览，不能将游戏仓库挂载到服务。
 - 切换材质保持镜头和动作帧，卸装或切换画质时取消过期贴图并释放副本。健壮体型没有独立头部，保留自己的全身骨架。只剔除已穿戴部件覆盖的三角形。持盾仅覆盖左手手指，动画更新后同步衣服骨骼。
 
 ## 与《人人大陆》同步的强制约定

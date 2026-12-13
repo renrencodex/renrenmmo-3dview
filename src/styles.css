@@ -208,3 +208,9 @@ a{color:inherit;text-decoration:none}
   .viewer-frame{min-height:0}.viewer-topbar{height:36px}.stage{top:36px}.stage-toolbar{bottom:7px;right:9px}
   .axe-status{top:7px;left:9px}.surface-choice button{padding:4px 8px}
 }
+
+@media(max-width:650px){
+  .stage-toolbar:has(.ground-picker){max-width:calc(100% - 24px);gap:2px;flex-wrap:wrap}
+  .stage-toolbar:has(.ground-picker) .quality-picker{padding:0;gap:2px;font-size:0}
+  .stage-toolbar:has(.ground-picker) .quality-picker::after{display:none}
+}
