@@ -4,7 +4,7 @@
   "variants": [
     {
       "label": "中世纪 · 双刃斧",
-      "path": "Medieval Weapons Pack by Quaternius/FBX/Axe_Double.fbx",
+      "path": "装备/中世纪装备/Axe_Double.glb",
       "length": 1.01,
       "origin": [
         0.0043750817469534456,
@@ -23,7 +23,7 @@
     },
     {
       "label": "奇幻 · 双刃斧",
-      "path": "Ultimate RPG Items Pack/FBX/Axe_Double.fbx",
+      "path": "装备/冒险物品/Axe_Double.glb",
       "length": 0.97,
       "origin": [
         0.01397600659017646,
@@ -42,7 +42,7 @@
     },
     {
       "label": "奇幻 · 黄金双刃斧",
-      "path": "Ultimate RPG Items Pack/FBX/Axe_Double_Golden.fbx",
+      "path": "装备/冒险物品/Axe_Double_Golden.glb",
       "length": 0.97,
       "origin": [
         0.01397600659017646,
@@ -61,7 +61,7 @@
     },
     {
       "label": "青铜双刃斧",
-      "path": "Fantasy Props MegaKit[Pro]/Exports/glTF/Axe_Double_Bronze.gltf",
+      "path": "道具/工具/Axe_Double_Bronze.glb",
       "length": 0.94,
       "origin": [
         0.0017498649373758632,
@@ -80,7 +80,7 @@
     },
     {
       "label": "钢制双刃斧",
-      "path": "Fantasy Props MegaKit[Pro]/Exports/glTF/Axe_Double_Steel.gltf",
+      "path": "道具/工具/Axe_Double_Steel.glb",
       "length": 0.94,
       "origin": [
         0.0017498649373758632,
@@ -99,7 +99,7 @@
     },
     {
       "label": "中世纪 · 双手锤",
-      "path": "Medieval Weapons Pack by Quaternius/FBX/Hammer_Double.fbx",
+      "path": "装备/中世纪装备/Hammer_Double.glb",
       "length": 0.97,
       "origin": [
         -0.00012244054526764514,
@@ -118,7 +118,7 @@
     },
     {
       "label": "奇幻 · 双手锤",
-      "path": "Ultimate RPG Items Pack/FBX/Hammer_Double.fbx",
+      "path": "装备/冒险物品/Hammer_Double.glb",
       "length": 0.97,
       "origin": [
         -0.00007719549833767894,
@@ -137,7 +137,7 @@
     },
     {
       "label": "奇幻 · 黄金双手锤",
-      "path": "Ultimate RPG Items Pack/FBX/Hammer_Double_Golden.fbx",
+      "path": "装备/冒险物品/Hammer_Double_Golden.glb",
       "length": 0.97,
       "origin": [
         -0.00007719549833767894,
@@ -156,7 +156,7 @@
     },
     {
       "label": "青铜矿镐",
-      "path": "Fantasy Props MegaKit[Pro]/Exports/glTF/Pickaxe_Bronze.gltf",
+      "path": "道具/工具/Pickaxe_Bronze.glb",
       "length": 0.94,
       "origin": [
         -0.008549811792063633,
@@ -175,7 +175,7 @@
     },
     {
       "label": "钢制矿镐",
-      "path": "Fantasy Props MegaKit[Pro]/Exports/glTF/Pickaxe_Steel.gltf",
+      "path": "道具/工具/Pickaxe_Steel.glb",
       "length": 0.94,
       "origin": [
         -0.008549811792063633,

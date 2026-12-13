@@ -9,9 +9,10 @@ export default defineConfig(async ({ mode }) => {
     plugins: [materialApiPlugin()],
     base: './',
     server: {
+      watch: { ignored: ['**/material-store/**', '**/.material-work/**'] },
       host: '0.0.0.0',
       fs: {
-        deny: ['.env', '.env.*', '*.{crt,pem,key,p12,pfx,cer,der}', '.npmrc', '.yarnrc.yml', '**/.git/**', '**/generated/animations/**'],
+        deny: ['.env', '.env.*', '*.{crt,pem,key,p12,pfx,cer,der}', '.npmrc', '.yarnrc.yml', '**/.git/**', '**/generated/animations/**', '**/material-store/**', '**/.material-work/**'],
       },
       port: 4173,
       strictPort: true,

@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { Writable } from 'node:stream';
 import test from 'node:test';
 import { indexTextures, materialApiPlugin } from '../server/material-api.js';
-import { assetUrl } from '../src/lib/assets.js';
+import { assetUrl, modelUrl } from '../src/lib/assets.js';
+import { decode } from '../scripts/materials/glb.mjs';
 
 let middleware;
 materialApiPlugin().configureServer({ middlewares: { use(handler) { middleware = handler; } } });
@@ -18,13 +19,34 @@ function request(url, method = 'GET', headers = {}) {
   });
 }
 
+const catalog = JSON.parse((await request('/api/summary')).body);
+const migrated = !catalog.kinds.source;
+const clean = catalog.packs.some(p=>p.name === '人物');
+
 test('catalog indexes every public material pack and configurator parts', async () => {
   const response = await request('/api/summary');
   const summary = JSON.parse(response.body);
   assert.equal(response.status, 200);
   assert.equal(summary.packs.length, 12);
-  assert.ok(summary.total > 8000);
-  assert.ok(summary.models > 4800);
+  if (migrated) {
+    if (clean) {
+      assert.equal(summary.models,1457);
+      assert.equal(summary.kinds.image,431);
+      assert.equal(summary.kinds.document,16);
+      assert.equal(summary.config.animationLibrary.path,'动作/UAL1.glb');
+      assert.equal(summary.packs.find(p=>p.name==='碰撞体').models,438);
+    } else assert.ok(summary.models >= 5165);
+    assert.equal(summary.total, summary.models + summary.kinds.image + summary.kinds.document);
+    assert.equal(summary.formats.find(item=>item.name === '.glb').count, summary.models);
+    assert.equal(summary.config.parts.length, 64);
+    assert.equal(summary.config.outfits.length, 12);
+    assert.equal(summary.config.hair.length, 32);
+    assert.equal(summary.config.handItems.length, 174);
+    assert.ok(summary.config.handItems.every(item => item.path.endsWith('.glb')));
+  } else {
+    assert.ok(summary.total > 8000);
+  }
+  if (!clean) assert.ok(summary.models > 4800);
   assert.equal(summary.config.characters.length, 4);
   assert.ok(summary.config.parts.length >= 60);
   assert.ok(summary.config.hair.length >= 30);
@@ -33,16 +55,35 @@ test('catalog indexes every public material pack and configurator parts', async 
 });
 
 test('catalog search paginates and maps source files to model previews', async () => {
-  const search = JSON.parse((await request('/api/assets?scope=model&pack=Medieval%20Weapons%20Pack%20by%20Quaternius&q=Sword&pageSize=2')).body);
+  const pack = encodeURIComponent(clean ? '装备' : 'Medieval Weapons Pack by Quaternius');
+  const search = JSON.parse((await request('/api/assets?scope=model&pack='+pack+'&q=Sword&pageSize=2')).body);
   assert.equal(search.items.length, 2);
   assert.ok(search.total > 2);
   assert.ok(search.items.every(item => item.kind === 'model' && item.name.toLowerCase().includes('sword')));
   const source = JSON.parse((await request('/api/assets?scope=source&pack=Medieval%20Weapons%20Pack%20by%20Quaternius&q=Sword&pageSize=1')).body);
+  if (migrated) {
+    assert.equal(source.total, 0);
+    const query = clean ? '中世纪装备/Sword.glb' : 'Blends/Sword.glb';
+    const converted = JSON.parse((await request('/api/assets?scope=model&q='+encodeURIComponent(query))).body);
+    assert.ok(converted.items.some(item => item.previewPath === item.path));
+    return;
+  }
   assert.equal(source.items[0].kind, 'source');
   assert.ok(source.items[0].previewPath.endsWith('.fbx'));
 });
 
 test('PBR maps follow the same physical and aliased base colors as the preview', async () => {
+  if (migrated) {
+    const headers = { 'sec-fetch-site':'same-origin', 'sec-fetch-dest':'empty' };
+    const paths = clean ? ['道具/容器/Barrel_Apples.glb'] : ['FBX', 'FBX (Unity)', 'OBJ', 'glTF']
+      .map(dir=>'Fantasy Props MegaKit[Pro]/Exports/' + dir + '/Barrel_Apples.glb');
+    for (const file of paths) {
+      const {json} = decode((await request(assetUrl(file), 'GET',headers)).body);
+      assert.ok(json.images.length && json.images.every(image=> image.bufferView != null && !image.uri));
+      assert.ok(json.materials.some(material=>material.normalTexture && material.pbrMetallicRoughness.metallicRoughnessTexture));
+    }
+    return;
+  }
   const { materialMaps } = JSON.parse((await request('/api/summary')).body).config;
   const props = 'Fantasy Props MegaKit[Pro]/Exports/';
   for (const dir of ['FBX', 'FBX (Unity)', 'OBJ']) {
@@ -157,7 +198,7 @@ test('spell presets and their seven GLBs are available through read-only preview
 });
 
 test('asset streaming resolves glTF case mismatch and rejects paths outside catalog', async () => {
-  const path = 'Fantasy Props MegaKit[Pro]/Exports/glTF/Firepit.bin';
+  const path = clean ? '道具/照明与炉火/Firepit.glb' : 'Fantasy Props MegaKit[Pro]/Exports/glTF/Firepit.' + (migrated ? 'glb' : 'bin');
   const url = '/asset/' + path.split('/').map(encodeURIComponent).join('/');
   const browserHeaders = { 'sec-fetch-site': 'same-origin', 'sec-fetch-dest': 'empty' };
   const asset = await request(url, 'GET', browserHeaders);
@@ -167,13 +208,37 @@ test('asset streaming resolves glTF case mismatch and rejects paths outside cata
   assert.equal((await request(url, 'GET', { 'sec-fetch-site': 'none', 'sec-fetch-dest': 'document' })).status, 403);
   assert.equal((await request(url)).status, 403);
   assert.equal((await request(url + '?download=1', 'GET', browserHeaders)).status, 403);
-  assert.equal((await request('/asset/Medieval%20Weapons%20Pack%20by%20Quaternius/Blends/Sword.blend', 'GET', browserHeaders)).status, 403);
+  assert.equal((await request('/asset/Medieval%20Weapons%20Pack%20by%20Quaternius/Blends/Sword.blend', 'GET', browserHeaders)).status, migrated ? 404 : 403);
   const denied = await request('/asset/..%2F..%2Fetc%2Fpasswd');
   assert.equal(denied.status, 404);
 });
 
-test('FBX and OBJ image references resolve inside the same pack with preview restrictions intact', async () => {
+test('shared and legacy image references resolve inside the same pack with preview restrictions intact', async () => {
   const headers = { 'sec-fetch-site': 'same-origin', 'sec-fetch-dest': 'image', range: 'bytes=0-255' };
+  if (migrated) {
+    const file = catalog.config.parts[0].path;
+    const preview = await request(modelUrl(file),'GET',{ 'sec-fetch-site':'same-origin' });
+    const full = await request(assetUrl(file),'GET',{ 'sec-fetch-site':'same-origin' });
+    assert.ok(full.body.length > preview.body.length);
+    const {json} = decode(preview.body);
+    assert.ok(json.skins.length && json.images.length);
+    for (const image of json.images) {
+      const url = new URL(image.uri,'http://localhost' + modelUrl(file)).pathname;
+      const res = await request(url,'GET',headers);
+      assert.equal(res.status,206);
+      assert.equal(res.headers['Content-Type'],'image/png');
+    }
+    assert.equal((await request(modelUrl(file))).status,403);
+    assert.equal((await request(modelUrl(file)+'&download=1','GET',headers)).status,403);
+    assert.equal((await request(modelUrl(file),'PUT',headers)).status,405);
+    for (const privatePath of ['.manifest.json','.preview/'+file+'.shared','../.material-work/scan.json']) {
+      assert.equal((await request('/asset/'+encodeURIComponent(privatePath),'GET',headers)).status,404);
+    }
+    for (const url of ['/material-store/'+file, '/@fs/root/workspace/renrenmmo-view/.material-work/scan.json', '/%6Daterial-store/.manifest.json?raw']) {
+      assert.equal((await request(url)).status,403);
+    }
+    return;
+  }
   const folder = 'Fantasy Props MegaKit[Pro]/Exports/';
   for (const [pack, dirs, filename] of [
     [folder, ['FBX', 'FBX (Unity)', 'FBX (Unreal Engine)'], 'T_Trim_Metal_Normal.png'],

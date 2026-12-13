@@ -9,7 +9,7 @@ import {
 } from './lib/previewQuality.js';
 import { createStageFloor, groundHeight } from './lib/stageFloor.js';
 import { Focus, Grid3X3, LoaderCircle, Pause, Play, RotateCcw, ScanFace } from './icons.jsx';
-import { assetUrl, displayName } from './lib/assets.js';
+import { assetUrl, displayName, modelUrl } from './lib/assets.js';
 import { createAxePlayer, fitAxe } from './lib/axe.js';
 import { createStaffPlayer } from './lib/staff.js';
 import { createMagic } from './lib/magic.js';
@@ -110,7 +110,7 @@ function playCharacterClip(context, clipName) {
 async function loadModel(assetPath, materialMaps) {
   const extension = assetPath.split('.').pop().toLowerCase();
   if (extension === 'gltf' || extension === 'glb') {
-    const gltf = await gltfLoader.loadAsync(assetUrl(assetPath));
+    const gltf = await gltfLoader.loadAsync(modelUrl(assetPath));
     return { object: gltf.scene, animations: gltf.animations || [] };
   }
   if (extension === 'fbx' || extension === 'obj') return loadPropModel(assetPath, materialMaps);
@@ -508,7 +508,7 @@ export default function ViewerStage({ mode, asset, character, selection, animati
           } else if (itemPath === selection.leftHand && index >= handStart && base) {
             attachHandItem(base.object, item, 'hand_l', itemPath.split('/').pop(), true);
           } else {
-            const adultOutfitPart = itemPath.startsWith('Modular Character Outfits - Fantasy[Source]/');
+            const adultOutfitPart = itemPath.startsWith('服装/') || itemPath.startsWith('Modular Character Outfits - Fantasy[Source]/');
             if (character?.teen && base && adultOutfitPart) {
               const baseHand = base.object.getObjectByName('hand_r');
               const partHand = item.object.getObjectByName('hand_r');
@@ -686,7 +686,7 @@ export default function ViewerStage({ mode, asset, character, selection, animati
     context.waitingForOpponent = true;
     setAnimationLoading(true);
     getCharacterAnimations(animationLibrary.path)
-      .then(clips => active && loadOpponent(gltfLoader, assetUrl(opponentPath), clips))
+      .then(clips => active && loadOpponent(modelUrl(opponentPath), clips))
       .then(partner => {
         if (!active || context.motionPlayer !== player) {
           disposeRoot(partner?.object);

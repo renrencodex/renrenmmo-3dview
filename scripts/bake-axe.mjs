@@ -3,15 +3,18 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { bake, encode } from './animation.mjs';
 import { loadEnv } from 'vite';
+import { defaultRoot, modelPath, readModelJSON } from '../server/material-paths.js';
 import { createRig, gripSpacing } from './axe/rig.mjs';
 import { measureProp, props } from './axe/props.mjs';
 import { fps, motions, samplePose } from './axe/poses.mjs';
 
 const project = fileURLToPath(new URL('../', import.meta.url));
-const material = loadEnv('production', project, 'MATERIAL_ROOT').MATERIAL_ROOT || '/root/workspace/material';
+const material = loadEnv('production', project, 'MATERIAL_ROOT').MATERIAL_ROOT || defaultRoot;
 const output = path.join(project, 'generated/animations/TwoHandAxe');
 const input = path.resolve(project, material, 'Universal Base Characters[Source]/Base Characters/Exports/Godot - UE');
-const variants = await Promise.all(props.filter(([, file]) => fs.existsSync(path.join(material, file)))
+const variants = await Promise.all(props
+  .map(([label, file, ...args]) => [label, modelPath(file, rel => fs.existsSync(path.join(material, rel))), ...args])
+  .filter(([, file]) => fs.existsSync(path.join(material, file)))
   .map(prop => measureProp(material, prop, gripSpacing)));
 const manifest = {
   fps, dominantHand: 'right', variants, rigs: {},
@@ -22,7 +25,7 @@ const manifest = {
 
 fs.mkdirSync(output, { recursive: true });
 for (const id of ['Regular_Male', 'Regular_Female', 'Teen_Male', 'Teen_Female']) {
-  const src = JSON.parse(fs.readFileSync(path.join(input, id + '_FullBody.gltf'), 'utf8'));
+  const src = readModelJSON(path.join(input, id + '_FullBody.glb'));
   const rig = createRig(src);
   const file = id + '.glb';
   const bytes = await encode(bake(rig, 'TwoHandAxe', motions, manifest, samplePose), file);

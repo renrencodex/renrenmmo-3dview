@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 // A single local-space burst, sampled from clip time just like the ribbon.
 function impactSparks() {
@@ -24,14 +25,18 @@ function impactSparks() {
 
 // The opponent is an illusion made from the existing horned armour. Only load
 // its geometry and skin, so the preview needs no second set of 4K textures.
-export async function loadOpponent(loader, url, animations) {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error('对手模型读取失败');
-  const data = await response.json();
-  delete data.textures;
-  delete data.images;
-  data.materials = [{}];
-  const { scene } = await loader.parseAsync(data, url.slice(0, url.lastIndexOf('/') + 1));
+export async function loadOpponent(url, animations) {
+  const loader = new GLTFLoader().register(parser => ({
+    name: 'OpponentGeometry',
+    beforeRoot() {
+      const data = parser.json;
+      delete data.textures;
+      delete data.images;
+      delete data.materials;
+      for (const mesh of data.meshes) for (const primitive of mesh.primitives) delete primitive.material;
+    },
+  }));
+  const { scene } = await loader.loadAsync(url);
   scene.name = 'SparringPartner';
   scene.rotation.y = Math.PI;
   const materials = new Set();

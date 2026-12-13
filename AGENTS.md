@@ -6,6 +6,7 @@
 
 | 任务 | 入口 | 需要一起检查的内容 |
 | --- | --- | --- |
+| 建库、转换和验证 | `scripts/materials/store.mjs` | `clean.mjs`、`catalog.mjs`、`glb.mjs`、`legacy.mjs`、`blender.py`、`verify.mjs` |
 | 素材扫描、筛选、访问控制 | `server/material-api.js` | `vite.config.js`、`test/material-api.test.js` |
 | 人物搭配、动作选择、链接参数 | `src/App.jsx` | `src/lib/assets.js`、`src/styles.css` |
 | 模型加载、镜头、播放和资源释放 | `src/ViewerStage.jsx` | `src/lib/costume.js` 同步衣服与身体骨骼 |
@@ -17,8 +18,8 @@
 
 ## 素材与预览
 
-- 将 `MATERIAL_ROOT` 视为只读输入，默认路径为 `/root/workspace/material`。保留素材包原始目录、大小写和文件名。不要把素材复制到 `public/`、`dist/` 或 Git 中。
-- `vite.config.js` 在导入服务插件前加载环境变量。`server/material-api.js` 在模块初始化时扫描目录，开发、构建、预览和测试都需要能读取该目录。修改根路径后重启服务。目录内容变化可用「重新扫描素材目录」更新索引。
+- 将 `MATERIAL_ROOT` 视为只读输入，默认路径为项目下的 `material-store/`。只有离线转换命令读取 `MATERIAL_SOURCE_ROOT`（默认 `/root/workspace/material`）。先执行 `npm run materials:scan`，再用 `npm run materials:convert` 生成新库。不要在服务启动时执行转换。原始工程目录保持不变。发布库由 `scripts/materials/clean.mjs` 去重并按中文用途分类。已有第一版 GLB 库可运行 `npm run materials:clean`。调整路径时同步检查 `server/material-paths.js`、搭配配置和共享贴图引用。不要把素材复制到 `public/`、`dist/` 或 Git 中。
+- `vite.config.js` 在导入服务插件前加载环境变量。`server/material-api.js` 在模块初始化时扫描目录，开发、构建、预览和测试都需要能读取该目录。修改根路径后重启服务。隐藏的 `.manifest.json`、`.preview/` 和 `.material-work/` 不对外提供静态访问。目录内容变化可用「重新扫描素材目录」更新索引。
 - 前端使用 `assetUrl(path)` 逐段编码目录相对路径。新增格式时一起检查服务端分类、预览映射、MIME、前端筛选和加载器。保留索引匹配、路径边界检查、只读方法和预览限制，不添加下载入口。
 - 项目生成的 GLB 通过 `config.axeLibrary` 和 `config.staffLibrary` 公布。保持 `@animations/` 路径的文件允许列表，避免把整个生成目录作为静态目录暴露。保持 Vite 开发和预览服务的域名配置一致。
 
@@ -35,6 +36,7 @@
 
 | 范围 | 命令 |
 | --- | --- |
+| 素材库完整性 | `npm run materials:verify` |
 | 目录索引与预览权限 | `node --test test/material-api.test.js` |
 | 双手持物 | `node --test test/axe-animation.test.js` |
 | 法师施法 | `node --test test/staff-animation.test.js` |

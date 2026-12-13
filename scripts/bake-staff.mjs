@@ -2,13 +2,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadEnv } from 'vite';
+import { defaultRoot, readModelJSON } from '../server/material-paths.js';
 import { bake, encode, sampleCurve } from './animation.mjs';
 import { createStaffRig } from './staff/rig.mjs';
 import { motions, actions, fps } from './staff/poses.mjs';
 import { staffs, makeStaff } from './staff/models.mjs';
 
 const project = fileURLToPath(new URL('../', import.meta.url));
-const material = loadEnv('production', project, 'MATERIAL_ROOT').MATERIAL_ROOT || '/root/workspace/material';
+const material = loadEnv('production', project, 'MATERIAL_ROOT').MATERIAL_ROOT || defaultRoot;
 const output = path.join(project, 'generated/animations/Staff');
 const input = path.resolve(project, material, 'Universal Base Characters[Source]/Base Characters/Exports/Godot - UE');
 const clips = motions.map(({ keys, loop = false, events = [], ...clip }) => ({
@@ -35,7 +36,7 @@ function samplePose(motion, frame) {
 const files = new Map();
 for (const staff of staffs) files.set(staff.file, await encode(makeStaff(staff), staff.file));
 for (const id of ['Regular_Male', 'Regular_Female', 'Teen_Male', 'Teen_Female']) {
-  const rig = createStaffRig(JSON.parse(fs.readFileSync(path.join(input, id + '_FullBody.gltf'),'utf8')));
+  const rig = createStaffRig(readModelJSON(path.join(input, id + '_FullBody.glb')));
   const file = id + '.glb';
   files.set(file, await encode(bake(rig, 'Staff', motions, manifest, samplePose), file));
   manifest.rigs[id] = { file, scale:rig.scale, sockets:rig.sockets };

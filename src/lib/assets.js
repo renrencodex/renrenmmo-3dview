@@ -31,6 +31,12 @@ export function assetUrl(assetPath) {
   return '/asset/' + assetPath.split('/').map(segment => segment ? encodeURIComponent(segment) : '').join('/');
 }
 
+export function modelUrl(assetPath) {
+  const url = assetUrl(assetPath);
+  return /^(人物\/|服装\/|Universal Base Characters|Modular Character Outfits).*\.glb$/i.test(assetPath)
+    ? url + '?preview=shared' : url;
+}
+
 export function formatSize(bytes) {
   if (!Number.isFinite(bytes)) return '—';
   if (bytes < 1024) return `${bytes} B`;

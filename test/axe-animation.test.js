@@ -2,13 +2,14 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
+import { defaultRoot, readModelJSON } from '../server/material-paths.js';
 import { Box3, Group, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { validateBytes } from 'gltf-validator';
 import { createAxePlayer, fitAxe } from '../src/lib/axe.js';
 import { readGeometry, section } from '../scripts/axe/props.mjs';
 
-const material = process.env.MATERIAL_ROOT || '/root/workspace/material';
+const material = process.env.MATERIAL_ROOT || defaultRoot;
 const directory = new URL('../generated/animations/TwoHandAxe/', import.meta.url);
 const library = JSON.parse(fs.readFileSync(new URL('manifest.json', directory)));
 const loader = new GLTFLoader();
@@ -16,7 +17,7 @@ const models = await Promise.all(library.variants.map(variant => readGeometry(pa
 
 // Read the original game rigs without downloading textures or creating a WebGL context.
 async function readSkeleton(file) {
-  const { asset, nodes, skins, scenes, scene } = JSON.parse(fs.readFileSync(path.join(material, file)));
+  const { asset, nodes, skins, scenes, scene } = readModelJSON(path.join(material, file));
   const data = { asset, scenes, scene, nodes: nodes.map(({ mesh, skin, ...node }) => node),
     skins: skins.map(({ joints }) => ({ joints })) };
   return (await loader.parseAsync(JSON.stringify(data), '')).scene;
@@ -33,8 +34,8 @@ for (const [id, rig] of Object.entries(library.rigs)) {
     assert.deepEqual(animations.map(c => c.name), library.clips.map(c => c.name));
     assert.equal(scene.getObjectsByProperty('isBone', true).length, 65);
     const gender = id.split('_')[1];
-    const base = await readSkeleton('Universal Base Characters[Source]/Base Characters/Exports/Godot - UE/' + id + '_OnlyHead.gltf');
-    const arms = await readSkeleton('Modular Character Outfits - Fantasy[Source]/Exports/glTF (Godot-Unreal)/Modular Parts/' + gender + '_Knight_Arms.gltf');
+    const base = await readSkeleton('Universal Base Characters[Source]/Base Characters/Exports/Godot - UE/' + id + '_OnlyHead.glb');
+    const arms = await readSkeleton('Modular Character Outfits - Fantasy[Source]/Exports/glTF (Godot-Unreal)/Modular Parts/' + gender + '_Knight_Arms.glb');
     if (id.startsWith('Teen')) arms.scale.setScalar(rig.scale);
     const props = new Map(library.variants.map((v, i) => [v.path, fitAxe(models[i].clone(), v, rig.scale)]));
     for (const variant of library.variants) {

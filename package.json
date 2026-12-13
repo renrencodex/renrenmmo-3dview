@@ -9,7 +9,11 @@
     "dev": "node ./node_modules/vite/bin/vite.js --host 0.0.0.0",
     "build": "node ./node_modules/vite/bin/vite.js build",
     "start": "node ./node_modules/vite/bin/vite.js preview --host 0.0.0.0",
-    "test": "node --test"
+    "test": "node --test",
+    "materials:scan": "node scripts/materials/store.mjs scan",
+    "materials:convert": "node scripts/materials/store.mjs convert",
+    "materials:clean": "node scripts/materials/store.mjs clean",
+    "materials:verify": "node scripts/materials/store.mjs verify"
   },
   "dependencies": {
     "react": "19.3.1",

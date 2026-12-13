@@ -262,7 +262,7 @@ function AssetPanel({ asset, config, onEquip }) {
       <dl className="metadata-list">
         <div><dt>格式</dt><dd>{asset.extension.toUpperCase()}</dd></div>
         <div><dt>文件大小</dt><dd>{formatSize(asset.size)}</dd></div>
-        <div><dt>所属素材包</dt><dd>{PACK_LABELS[asset.pack] || asset.pack}</dd></div>
+        <div><dt>所属分类</dt><dd>{PACK_LABELS[asset.pack] || asset.pack}</dd></div>
         <div><dt>预览方式</dt><dd>{asset.kind === 'image' ? '图片' : asset.previewPath ? (asset.previewPath === asset.path ? '原文件' : '对应的导出模型') : '暂不支持预览'}</dd></div>
       </dl>
     </section>
@@ -397,7 +397,16 @@ export default function App() {
     return (summary?.formats || []).filter(item => !allowed || allowed.includes(item.name));
   }, [summary, scope]);
 
-  function changeScope(value) { setScope(value); setFormat(''); setPage(1); }
+  function categoryCount(item, value) {
+    return value === 'model' ? item.models : value === 'image' ? item.images : item.files;
+  }
+  function changeScope(value) {
+    const active = summary?.packs.find(item => item.name === pack);
+    if (active && !categoryCount(active, value)) setPack('');
+    setScope(value);
+    setFormat('');
+    setPage(1);
+  }
   function changePack(value) { setPack(value); setPage(1); }
   function changeFormat(value) { setFormat(value); setPage(1); }
   function openAsset(item) { setAsset(item); setMode('asset'); setMobileSidebar(false); setMobilePanel(false); }
@@ -466,17 +475,17 @@ export default function App() {
         </div>
         <div className="catalog-controls">
           <label className="search-box"><Search size={17} /><input value={search} placeholder="搜索名称或路径…" onChange={event => { setSearch(event.target.value); setPage(1); }} />{search && <button onClick={() => setSearch('')} aria-label="清除搜索"><X size={14} /></button>}</label>
-          <div className="scope-tabs">{scopes.map(item => <button key={item.value} className={scope === item.value ? 'active' : ''} onClick={() => changeScope(item.value)}>{item.label}</button>)}</div>
+          <div className="scope-tabs">{scopes.filter(item => item.value === 'all' || summary?.kinds[item.value]).map(item => <button key={item.value} className={scope === item.value ? 'active' : ''} onClick={() => changeScope(item.value)}>{item.label}</button>)}</div>
           <div className="catalog-filter-row">
-            <label><FolderOpen size={15} /><select value={pack} onChange={event => changePack(event.target.value)}><option value="">全部素材包</option>{summary?.packs.map(item => <option key={item.name} value={item.name}>{PACK_LABELS[item.name] || item.name} · {item.models}</option>)}</select></label>
+            <label><FolderOpen size={15} /><select value={pack} onChange={event => changePack(event.target.value)}><option value="">全部分类</option>{summary?.packs.filter(item => categoryCount(item, scope)).map(item => <option key={item.name} value={item.name}>{PACK_LABELS[item.name] || item.name} · {categoryCount(item, scope)}</option>)}</select></label>
             <label className="format-filter"><select value={format} onChange={event => changeFormat(event.target.value)}><option value="">全部格式</option>{formatOptions.map(item => <option key={item.name} value={item.name}>{item.name.toUpperCase()}</option>)}</select></label>
           </div>
           <div className="results-count"><span>{loadingAssets ? '正在检索…' : `${assets.total.toLocaleString()} 个结果`}</span><span>PAGE {page} / {pageCount}</span></div>
         </div>
         <div className="asset-list">
-          {assets.items.map(item => <button key={item.path} className={`asset-row ${mode === 'asset' && asset?.path === item.path ? 'selected' : ''}`} onClick={() => openAsset(item)}>
+          {assets.items.map(item => <button key={item.path} title={item.path} className={`asset-row ${mode === 'asset' && asset?.path === item.path ? 'selected' : ''}`} onClick={() => openAsset(item)}>
             <span className={`asset-glyph kind-${item.kind}`}><FileGlyph kind={item.kind} /></span>
-            <span className="asset-row-main"><strong title={item.name}>{displayName(item.name)}</strong><small>{PACK_LABELS[item.pack] || item.pack}</small></span>
+            <span className="asset-row-main"><strong title={item.name}>{displayName(item.name)}</strong><small>{PACK_LABELS[item.pack] || item.pack}{item.extension === '.glb' && item.path.indexOf('/') !== item.path.lastIndexOf('/') && ' · ' + item.path.split('/').at(-2)}</small></span>
             <span className="asset-extension">{item.extension.replace('.', '').toUpperCase()}</span>
           </button>)}
           {!loadingAssets && assets.items.length === 0 && <div className="no-results"><Search size={27} /><strong>没有找到资源</strong><span>换个关键词或筛选条件试试</span></div>}

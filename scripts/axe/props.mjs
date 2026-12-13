@@ -1,5 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { modelPath } from '../../server/material-paths.js';
+import { decode } from '../materials/glb.mjs';
 import { NodeIO } from '@gltf-transform/core';
 import { Box3, BufferAttribute, BufferGeometry, Group, Mesh, Vector3 } from 'three';
 import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
@@ -8,27 +10,34 @@ const medieval = 'Medieval Weapons Pack by Quaternius/FBX/';
 const fantasy = 'Ultimate RPG Items Pack/FBX/';
 const tools = 'Fantasy Props MegaKit[Pro]/Exports/glTF/';
 export const props = [
-  ['中世纪 · 双刃斧', medieval + 'Axe_Double.fbx', 1.01, 0.102],
-  ['奇幻 · 双刃斧', fantasy + 'Axe_Double.fbx', 0.97, 0.106],
-  ['奇幻 · 黄金双刃斧', fantasy + 'Axe_Double_Golden.fbx', 0.97, 0.106],
-  ['青铜双刃斧', tools + 'Axe_Double_Bronze.gltf', 0.94, 0.088],
-  ['钢制双刃斧', tools + 'Axe_Double_Steel.gltf', 0.94, 0.088],
-  ['中世纪 · 双手锤', medieval + 'Hammer_Double.fbx', 0.97, 0.11],
-  ['奇幻 · 双手锤', fantasy + 'Hammer_Double.fbx', 0.97, 0.11],
-  ['奇幻 · 黄金双手锤', fantasy + 'Hammer_Double_Golden.fbx', 0.97, 0.11],
-  ['青铜矿镐', tools + 'Pickaxe_Bronze.gltf', 0.94, 0.098],
-  ['钢制矿镐', tools + 'Pickaxe_Steel.gltf', 0.94, 0.098],
+  ['中世纪 · 双刃斧', medieval + 'Axe_Double.glb', 1.01, 0.102],
+  ['奇幻 · 双刃斧', fantasy + 'Axe_Double.glb', 0.97, 0.106],
+  ['奇幻 · 黄金双刃斧', fantasy + 'Axe_Double_Golden.glb', 0.97, 0.106],
+  ['青铜双刃斧', tools + 'Axe_Double_Bronze.glb', 0.94, 0.088],
+  ['钢制双刃斧', tools + 'Axe_Double_Steel.glb', 0.94, 0.088],
+  ['中世纪 · 双手锤', medieval + 'Hammer_Double.glb', 0.97, 0.11],
+  ['奇幻 · 双手锤', fantasy + 'Hammer_Double.glb', 0.97, 0.11],
+  ['奇幻 · 黄金双手锤', fantasy + 'Hammer_Double_Golden.glb', 0.97, 0.11],
+  ['青铜矿镐', tools + 'Pickaxe_Bronze.glb', 0.94, 0.098],
+  ['钢制矿镐', tools + 'Pickaxe_Steel.glb', 0.94, 0.098],
 ];
 
 // Load the same geometry as the browser, without requiring WebGL or decoding maps.
 export async function readGeometry(file) {
+  file = modelPath(file, fs.existsSync);
   if (file.endsWith('.fbx')) {
     const bytes = fs.readFileSync(file);
     return new FBXLoader().parse(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length), '');
   }
-  const json = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const bytes = fs.readFileSync(file);
+  const { json, bin } = file.endsWith('.glb') ? decode(bytes) : { json: JSON.parse(bytes) };
   const resources = {};
-  for (const { uri } of json.buffers) resources[uri] = fs.readFileSync(path.join(path.dirname(file), uri));
+  if (bin) {
+    json.buffers[0].uri = 'model.bin';
+    resources['model.bin'] = bin;
+  } else {
+    for (const { uri } of json.buffers) resources[uri] = fs.readFileSync(path.join(path.dirname(file), uri));
+  }
   delete json.images;
   delete json.textures;
   delete json.materials;
@@ -46,6 +55,7 @@ export async function readGeometry(file) {
       group.add(mesh);
     }
   }
+  group.updateMatrixWorld(true);
   return group;
 }
 

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
+import { defaultRoot, readModelJSON } from '../server/material-paths.js';
 import { Group, Quaternion, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { validateBytes } from 'gltf-validator';
@@ -9,7 +10,7 @@ import { createStaffPlayer } from '../src/lib/staff.js';
 import { createMagic } from '../src/lib/magic.js';
 
 const directory = new URL('../generated/animations/Staff/', import.meta.url);
-const material = process.env.MATERIAL_ROOT || '/root/workspace/material';
+const material = process.env.MATERIAL_ROOT || defaultRoot;
 const library = JSON.parse(fs.readFileSync(new URL('manifest.json', directory)));
 const loader = new GLTFLoader();
 const pos = node => node.getWorldPosition(new Vector3());
@@ -23,7 +24,7 @@ async function load(file) {
 }
 
 async function skeleton(file) {
-  const { asset, nodes, skins, scenes, scene } = JSON.parse(fs.readFileSync(path.join(material, file)));
+  const { asset, nodes, skins, scenes, scene } = readModelJSON(path.join(material, file));
   const data = { asset, scenes, scene, nodes: nodes.map(({ mesh, skin, ...node }) => node),
     skins: skins.map(({ joints }) => ({ joints })) };
   return (await loader.parseAsync(JSON.stringify(data), '')).scene;
@@ -82,9 +83,9 @@ for (const [id, rig] of Object.entries(library.rigs)) {
       assert.ok(marker.position.distanceTo(new Vector3(...socket.position)) < 1e-6);
       assert.ok(marker.quaternion.angleTo(new Quaternion(...socket.rotation)) < 0.001);
     }
-    const base = await skeleton('Universal Base Characters[Source]/Base Characters/Exports/Godot - UE/' + id + '_OnlyHead.gltf');
+    const base = await skeleton('Universal Base Characters[Source]/Base Characters/Exports/Godot - UE/' + id + '_OnlyHead.glb');
     const gender = id.split('_')[1];
-    const sleeves = await skeleton('Modular Character Outfits - Fantasy[Source]/Exports/glTF (Godot-Unreal)/Modular Parts/' + gender + '_Wizard_Arms.gltf');
+    const sleeves = await skeleton('Modular Character Outfits - Fantasy[Source]/Exports/glTF (Godot-Unreal)/Modular Parts/' + gender + '_Wizard_Arms.glb');
     if (id.startsWith('Teen')) sleeves.scale.setScalar(rig.scale);
     const items = props();
     const player = createStaffPlayer(base, [sleeves], items, animations, rig, createMagic({}), () => {});

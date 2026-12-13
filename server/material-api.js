@@ -1,17 +1,15 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { walk, indexTextures } from './material-files.js';
+import { defaultRoot, modelPath, readModelJSON } from './material-paths.js';
+export { indexTextures };
 
-const materialRoot = process.env.MATERIAL_ROOT || '/root/workspace/material';
+const materialRoot = process.env.MATERIAL_ROOT || defaultRoot;
 const root = path.resolve(materialRoot);
-const animationLibraryPath = 'Universal Animation Library[Pro]/Unreal-Godot/UAL1.glb';
+const legacyAnimationPath = 'Universal Animation Library[Pro]/Unreal-Godot/UAL1.glb';
 const axeDirectory = fileURLToPath(new URL('../generated/animations/TwoHandAxe/', import.meta.url));
 const staffDirectory = fileURLToPath(new URL('../generated/animations/Staff/', import.meta.url));
-const modelExtensions = new Set(['.gltf', '.glb', '.fbx', '.obj']);
-const imageExtensions = new Set(['.png', '.jpg', '.jpeg', '.webp']);
-const sourceExtensions = new Set(['.blend']);
-const dependencyExtensions = new Set(['.bin', '.mtl']);
-const documentExtensions = new Set(['.txt', '.md', '.json', '.yaml', '.ini']);
 const previewKinds = new Set(['model', 'image', 'dependency', 'document']);
 const mimeTypes = {
   '.gltf': 'model/gltf+json', '.glb': 'model/gltf-binary', '.fbx': 'application/octet-stream',
@@ -21,37 +19,6 @@ const mimeTypes = {
   '.md': 'text/plain; charset=utf-8', '.yaml': 'text/plain; charset=utf-8',
   '.zip': 'application/zip',
 };
-
-function kindFor(ext) {
-  if (modelExtensions.has(ext)) return 'model';
-  if (imageExtensions.has(ext)) return 'image';
-  if (sourceExtensions.has(ext)) return 'source';
-  if (dependencyExtensions.has(ext)) return 'dependency';
-  if (documentExtensions.has(ext)) return 'document';
-  if (ext === '.zip') return 'archive';
-  return 'other';
-}
-
-function walk(dir, results) {
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (entry.name.startsWith('.') || entry.name === 'node_modules') continue;
-    const absolute = path.join(dir, entry.name);
-    if (entry.isDirectory()) walk(absolute, results);
-    else if (entry.isFile()) {
-      const relative = path.relative(root, absolute).split(path.sep).join('/');
-      const ext = path.extname(entry.name).toLowerCase();
-      results.push({
-        path: relative,
-        name: entry.name,
-        stem: entry.name.slice(0, entry.name.length - ext.length) || entry.name,
-        extension: ext || '(无扩展名)',
-        pack: relative.split('/')[0],
-        kind: kindFor(ext),
-        size: fs.statSync(absolute).size,
-      });
-    }
-  }
-}
 
 function preferredPreview(file, modelsByPackAndStem, fileMap) {
   if (file.kind === 'model' || file.kind === 'image') return file.path;
@@ -68,77 +35,6 @@ function preferredPreview(file, modelsByPackAndStem, fileMap) {
   const order = { '.gltf': 0, '.glb': 1, '.fbx': 2, '.obj': 3 };
   choices.sort((a, b) => order[a.extension] - order[b.extension]);
   return choices[0]?.path || null;
-}
-
-// FBX and MTL exports often reference a bare filename, while the pack ships
-// its textures beside the glTF export or in a separate Textures directory.
-export function indexTextures(files, lowerMap) {
-  const modelDirs = new Set();
-  const directories = new Map();
-  const images = new Map();
-  const sets = new Map();
-  for (const file of files) {
-    // Material keys are case-insensitive. If two physical directories would
-    // have the same key, keep the original materials instead of mixing sets.
-    const dir = path.posix.dirname(file.path);
-    const folded = dir.toLowerCase();
-    if (!directories.has(folded)) directories.set(folded, dir);
-    else if (directories.get(folded) !== dir) directories.set(folded, null);
-    if (file.extension === '.fbx' || file.extension === '.obj') {
-      modelDirs.add(dir);
-    }
-    if (file.kind !== 'image') continue;
-    const key = file.pack + '/' + file.name.toLowerCase();
-    if (!images.has(key)) images.set(key, []);
-    images.get(key).push(file);
-    // Match only siblings in the same export. A similarly named texture
-    // elsewhere in the pack can have a different layout or channel packing.
-    const match = file.path.toLowerCase().match(/^(.+)_(basecolor|normal|orm|roughness)\.[^.]+$/);
-    if (!match) continue;
-    const [, prefix, channel] = match;
-    if (!sets.has(prefix)) sets.set(prefix, {});
-    const set = sets.get(prefix);
-    set[channel] = channel in set ? null : file;
-  }
-
-  function findTexture(relative, unique = false) {
-    const dir = path.posix.dirname(relative);
-    if (!modelDirs.has(dir)) return;
-    const key = relative.split('/')[0] + '/' + path.posix.basename(relative).toLowerCase();
-    const matches = images.get(key);
-    if (!matches) return;
-    // Prefer nearby copies, then the glTF version over engine-specific maps.
-    let best, score = Infinity;
-    for (const image of matches) {
-      const distance = path.posix.relative(dir, image.path).split('/').length;
-      const rank = 3 * distance + (/\/glTF\//i.test(image.path) ? 0 : /\/glTF /i.test(image.path) ? 1 : 2);
-      if (rank < score) {
-        best = image;
-        score = rank;
-      } else if (unique && rank === score) {
-        best = undefined;
-      }
-    }
-    return best;
-  }
-
-  // Index the URL the legacy loader requests, including virtual FBX/OBJ
-  // paths that the preview service resolves to another directory.
-  const materialMaps = Object.create(null);
-  for (const { basecolor, normal, orm, roughness } of sets.values()) {
-    if (!basecolor || !(orm || roughness)) continue;
-    if (!directories.get(path.posix.dirname(basecolor.path).toLowerCase())) continue;
-    const maps = { normal: normal?.path, orm: orm?.path, roughness: orm ? undefined : roughness.path };
-    materialMaps[basecolor.path.toLowerCase()] = maps;
-    for (const dir of modelDirs) {
-      if (!dir.startsWith(basecolor.pack + '/') || !directories.get(dir.toLowerCase())) continue;
-      const alias = dir + '/' + basecolor.name;
-      if (!lowerMap.has(alias.toLowerCase()) && findTexture(alias, true) === basecolor) {
-        materialMaps[alias.toLowerCase()] = maps;
-      }
-    }
-  }
-  return { findTexture, materialMaps };
 }
 
 function makeCatalog() {
@@ -160,10 +56,11 @@ function makeCatalog() {
   const formats = new Map();
   const kinds = new Map();
   for (const file of files) {
-    if (!packs.has(file.pack)) packs.set(file.pack, { name: file.pack, files: 0, models: 0 });
+    if (!packs.has(file.pack)) packs.set(file.pack, { name: file.pack, files: 0, models: 0, images: 0 });
     const pack = packs.get(file.pack);
     pack.files++;
     if (file.kind === 'model') pack.models++;
+    if (file.kind === 'image') pack.images++;
     formats.set(file.extension, (formats.get(file.extension) || 0) + 1);
     kinds.set(file.kind, (kinds.get(file.kind) || 0) + 1);
   }
@@ -183,14 +80,15 @@ function makeCatalog() {
 }
 
 function makeConfigurator(files, fileMap) {
+  const preferred = relative => modelPath(relative, name => fileMap.has(name));
   const characterPrefix = 'Universal Base Characters[Source]/Base Characters/Exports/Godot - UE/';
   const characters = ['Regular_Male', 'Regular_Female', 'Teen_Male', 'Teen_Female'].map(id => ({
     id,
     label: ({ Regular_Male: '标准男性', Regular_Female: '标准女性', Teen_Male: '少年', Teen_Female: '少女' })[id],
     gender: id.endsWith('Male') ? 'Male' : 'Female',
     teen: id.startsWith('Teen'),
-    full: `${characterPrefix}${id}_FullBody.gltf`,
-    head: `${characterPrefix}${id}_OnlyHead.gltf`,
+    full: preferred(`${characterPrefix}${id}_FullBody.gltf`),
+    head: preferred(`${characterPrefix}${id}_OnlyHead.gltf`),
   })).filter(item => fileMap.has(item.full) && fileMap.has(item.head));
 
   const parts = [];
@@ -199,16 +97,25 @@ function makeConfigurator(files, fileMap) {
   const handItems = [];
   for (const file of files) {
     if (file.kind !== 'model') continue;
-    const partMatch = file.path.match(/^Modular Character Outfits - Fantasy\[Source\]\/Exports\/glTF \(Godot-Unreal\)\/Modular Parts\/(Male|Female)_(Knight|Noble|Peasant|Ranger|Wizard)_(.+)\.gltf$/);
+    if (file.extension !== '.glb' && preferred(file.path) !== file.path) continue;
+    const partMatch = file.path.startsWith('服装/部件/')
+      ? file.name.match(/^(Male|Female)_(Knight|Noble|Peasant|Ranger|Wizard)_(.+)\.glb$/)
+      : file.path.match(/^Modular Character Outfits - Fantasy\[Source\]\/Exports\/glTF \(Godot-Unreal\)\/Modular Parts\/(Male|Female)_(Knight|Noble|Peasant|Ranger|Wizard)_(.+)\.(?:gltf|glb)$/);
     if (partMatch) {
       const slot = partMatch[3].split('_')[0];
       parts.push({ path: file.path, name: file.stem, gender: partMatch[1], style: partMatch[2], slot, variant: partMatch[3] });
     }
-    const outfitMatch = file.path.match(/^Modular Character Outfits - Fantasy\[Source\]\/Exports\/glTF \(Godot-Unreal\)\/Outfits\/(Male|Female)_(Knight|Noble|Peasant|Ranger|Wizard)(?:_(Cloth))?\.gltf$/);
+    const outfitMatch = file.path.startsWith('服装/套装/')
+      ? file.name.match(/^(Male|Female)_(Knight|Noble|Peasant|Ranger|Wizard)(?:_(Cloth))?\.glb$/)
+      : file.path.match(/^Modular Character Outfits - Fantasy\[Source\]\/Exports\/glTF \(Godot-Unreal\)\/Outfits\/(Male|Female)_(Knight|Noble|Peasant|Ranger|Wizard)(?:_(Cloth))?\.(?:gltf|glb)$/);
     if (outfitMatch) outfits.push({ path: file.path, gender: outfitMatch[1], style: outfitMatch[2], variant: outfitMatch[3] || '' });
-    const hairMatch = file.path.match(/^Universal Base Characters\[Source\]\/Hairstyles\/Rigged to Head Bone\/glTF \(Godot -Unreal\)\/(Male|Female)\/(Hair_.+)\.gltf$/);
-    if (hairMatch) hair.push({ path: file.path, gender: hairMatch[1], name: hairMatch[2], teen: hairMatch[2].endsWith('_Teen') });
-    if (file.extension === '.fbx' && (
+    const hairMatch = file.path.startsWith('人物/发型/')
+      ? file.path.match(/^人物\/发型\/(男|女)\/(Hair_.+)\.glb$/)
+      : file.path.match(/^Universal Base Characters\[Source\]\/Hairstyles\/Rigged to Head Bone\/glTF \(Godot -Unreal\)\/(Male|Female)\/(Hair_.+)\.(?:gltf|glb)$/);
+    if (hairMatch) hair.push({ path: file.path, gender: ({男:"Male", 女:"Female"})[hairMatch[1]] || hairMatch[1], name: hairMatch[2], teen: hairMatch[2].endsWith('_Teen') });
+    if (/^装备\/[^/]+\/[^/]+\.glb$/.test(file.path)) {
+      handItems.push({ path:file.path, name:file.stem, pack:file.path.split('/')[1], shield:/shield/i.test(file.stem) });
+    } else if (['.fbx', '.glb'].includes(file.extension) && (
       file.path.startsWith('Medieval Weapons Pack by Quaternius/FBX/') ||
       file.path.startsWith('Ultimate RPG Items Pack/FBX/') ||
       file.path.startsWith('Ultimate Gun Pack/FBX/')
@@ -245,7 +152,9 @@ function readAxeLibrary(characters, fileMap) {
     if (rigs[id]?.file !== file || !fs.existsSync(path.join(axeDirectory, file))) continue;
     available[id] = { file, path: '@animations/TwoHandAxe/' + file, scale: rigs[id].scale };
   }
-  const props = variants.filter(item => fileMap.has(item.path));
+  const props = variants.map(item => ({
+    ...item, path: modelPath(item.path, name => fileMap.has(name)),
+  })).filter(item => fileMap.has(item.path));
   if (!props.length || !Object.keys(available).length) return null;
   return { clips, fps, dominantHand, rigs: available, variants: props };
 }
@@ -266,31 +175,23 @@ function readStaffLibrary(characters, fileMap) {
   if (!variants.length || !Object.keys(rigs).length) return null;
   const particles = {};
   for (const name of ['magic_01', 'flare_01', 'flame_02', 'spark_01']) {
-    const file = 'Kenney Particle Pack/addons/kenney_particle_pack/' + name + '.png';
+    const clean = '贴图/粒子特效/' + name + '.png';
+    const file = fileMap.has(clean) ? clean : 'Kenney Particle Pack/addons/kenney_particle_pack/' + name + '.png';
     if (fileMap.has(file)) particles[name] = file;
   }
   return { ...data, rigs, variants, particles };
 }
 
 function readAnimationLibrary(fileMap) {
+  const animationLibraryPath = modelPath(legacyAnimationPath, name => fileMap.has(name));
   if (!fileMap.has(animationLibraryPath)) return null;
-  const descriptor = fs.openSync(path.join(root, animationLibraryPath), 'r');
-  try {
-    const header = Buffer.alloc(20);
-    fs.readSync(descriptor, header, 0, header.length, 0);
-    if (header.toString('ascii', 0, 4) !== 'glTF' || header.toString('ascii', 16, 20) !== 'JSON') return null;
-    const length = header.readUInt32LE(12);
-    if (length > 20_000_000) return null;
-    const jsonChunk = Buffer.alloc(length);
-    fs.readSync(descriptor, jsonChunk, 0, length, 20);
-    const gltf = JSON.parse(jsonChunk.toString('utf8'));
-    return {
-      path: animationLibraryPath,
-      clips: (gltf.animations || []).map(animation => animation.name).filter(Boolean),
-    };
-  } finally {
-    fs.closeSync(descriptor);
-  }
+  let gltf;
+  try { gltf = readModelJSON(path.join(root, animationLibraryPath)); }
+  catch { return null; }
+  return {
+    path: animationLibraryPath,
+    clips: (gltf.animations || []).map(animation => animation.name).filter(Boolean),
+  };
 }
 
 let catalog = makeCatalog();
@@ -357,8 +258,15 @@ function handleAsset(req, res, url) {
     return true;
   }
   const directory = generated ? path.resolve(axe ? axeDirectory : staffDirectory) : root;
-  const absolute = path.resolve(directory, file.path);
-  if (!absolute.startsWith(directory + path.sep)) { res.writeHead(403); res.end(); return true; }
+  let absolute = path.resolve(directory, file.path);
+  if (!generated && file.extension === '.glb' && url.searchParams.get('preview') === 'shared') {
+    const preview = path.resolve(directory, '.preview', file.path + '.shared');
+    if (fs.existsSync(preview)) absolute = preview;
+  }
+  const resolved = path.join(fs.realpathSync(directory), path.relative(directory, absolute));
+  if (!absolute.startsWith(directory + path.sep) || fs.realpathSync(absolute) !== resolved) {
+    res.writeHead(403); res.end(); return true;
+  }
   const stat = fs.statSync(absolute);
   const ext = path.extname(file.path).toLowerCase();
   const headers = {
@@ -392,6 +300,9 @@ export function materialApiPlugin() {
     try {
       if (handleApi(req, res, url)) return;
       if (handleAsset(req, res, url)) return;
+      if (/(?:^|\/)(?:material-store|\.material-work)(?:\/|$)/i.test(decodeURIComponent(url.pathname))) {
+        res.writeHead(403); res.end(); return;
+      }
     } catch (error) {
       console.error(error);
       if (!res.headersSent) json(res, { error: error.message }, 500);
