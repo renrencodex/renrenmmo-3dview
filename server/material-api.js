@@ -72,20 +72,36 @@ function preferredPreview(file, modelsByPackAndStem, fileMap) {
 
 // FBX and MTL exports often reference a bare filename, while the pack ships
 // its textures beside the glTF export or in a separate Textures directory.
-function indexTextureFallbacks(files) {
+export function indexTextures(files, lowerMap) {
   const modelDirs = new Set();
+  const directories = new Map();
   const images = new Map();
+  const sets = new Map();
   for (const file of files) {
+    // Material keys are case-insensitive. If two physical directories would
+    // have the same key, keep the original materials instead of mixing sets.
+    const dir = path.posix.dirname(file.path);
+    const folded = dir.toLowerCase();
+    if (!directories.has(folded)) directories.set(folded, dir);
+    else if (directories.get(folded) !== dir) directories.set(folded, null);
     if (file.extension === '.fbx' || file.extension === '.obj') {
-      modelDirs.add(path.posix.dirname(file.path));
+      modelDirs.add(dir);
     }
     if (file.kind !== 'image') continue;
     const key = file.pack + '/' + file.name.toLowerCase();
     if (!images.has(key)) images.set(key, []);
     images.get(key).push(file);
+    // Match only siblings in the same export. A similarly named texture
+    // elsewhere in the pack can have a different layout or channel packing.
+    const match = file.path.toLowerCase().match(/^(.+)_(basecolor|normal|orm|roughness)\.[^.]+$/);
+    if (!match) continue;
+    const [, prefix, channel] = match;
+    if (!sets.has(prefix)) sets.set(prefix, {});
+    const set = sets.get(prefix);
+    set[channel] = channel in set ? null : file;
   }
 
-  return relative => {
+  function findTexture(relative, unique = false) {
     const dir = path.posix.dirname(relative);
     if (!modelDirs.has(dir)) return;
     const key = relative.split('/')[0] + '/' + path.posix.basename(relative).toLowerCase();
@@ -95,14 +111,34 @@ function indexTextureFallbacks(files) {
     let best, score = Infinity;
     for (const image of matches) {
       const distance = path.posix.relative(dir, image.path).split('/').length;
-      const rank = 2 * distance + (/\/glTF(\/| )/i.test(image.path) ? 0 : 1);
+      const rank = 3 * distance + (/\/glTF\//i.test(image.path) ? 0 : /\/glTF /i.test(image.path) ? 1 : 2);
       if (rank < score) {
         best = image;
         score = rank;
+      } else if (unique && rank === score) {
+        best = undefined;
       }
     }
     return best;
-  };
+  }
+
+  // Index the URL the legacy loader requests, including virtual FBX/OBJ
+  // paths that the preview service resolves to another directory.
+  const materialMaps = Object.create(null);
+  for (const { basecolor, normal, orm, roughness } of sets.values()) {
+    if (!basecolor || !(orm || roughness)) continue;
+    if (!directories.get(path.posix.dirname(basecolor.path).toLowerCase())) continue;
+    const maps = { normal: normal?.path, orm: orm?.path, roughness: orm ? undefined : roughness.path };
+    materialMaps[basecolor.path.toLowerCase()] = maps;
+    for (const dir of modelDirs) {
+      if (!dir.startsWith(basecolor.pack + '/') || !directories.get(dir.toLowerCase())) continue;
+      const alias = dir + '/' + basecolor.name;
+      if (!lowerMap.has(alias.toLowerCase()) && findTexture(alias, true) === basecolor) {
+        materialMaps[alias.toLowerCase()] = maps;
+      }
+    }
+  }
+  return { findTexture, materialMaps };
 }
 
 function makeCatalog() {
@@ -132,6 +168,8 @@ function makeCatalog() {
     kinds.set(file.kind, (kinds.get(file.kind) || 0) + 1);
   }
   const config = makeConfigurator(files, fileMap);
+  const { findTexture, materialMaps } = indexTextures(files, lowerMap);
+  config.materialMaps = materialMaps;
   const summary = {
     root,
     total: files.length,
@@ -141,7 +179,7 @@ function makeCatalog() {
     kinds: Object.fromEntries(kinds),
     config,
   };
-  return { files, fileMap, lowerMap, summary, findTexture: indexTextureFallbacks(files) };
+  return { files, fileMap, lowerMap, summary, findTexture };
 }
 
 function makeConfigurator(files, fileMap) {

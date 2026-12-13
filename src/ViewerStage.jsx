@@ -2,7 +2,12 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { hideCollisionMeshes, loadPropModel } from './lib/propLoader.js';
+import { hideCollisionMeshes, loadPropModel, usePackedOcclusion } from './lib/propLoader.js';
+import {
+  applyQuality, createFrameMonitor, createLighting, deviceQuality, filterTextures,
+  qualityLevels, readQuality, resizePreview, saveQuality,
+} from './lib/previewQuality.js';
+import { createStageFloor, groundHeight } from './lib/stageFloor.js';
 import { Focus, Grid3X3, LoaderCircle, Pause, Play, RotateCcw, ScanFace } from './icons.jsx';
 import { assetUrl, displayName } from './lib/assets.js';
 import { createAxePlayer, fitAxe } from './lib/axe.js';
@@ -102,33 +107,41 @@ function playCharacterClip(context, clipName) {
   }
 }
 
-async function loadModel(assetPath) {
+async function loadModel(assetPath, materialMaps) {
   const extension = assetPath.split('.').pop().toLowerCase();
   if (extension === 'gltf' || extension === 'glb') {
     const gltf = await gltfLoader.loadAsync(assetUrl(assetPath));
     return { object: gltf.scene, animations: gltf.animations || [] };
   }
-  if (extension === 'fbx' || extension === 'obj') return loadPropModel(assetPath);
+  if (extension === 'fbx' || extension === 'obj') return loadPropModel(assetPath, materialMaps);
   throw new Error('此文件格式不支持三维预览');
 }
 
-function decorateMeshes(root) {
+function decorateMeshes(root, anisotropy) {
   hideCollisionMeshes(root);
   root.traverse(child => {
     if (!child.isMesh) return;
     child.castShadow = true;
     child.receiveShadow = true;
-    if (Array.isArray(child.material)) child.material.forEach(mat => { if (mat) mat.side = THREE.DoubleSide; });
-    else if (child.material) child.material.side = THREE.DoubleSide;
+    const materials = Array.isArray(child.material) ? child.material : [child.material];
+    for (const material of materials) {
+      if (!material) continue;
+      material.side = THREE.DoubleSide;
+      usePackedOcclusion(child, material);
+    }
   });
+  shareModelTextures(root);
+  filterTextures(root, anisotropy);
 }
 
 function disposeRoot(root) {
   if (!root) return;
   const geometries = new Set();
   const materials = new Set();
+  const skeletons = new Set();
   root.traverse(child => {
     if (child.isInstancedMesh) child.dispose();
+    if (child.skeleton) skeletons.add(child.skeleton);
     if (child.geometry && !child.isSprite) geometries.add(child.geometry);
     const values = Array.isArray(child.material) ? child.material : child.material ? [child.material] : [];
     values.forEach(mat => materials.add(mat));
@@ -151,6 +164,8 @@ function disposeRoot(root) {
     }
     mat.dispose();
   });
+  // The bone texture belongs to the skeleton, not the mesh material.
+  skeletons.forEach(skeleton => skeleton.dispose());
   geometries.forEach(item => item.dispose());
 }
 
@@ -166,7 +181,7 @@ function fitSingleModel(root) {
     const center = scaledBox.getCenter(new THREE.Vector3());
     root.position.x -= center.x;
     root.position.z -= center.z;
-    root.position.y -= scaledBox.min.y;
+    root.position.y += groundHeight - scaledBox.min.y;
   }
 }
 
@@ -177,7 +192,7 @@ function positionCharacter(root) {
     const center = box.getCenter(new THREE.Vector3());
     root.position.x -= center.x;
     root.position.z -= center.z;
-    root.position.y -= box.min.y;
+    root.position.y += groundHeight - box.min.y;
   }
 }
 
@@ -290,7 +305,7 @@ function staffViewFor(clip) {
   return clip.target ? 'target' : 'solo';
 }
 
-export default function ViewerStage({ mode, asset, character, selection, animationLibrary, motion, playback }) {
+export default function ViewerStage({ mode, asset, character, selection, animationLibrary, materialMaps, motion, playback }) {
   const { animation: characterAnimation, paused: animationPaused, speed: animationSpeed } = playback;
   const customMotion = mode === 'character' && !!motion.clip;
   const staff = customMotion && motion.kind === 'staff';
@@ -313,6 +328,9 @@ export default function ViewerStage({ mode, asset, character, selection, animati
   const [activeClip, setActiveClip] = useState(0);
   const [showGrid, setShowGrid] = useState(true);
   const [autoRotate, setAutoRotate] = useState(false);
+  const [quality, setQuality] = useState(readQuality);
+  const [autoLevel, setAutoLevel] = useState(deviceQuality);
+  const level = quality === 'auto' ? autoLevel : quality;
   const previewPath = asset?.previewPath || null;
   const previewExt = previewPath?.split('.').pop().toLowerCase();
   const modelVisible = mode === 'character' ? Boolean(character) : ['gltf', 'glb', 'fbx', 'obj'].includes(previewExt);
@@ -331,16 +349,10 @@ export default function ViewerStage({ mode, asset, character, selection, animati
       setError('浏览器无法启动 WebGL。请启用硬件加速后重试。');
       return;
     }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
-    renderer.setSize(host.clientWidth, host.clientHeight);
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.75;
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFShadowMap;
     host.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
+    const lighting = createLighting(renderer, scene);
     const camera = new THREE.PerspectiveCamera(42, host.clientWidth / host.clientHeight, 0.01, 150);
     camera.position.set(2.2, 2.0, 4.6);
     const controls = new OrbitControls(camera, renderer.domElement);
@@ -351,55 +363,14 @@ export default function ViewerStage({ mode, asset, character, selection, animati
     controls.target.set(0, 1, 0);
     controls.update();
 
-    scene.add(new THREE.HemisphereLight('#e7f6ff', '#594a31', 3.2));
-    const key = new THREE.DirectionalLight('#fff0d9', 4.3);
-    key.position.set(4, 8, 5);
-    key.castShadow = true;
-    key.shadow.mapSize.set(1024, 1024);
-    key.shadow.camera.left = -6;
-    key.shadow.camera.right = 6;
-    key.shadow.camera.top = 8;
-    key.shadow.camera.bottom = -6;
-    key.shadow.bias = -0.00015;
-    scene.add(key);
-    const rim = new THREE.DirectionalLight('#79c9ce', 2.0);
-    rim.position.set(-5, 4, -4);
-    scene.add(rim);
-    const fill = new THREE.DirectionalLight('#f4b66b', 1.0);
-    fill.position.set(-3, 2, 5);
-    scene.add(fill);
-
-    const platform = new THREE.Mesh(
-      new THREE.CylinderGeometry(2.65, 2.8, 0.12, 96),
-      new THREE.MeshStandardMaterial({ color: '#2b3431', metalness: 0.2, roughness: 0.78 }),
-    );
-    platform.position.y = -0.10;
-    platform.receiveShadow = true;
-    scene.add(platform);
-    const rimRing = new THREE.Mesh(
-      new THREE.TorusGeometry(2.66, 0.009, 8, 128),
-      new THREE.MeshBasicMaterial({ color: '#b99455', transparent: true, opacity: 0.6 }),
-    );
-    rimRing.rotation.x = Math.PI / 2;
-    rimRing.position.y = -0.035;
-    scene.add(rimRing);
-    const grid = new THREE.GridHelper(5.2, 18, '#7c745d', '#5c6862');
-    grid.position.y = -0.03;
-    grid.material.transparent = true;
-    grid.material.opacity = 0.22;
-    scene.add(grid);
+    const stageFloor = createStageFloor(scene, renderer);
+    const { floor, grid } = stageFloor;
     const root = new THREE.Group();
     scene.add(root);
 
-    const context = { renderer, scene, camera, controls, root, grid, platform, rimRing, mixers: [], animatedRoots: [], characterClips: null, animations: [], animationPaused, playbackSpeed: animationSpeed, frame: null };
+    const context = { renderer, scene, lighting, camera, controls, root, grid, floor, mixers: [], animatedRoots: [], characterClips: null, animations: [], animationPaused, playbackSpeed: animationSpeed, frame: null };
     contextRef.current = context;
-    const observer = new ResizeObserver(() => {
-      const width = Math.max(1, host.clientWidth);
-      const height = Math.max(1, host.clientHeight);
-      renderer.setSize(width, height);
-      camera.aspect = width / height;
-      camera.updateProjectionMatrix();
-    });
+    const observer = new ResizeObserver(() => resizePreview(context, host));
     observer.observe(host);
     const clock = new THREE.Timer();
     clock.connect(document);
@@ -407,6 +378,7 @@ export default function ViewerStage({ mode, asset, character, selection, animati
       clock.update();
       const delta = clock.getDelta();
       if (!context.animationPaused) {
+        if (context.mixers.length || context.motionPlayer) lighting.shadow.needsUpdate = true;
         for (const mixer of context.mixers) mixer.update(delta * context.playbackSpeed);
         if (!context.waitingForOpponent) {
           context.motionPlayer?.update(context.skipDelta ? 0 : Math.min(delta, 0.1) * context.playbackSpeed);
@@ -414,7 +386,12 @@ export default function ViewerStage({ mode, asset, character, selection, animati
         context.skipDelta = false;
       }
       controls.update();
+      if (lighting.shadow.needsUpdate) stageFloor.update(root.children[0]);
       renderer.render(scene, camera);
+      if (context.monitor?.(document.hidden ? 0 : delta)) {
+        context.monitor = null;
+        setAutoLevel('smooth');
+      }
     });
 
     return () => {
@@ -422,13 +399,32 @@ export default function ViewerStage({ mode, asset, character, selection, animati
       renderer.setAnimationLoop(null);
       context.motionPlayer = null;
       clock.dispose();
-      disposeRoot(root);
+      stageFloor.dispose();
+      lighting.dispose();
+      disposeRoot(scene);
       controls.dispose();
       renderer.dispose();
       renderer.domElement.remove();
       contextRef.current = null;
     };
   }, []);
+
+  // A UI change can replace a prop or set a pose while paused. Between
+  // changes, both shadow maps are independent of orbit and zoom.
+  useEffect(() => {
+    if (contextRef.current) contextRef.current.lighting.shadow.needsUpdate = true;
+  });
+
+  useEffect(() => {
+    const context = contextRef.current;
+    if (context) applyQuality(context, level, hostRef.current);
+  }, [level]);
+  useEffect(() => {
+    const context = contextRef.current;
+    if (!context) return;
+    context.monitor = quality === 'auto' && level === 'high' && modelVisible && context.root.children.length &&
+      !loading && !animationLoading && !propLoading ? createFrameMonitor() : null;
+  }, [quality, level, modelVisible, loading, animationLoading, propLoading]);
 
   useEffect(() => {
     const context = contextRef.current;
@@ -445,8 +441,7 @@ export default function ViewerStage({ mode, asset, character, selection, animati
       context.characterClips = null;
       disposeRoot(context.root);
       context.root.clear();
-      context.platform.visible = false;
-      context.rimRing.visible = false;
+      context.floor.visible = false;
       context.grid.visible = false;
       setClips([]);
       setLoading(false);
@@ -466,7 +461,7 @@ export default function ViewerStage({ mode, asset, character, selection, animati
     const dressed = mode === 'character' && (Object.values(selection.slots || {}).some(Boolean) || selection.accessories?.length);
     if (mode === 'character') paths.unshift(dressed ? character?.head : character?.full);
 
-    const requests = paths.map(loadModel);
+    const requests = paths.map(path => loadModel(path, materialMaps));
     if (customMotion) requests.push(getCharacterAnimations(motion.rig.path));
     Promise.allSettled(requests).then(results => {
       const rigClips = customMotion && results.pop();
@@ -486,8 +481,7 @@ export default function ViewerStage({ mode, asset, character, selection, animati
       }
       valid.forEach(item => {
         if (!item) return;
-        decorateMeshes(item.object);
-        shareModelTextures(item.object);
+        decorateMeshes(item.object, context.anisotropy);
       });
       THREE.Cache.clear();
       if (mode === 'character') {
@@ -551,9 +545,9 @@ export default function ViewerStage({ mode, asset, character, selection, animati
             staged.updateMatrixWorld(true);
             const box = new THREE.Box3();
             feet.traverse(child => { if (child.isSkinnedMesh) box.expandByObject(child, true); });
-            if (!box.isEmpty()) staged.position.y += -0.04 - box.min.y;
+            if (!box.isEmpty()) staged.position.y += groundHeight - box.min.y;
           }
-          context.motionPlayer.ground(-0.04 - staged.position.y);
+          context.motionPlayer.ground(groundHeight - staged.position.y);
           context.skipDelta = true;
         }
       } else if (valid[0]) {
@@ -589,11 +583,12 @@ export default function ViewerStage({ mode, asset, character, selection, animati
         setLoading(false);
         return;
       }
+      context.lighting.prepare();
       disposeRoot(context.root);
       context.root.clear();
       context.root.add(staged);
-      context.platform.visible = true;
-      context.rimRing.visible = true;
+      context.lighting.shadow.needsUpdate = true;
+      context.floor.visible = true;
       context.grid.visible = gridPreferenceRef.current;
       const frameKey = mode === 'character' ? character?.id + (staff ? ':staff' : customMotion ? ':axe' : '') : '';
       if (mode === 'asset' || framedKeyRef.current !== frameKey) {
@@ -617,7 +612,7 @@ export default function ViewerStage({ mode, asset, character, selection, animati
       }
     });
     return () => { loadIdRef.current++; };
-  }, [loadKey, modelVisible, animationLibrary?.path, customMotion]);
+  }, [loadKey, modelVisible, animationLibrary?.path, customMotion, materialMaps]);
 
   useEffect(() => {
     gridPreferenceRef.current = showGrid;
@@ -662,13 +657,12 @@ export default function ViewerStage({ mode, asset, character, selection, animati
     }
     let active = true;
     setPropLoading(true);
-    loadModel(variant.path).then(({ object }) => {
+    loadModel(variant.path, materialMaps).then(({ object }) => {
       if (!active || player !== contextRef.current?.motionPlayer) {
         disposeRoot(object);
         return;
       }
-      decorateMeshes(object);
-      shareModelTextures(object);
+      decorateMeshes(object, contextRef.current.anisotropy);
       player.mount(variant.path, staff ? object : fitAxe(object, variant, motion.rig.scale));
       player.setVariant(variant);
     }).catch(() => {
@@ -677,7 +671,7 @@ export default function ViewerStage({ mode, asset, character, selection, animati
       if (active) setPropLoading(false);
     });
     return () => { active = false; setPropLoading(false); };
-  }, [customMotion, staff, motion.variant, motion.rig, loading, loadKey]);
+  }, [customMotion, staff, motion.variant, motion.rig, loading, loadKey, materialMaps]);
   useEffect(() => {
     const player = contextRef.current?.motionPlayer;
     player?.setPreview(motionRef.current);
@@ -727,6 +721,11 @@ export default function ViewerStage({ mode, asset, character, selection, animati
     const context = contextRef.current;
     if (context?.root.children.length) frameCamera(context, context.root);
   }
+  function chooseQuality(value) {
+    if (value === 'auto') setAutoLevel(deviceQuality());
+    setQuality(value);
+    saveQuality(value);
+  }
   function changeClip(index) {
     const context = contextRef.current;
     const mixer = context?.mixers[0];
@@ -759,6 +758,13 @@ export default function ViewerStage({ mode, asset, character, selection, animati
         </div>}
         <div className="stage-hint">拖拽旋转 <span>·</span> 滚轮缩放 <span>·</span> 右键平移</div>
         <div className="stage-toolbar">
+          <label className="quality-picker">
+            <span>画质</span>
+            <select aria-label="画质" value={quality} onChange={event => chooseQuality(event.target.value)}>
+              <option value="auto">自动 · {qualityLevels[autoLevel].label}</option>
+              {Object.entries(qualityLevels).map(([key, preset]) => <option key={key} value={key}>{preset.label}</option>)}
+            </select>
+          </label>
           <button title="重置视角" onClick={resetView}><Focus size={17} /></button>
           <button title={autoRotate ? '停止旋转' : '自动旋转'} className={autoRotate ? 'active' : ''} onClick={() => setAutoRotate(value => !value)}>{autoRotate ? <Pause size={16} /> : <Play size={16} />}</button>
           <button title={showGrid ? '隐藏网格' : '显示网格'} className={showGrid ? 'active' : ''} onClick={() => setShowGrid(value => !value)}><Grid3X3 size={17} /></button>

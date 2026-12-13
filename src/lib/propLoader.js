@@ -1,4 +1,4 @@
-import { FileLoader, LoadingManager } from 'three';
+import { FileLoader, LoadingManager, MeshStandardMaterial, NoColorSpace, TextureLoader } from 'three';
 import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 import { MTLLoader } from 'three/addons/loaders/MTLLoader.js';
 import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
@@ -53,7 +53,84 @@ export function preparePropMaterials(object, blender, missingImages) {
   }
 }
 
-export async function loadPropModel(assetPath) {
+// Standard glTF metallic-roughness textures use G and B. Only an explicitly
+// named ORM also promises ambient occlusion in R. Never replace authored AO.
+export function usePackedOcclusion(mesh, material) {
+  const map = material?.roughnessMap;
+  if (!material?.isMeshStandardMaterial || material.aoMap || !map || map.colorSpace !== NoColorSpace ||
+      !/_orm(?:\.(?:png|jpe?g|webp))?$/i.test(map.name) ||
+      !mesh.geometry.hasAttribute(map.channel ? 'uv' + map.channel : 'uv')) return;
+  material.aoMap = map;
+  material.aoMapIntensity = 0.75;
+}
+
+function companionMaps(material, materialMaps) {
+  const src = material?.map?.image?.src;
+  // FBX can store white emissive RGB with its emission factor set to zero.
+  if (!src || !material.isMeshPhongMaterial || material.transparent || material.opacity < 1 ||
+      material.specularMap || material.envMap || material.displacementMap || material.emissiveMap ||
+      (material.emissiveIntensity > 0 && material.emissive.getHex() !== 0)) return;
+  try {
+    const { pathname } = new URL(src);
+    if (pathname.startsWith('/asset/')) return materialMaps[decodeURIComponent(pathname.slice(7)).toLowerCase()];
+  } catch {
+    // Embedded or malformed references have no indexed siblings.
+  }
+}
+
+async function loadCompanion(loader, path, base) {
+  const texture = await loader.loadAsync(assetUrl(path));
+  texture.name = path.split('/').pop();
+  for (const key of ['flipY', 'channel', 'wrapS', 'wrapT', 'rotation', 'matrixAutoUpdate']) texture[key] = base[key];
+  for (const key of ['repeat', 'offset', 'center', 'matrix']) texture[key].copy(base[key]);
+  texture.colorSpace = NoColorSpace;
+  return texture;
+}
+
+async function upgradeMaterial(material, maps, loader) {
+  // An optional map can disappear during a rescan. Keep the working diffuse
+  // material in that case, including the legacy missing-image corrections.
+  const surface = await loadCompanion(loader, maps.orm || maps.roughness, material.map).catch(() => null);
+  if (!surface) return material;
+  let normal = material.normalMap;
+  if (!normal && !material.bumpMap && maps.normal) {
+    normal = await loadCompanion(loader, maps.normal, material.map).catch(() => null);
+  }
+  const result = new MeshStandardMaterial({
+    name: material.name, color: material.color, map: material.map, vertexColors: material.vertexColors,
+    normalMap: normal, normalScale: material.normalScale, normalMapType: material.normalMapType,
+    bumpMap: material.bumpMap, bumpScale: material.bumpScale, alphaMap: material.alphaMap,
+    alphaTest: material.alphaTest, side: material.side, flatShading: material.flatShading,
+    aoMap: material.aoMap, aoMapIntensity: material.aoMapIntensity,
+    roughnessMap: surface, roughness: 1, metalnessMap: maps.orm ? surface : null, metalness: maps.orm ? 1 : 0,
+  });
+  material.dispose();
+  return result;
+}
+
+export async function upgradePropMaterials(object, materialMaps, loader = new TextureLoader()) {
+  if (!materialMaps) return;
+  const replacements = new Map();
+  const meshes = object.getObjectsByProperty('isMesh', true);
+  for (const mesh of meshes) {
+    for (const material of [mesh.material].flat()) {
+      if (replacements.has(material)) continue;
+      const maps = companionMaps(material, materialMaps);
+      if (maps && mesh.geometry.hasAttribute(material.map.channel ? 'uv' + material.map.channel : 'uv')) {
+        replacements.set(material, upgradeMaterial(material, maps, loader));
+      }
+    }
+  }
+  await Promise.all(Array.from(replacements, async ([original, pending]) => {
+    replacements.set(original, await pending);
+  }));
+  const replace = material => replacements.get(material) || material;
+  for (const mesh of meshes) {
+    mesh.material = Array.isArray(mesh.material) ? mesh.material.map(replace) : replace(mesh.material);
+  }
+}
+
+export async function loadPropModel(assetPath, materialMaps) {
   const directory = assetUrl(assetPath.slice(0, assetPath.lastIndexOf('/') + 1));
   const url = assetUrl(assetPath);
   const images = new LoadingManager();
@@ -91,5 +168,6 @@ export async function loadPropModel(assetPath) {
   // Both parsers return before their dependent images finish decoding.
   await ready;
   preparePropMaterials(object, blender, missingImages);
+  await upgradePropMaterials(object, materialMaps);
   return { object, animations: object.animations || [] };
 }

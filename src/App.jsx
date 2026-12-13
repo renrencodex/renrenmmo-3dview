@@ -492,7 +492,7 @@ export default function App() {
         </div>
         <div className="viewer-frame">
           <div className="viewer-topbar"><span className="viewer-live"><span /> LIVE PREVIEW</span><span>{mode === 'character' ? `${character?.label || '人物'} / ${STYLE_LABELS[selection.style] || '原始角色'}` : asset?.extension.toUpperCase() || 'MODEL'}</span></div>
-          <ViewerStage mode={mode} asset={asset} character={character} selection={selection} animationLibrary={config?.animationLibrary} motion={motion} playback={playback} />
+          <ViewerStage mode={mode} asset={asset} character={character} selection={selection} animationLibrary={config?.animationLibrary} materialMaps={config?.materialMaps} motion={motion} playback={playback} />
           {mode === 'asset' && <DocumentPreview asset={asset} />}
         </div>
         <div className="bottom-strip"><div><span className="strip-index">01</span><span>挑选人物</span></div><div><span className="strip-index">02</span><span>组合服装</span></div><div><span className="strip-index">03</span><span>搭配装备</span></div><div className="strip-footnote">基于 Three.js 实时渲染</div></div>

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { Writable } from 'node:stream';
 import test from 'node:test';
-import { materialApiPlugin } from '../server/material-api.js';
+import { indexTextures, materialApiPlugin } from '../server/material-api.js';
 import { assetUrl } from '../src/lib/assets.js';
 
 let middleware;
@@ -40,6 +40,55 @@ test('catalog search paginates and maps source files to model previews', async (
   const source = JSON.parse((await request('/api/assets?scope=source&pack=Medieval%20Weapons%20Pack%20by%20Quaternius&q=Sword&pageSize=1')).body);
   assert.equal(source.items[0].kind, 'source');
   assert.ok(source.items[0].previewPath.endsWith('.fbx'));
+});
+
+test('PBR maps follow the same physical and aliased base colors as the preview', async () => {
+  const { materialMaps } = JSON.parse((await request('/api/summary')).body).config;
+  const props = 'Fantasy Props MegaKit[Pro]/Exports/';
+  for (const dir of ['FBX', 'FBX (Unity)', 'OBJ']) {
+    const maps = materialMaps[(props + dir + '/T_Trim_Metal_BaseColor.png').toLowerCase()];
+    const folder = props + (dir === 'OBJ' ? 'OBJ' : 'glTF');
+    assert.equal(maps.orm, folder + '/T_Trim_Metal_ORM.png');
+    assert.equal(maps.normal, folder + '/T_Trim_Metal_Normal.png');
+    assert.equal(maps.roughness, undefined);
+  }
+  const wood = materialMaps['medieval village megakit[source]/obj/t_woodtrim_basecolor.png'];
+  assert.equal(wood.roughness, 'Medieval Village MegaKit[Source]/glTF/T_WoodTrim_Roughness.png');
+  assert.equal(wood.orm, undefined);
+  for (const [key, maps] of Object.entries(materialMaps)) {
+    for (const path of Object.values(maps)) {
+      assert.equal(path.split('/')[0].toLowerCase(), key.split('/')[0]);
+      assert.ok(!path.startsWith('/') && !path.includes('..'));
+    }
+  }
+});
+
+test('missing or ambiguous companion maps are not guessed across directories or packs', () => {
+  const files = [
+    'Props/OBJ/a.obj', 'Props/A/Wood_BaseColor.png', 'Props/A/Wood_ORM.png',
+    'Props/B/Wood_BaseColor.png', 'Props/B/Wood_ORM.png',
+    'Props/OBJ/Iron_BaseColor.png', 'Props/A/Iron_ORM.png', 'Other/OBJ/Iron_ORM.png',
+    'Props/OBJ/Stone_BaseColor.png', 'Props/OBJ/Stone_ORM.png', 'Props/OBJ/Stone_ORM.jpg',
+  ].map(path => ({
+    path, pack: path.split('/')[0], name: path.split('/').pop(),
+    extension: path.slice(-4), kind: path.endsWith('.obj') ? 'model' : 'image',
+  }));
+  const { materialMaps } = indexTextures(files, new Map(files.map(file => [file.path.toLowerCase(), file])));
+  assert.deepEqual(Object.keys(materialMaps).sort(), ['props/a/wood_basecolor.png', 'props/b/wood_basecolor.png']);
+});
+
+test('lowercase material keys cannot mix exports or packs differing only by case', () => {
+  const files = [
+    'Props/FBX/a.fbx', 'Props/Metals/Iron_BaseColor.png', 'props/Metals/Iron_ORM.png',
+    'Props/Bark/Wood_BaseColor.png', 'Props/bark/Wood_Roughness.png',
+    'Props/OBJ/a.obj', 'props/OBJ/b.obj',
+    'Props/Stone/Tile_BaseColor.png', 'Props/Stone/Tile_ORM.png',
+  ].map(path => ({
+    path, pack: path.split('/')[0], name: path.split('/').pop(),
+    extension: path.slice(-4), kind: path.endsWith('.png') ? 'image' : 'model',
+  }));
+  const { materialMaps } = indexTextures(files, new Map(files.map(file => [file.path.toLowerCase(), file])));
+  assert.deepEqual(Object.keys(materialMaps).sort(), ['props/fbx/tile_basecolor.png', 'props/stone/tile_basecolor.png']);
 });
 
 test('each avatar has an independent read-only preview of the seven extra clips', async () => {

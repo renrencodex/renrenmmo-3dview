@@ -84,6 +84,11 @@ a{color:inherit;text-decoration:none}
 .stage-toolbar{position:absolute;z-index:3;right:17px;bottom:16px;display:flex;gap:5px;padding:5px;border:1px solid #73807366;border-radius:9px;background:#1d2724ba;backdrop-filter:blur(10px)}
 .stage-toolbar button{width:31px;height:31px;display:grid;place-items:center;border:0;border-radius:6px;color:#c4cec1;background:transparent}
 .stage-toolbar button:hover,.stage-toolbar button.active{background:#4d5b4b;color:#fff1ce}
+.quality-picker{display:flex;align-items:center;gap:6px;padding:0 8px 0 6px;font-size:11px;color:#c4cec1}
+.quality-picker::after{content:"";height:18px;width:1px;margin-left:2px;background:#73807377}
+.quality-picker select{height:30px;cursor:pointer;background:#344339;border:1px solid #637158;border-radius:5px;color:#f4e5c5;padding:0 4px;font-size:11px}
+.quality-picker select:hover,.quality-picker select:focus-visible{border-color:#c2aa7c;outline:none}
+@media(min-width:1061px) and (max-width:1130px){.stage-hint{bottom:69px}}
 .stage-loading,.stage-error{position:absolute;z-index:4;top:58px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:7px;padding:9px 12px;background:#1c2723db;border:1px solid #526a59;border-radius:7px;color:#dce7dc;font-size:11px;white-space:nowrap;box-shadow:0 6px 18px #0003}
 .stage-error{top:auto;bottom:68px;max-width:90%;white-space:normal;color:#f2d5bf;border-color:#936d56}
 .spin{animation:spin 1.1s linear infinite}
