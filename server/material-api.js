@@ -2,11 +2,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { walk, indexTextures } from './material-files.js';
-import { defaultRoot, modelPath, readModelJSON } from './material-paths.js';
+import { getMaterialRoot, modelPath, readModelJSON } from './material-paths.js';
 export { indexTextures };
 
-const materialRoot = process.env.MATERIAL_ROOT || defaultRoot;
-const root = path.resolve(materialRoot);
+const root = getMaterialRoot();
+const project = fileURLToPath(new URL('../', import.meta.url));
+const materialDirs = [root, fs.realpathSync(root)];
 const legacyAnimationPath = 'Universal Animation Library[Pro]/Unreal-Godot/UAL1.glb';
 const axeDirectory = fileURLToPath(new URL('../generated/animations/TwoHandAxe/', import.meta.url));
 const staffDirectory = fileURLToPath(new URL('../generated/animations/Staff/', import.meta.url));
@@ -294,13 +295,27 @@ function handleAsset(req, res, url) {
   return true;
 }
 
+// The preview endpoint above must be the only route to the configured library,
+// including when it is a project subdirectory with a custom name.
+function privateStaticPath(pathname, previewRoot) {
+  const decoded = decodeURIComponent(pathname).replaceAll('\\', '/');
+  if (/(?:^|\/)(?:material-store|\.material-work)(?:\/|$)/i.test(decoded)) return true;
+  const inLibrary = file => materialDirs.some(dir => file === dir || file.startsWith(dir + path.sep));
+  if (decoded.startsWith('/@fs/')) return inLibrary(path.resolve('/', decoded.slice('/@fs/'.length)));
+  const privateProjectFile = inLibrary(path.resolve(project, '.' + decoded));
+  if (!previewRoot) return privateProjectFile;
+  // A library named "assets" can coexist with Vite's compiled dist/assets.
+  const built = path.resolve(previewRoot, '.' + decoded);
+  return inLibrary(built) || (privateProjectFile && !fs.existsSync(built));
+}
+
 export function materialApiPlugin() {
-  const middleware = (req, res, next) => {
+  const middleware = previewRoot => (req, res, next) => {
     const url = new URL(req.url, 'http://localhost');
     try {
       if (handleApi(req, res, url)) return;
       if (handleAsset(req, res, url)) return;
-      if (/(?:^|\/)(?:material-store|\.material-work)(?:\/|$)/i.test(decodeURIComponent(url.pathname))) {
+      if (privateStaticPath(url.pathname, previewRoot)) {
         res.writeHead(403); res.end(); return;
       }
     } catch (error) {
@@ -313,7 +328,9 @@ export function materialApiPlugin() {
   };
   return {
     name: 'material-api',
-    configureServer(server) { server.middlewares.use(middleware); },
-    configurePreviewServer(server) { server.middlewares.use(middleware); },
+    configureServer(server) { server.middlewares.use(middleware()); },
+    configurePreviewServer(server) {
+      server.middlewares.use(middleware(path.resolve(server.config.root, server.config.build.outDir)));
+    },
   };
 }

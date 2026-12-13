@@ -1,18 +1,19 @@
-import { defineConfig, loadEnv } from 'vite';
+import { defineConfig, normalizePath } from 'vite';
+import { getMaterialRoot } from './server/material-paths.js';
 
 export default defineConfig(async ({ mode }) => {
-  const materialRoot = loadEnv(mode, process.cwd(), 'MATERIAL_ROOT').MATERIAL_ROOT;
-  if (materialRoot) process.env.MATERIAL_ROOT = materialRoot;
+  process.env.MATERIAL_ROOT = getMaterialRoot(mode);
   const { materialApiPlugin } = await import('./server/material-api.js');
+  const privateDirs = ['**/material-store/**', '**/.material-work/**', normalizePath(process.env.MATERIAL_ROOT) + '/**'];
 
   return {
     plugins: [materialApiPlugin()],
     base: './',
     server: {
-      watch: { ignored: ['**/material-store/**', '**/.material-work/**'] },
+      watch: { ignored: privateDirs },
       host: '0.0.0.0',
       fs: {
-        deny: ['.env', '.env.*', '*.{crt,pem,key,p12,pfx,cer,der}', '.npmrc', '.yarnrc.yml', '**/.git/**', '**/generated/animations/**', '**/material-store/**', '**/.material-work/**'],
+        deny: ['.env', '.env.*', '*.{crt,pem,key,p12,pfx,cer,der}', '.npmrc', '.yarnrc.yml', '**/.git/**', '**/generated/animations/**', ...privateDirs],
       },
       port: 4173,
       strictPort: true,

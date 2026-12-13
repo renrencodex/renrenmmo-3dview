@@ -18,7 +18,8 @@
 
 ## 素材与预览
 
-- 将 `MATERIAL_ROOT` 视为只读输入，默认路径为项目下的 `material-store/`。只有离线转换命令读取 `MATERIAL_SOURCE_ROOT`（默认 `/root/workspace/material`）。先执行 `npm run materials:scan`，再用 `npm run materials:convert` 生成新库。不要在服务启动时执行转换。原始工程目录保持不变。发布库由 `scripts/materials/clean.mjs` 去重并按中文用途分类。已有第一版 GLB 库可运行 `npm run materials:clean`。调整路径时同步检查 `server/material-paths.js`、搭配配置和共享贴图引用。不要把素材复制到 `public/`、`dist/` 或 Git 中。
+- `MATERIAL_ROOT` 是唯一的素材源配置，默认路径为项目下的 `material-store/`。服务、动作生成器、离线工具和测试都通过 `server/material-paths.js` 的 `getMaterialRoot()` 解析路径。将素材视为只读输入，不要在服务启动时执行转换。不要把素材复制到 `public/`、`dist/` 或 Git 中。
+- `npm run materials:scan` 和 `npm run materials:verify` 分别扫描和校验当前库。已整理的库执行转换和整理命令时只校验。首次从外部工程建库时，单次命令通过 `MATERIAL_ROOT=/path/to/originals npm run materials:convert` 指定独立的原始输入，输出到项目下的 `material-store/`。第一版 GLB 库可用 `npm run materials:clean` 升级。调整目录映射时同步检查 `scripts/materials/clean.mjs`、搭配配置和共享贴图引用。
 - `vite.config.js` 在导入服务插件前加载环境变量。`server/material-api.js` 在模块初始化时扫描目录，开发、构建、预览和测试都需要能读取该目录。修改根路径后重启服务。隐藏的 `.manifest.json`、`.preview/` 和 `.material-work/` 不对外提供静态访问。目录内容变化可用「重新扫描素材目录」更新索引。
 - 前端使用 `assetUrl(path)` 逐段编码目录相对路径。新增格式时一起检查服务端分类、预览映射、MIME、前端筛选和加载器。保留索引匹配、路径边界检查、只读方法和预览限制，不添加下载入口。
 - 项目生成的 GLB 通过 `config.axeLibrary` 和 `config.staffLibrary` 公布。保持 `@animations/` 路径的文件允许列表，避免把整个生成目录作为静态目录暴露。保持 Vite 开发和预览服务的域名配置一致。
@@ -43,6 +44,6 @@
 | 全部回归测试 | `npm test` |
 | 前端构建 | `npm run build` |
 
-测试依赖完整的参考素材库和已生成的 GLB。`npm test` 直接执行 `node --test`。自定义路径仅写在 `.env` 时，使用 `node --env-file=.env --test`，或先导出 `MATERIAL_ROOT`。若缺少素材，说明受影响的检查，保留已有断言。
+测试依赖完整的参考素材库和已生成的 GLB。`npm test` 自动读取 `.env` 的 `MATERIAL_ROOT`，系统环境变量优先。若缺少素材，说明受影响的检查，保留已有断言。
 
 涉及画面或交互时，在浏览器检查实际渲染。默认端口为 4173，已有预览服务运行时可用 `npm run dev -- --port 4187` 单独调试。根据改动检查 GLB 加载、换装、暂停换道具、重播、切回通用动作，以及浏览器控制台和失败请求。Node 测试覆盖骨骼和时间轴，着色器显示与镜头取景需在浏览器确认。

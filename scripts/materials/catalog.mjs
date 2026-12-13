@@ -3,14 +3,12 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { loadEnv } from 'vite';
+import { getMaterialRoot } from '../../server/material-paths.js';
 import { walk, indexTextures } from '../../server/material-files.js';
 
 export const project = fileURLToPath(new URL('../../', import.meta.url));
-const env = loadEnv('production', project, 'MATERIAL_');
-export const source = path.resolve(project, env.MATERIAL_SOURCE_ROOT || '/root/workspace/material');
+export const source = getMaterialRoot();
 export const work = path.join(project, '.material-work');
-export const store = path.join(project, 'material-store');
 export const next = path.join(work, 'next');
 export const hash = data => createHash('sha256').update(data).digest('hex');
 export const script = name => fileURLToPath(new URL(name, import.meta.url));
@@ -28,12 +26,15 @@ export function safePath(base, relative) {
   return file;
 }
 
-export function scan() {
+export function checkSeparateOutput(dir) {
   const input = fs.realpathSync(source);
-  for (const dir of [work, store]) {
-    if (dir === input || dir.startsWith(input + '/') || input.startsWith(dir + '/') ||
-        (fs.existsSync(dir) && fs.lstatSync(dir).isSymbolicLink())) throw Error('Input and output must be separate directories');
-  }
+  const nested = (parent, file) => parent === file || file.startsWith(path.join(parent, path.sep));
+  if (nested(input, dir) || nested(dir, input) || fs.lstatSync(dir, {throwIfNoEntry:false})?.isSymbolicLink())
+    throw Error('Input and output must be separate directories: '+dir);
+}
+
+export function scan() {
+  checkSeparateOutput(work);
   if (fs.existsSync(next) && fs.lstatSync(next).isSymbolicLink()) throw Error('Invalid staging directory');
   fs.mkdirSync(work, { recursive: true });
   const cacheFile = path.join(work, 'hashes.json');

@@ -2,14 +2,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { bake, encode } from './animation.mjs';
-import { loadEnv } from 'vite';
-import { defaultRoot, modelPath, readModelJSON } from '../server/material-paths.js';
+import { getMaterialRoot, modelPath, readModelJSON } from '../server/material-paths.js';
 import { createRig, gripSpacing } from './axe/rig.mjs';
 import { measureProp, props } from './axe/props.mjs';
 import { fps, motions, samplePose } from './axe/poses.mjs';
 
 const project = fileURLToPath(new URL('../', import.meta.url));
-const material = loadEnv('production', project, 'MATERIAL_ROOT').MATERIAL_ROOT || defaultRoot;
+const material = getMaterialRoot();
 const output = path.join(project, 'generated/animations/TwoHandAxe');
 const input = path.resolve(project, material, 'Universal Base Characters[Source]/Base Characters/Exports/Godot - UE');
 const variants = await Promise.all(props

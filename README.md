@@ -15,14 +15,13 @@ npm ci
 test -f .env || cp .env.example .env
 ```
 
-在 `.env` 中将 `MATERIAL_ROOT` 指向包含各分类的素材目录。系统环境变量优先于 `.env`。[配置示例](.env.example) 使用以下默认路径。
+素材源只需配置 `MATERIAL_ROOT`。查看器、动作生成器、离线工具和测试共用这个目录。相对路径从项目根目录解析，系统环境变量优先于 `.env`。[配置示例](.env.example) 使用以下默认路径。
 
 ```dotenv
 MATERIAL_ROOT=./material-store
-MATERIAL_SOURCE_ROOT=/root/workspace/material
 ```
 
-已有完整 GLB 库时，确认目录可读后启动开发服务。首次从原始工程建库请先执行下节的转换命令。
+已有完整 GLB 库时，可直接启动开发服务。需要从其他格式首次建库时，参见[从原始素材建库](#从原始素材建库)。
 
 ```bash
 npm run dev
@@ -32,7 +31,7 @@ npm run dev
 
 ## 素材目录
 
-查看器使用 `material-store/` 下的中文分类。每个 GLB 都内嵌了网格、材质以及它使用的贴图。不同造型可能同名，例如 `怪物/大型/Demon.glb` 和 `怪物/飞行/Demon.glb`。
+查看器使用 `MATERIAL_ROOT` 下的中文分类。每个 GLB 都内嵌了网格、材质以及它使用的贴图。不同造型可能同名，例如 `怪物/大型/Demon.glb` 和 `怪物/飞行/Demon.glb`。
 
 | 分类 | 内容 | 文件数 |
 | --- | --- | ---: |
@@ -48,20 +47,23 @@ npm run dev
 | 贴图 | 材质、预览图和粒子特效图片 | 431 |
 | 资料 | 许可证、说明和更新记录 | 16 |
 
-已有按原始格式分目录的第一版 GLB 库时，运行 `npm run materials:clean`。整理器根据内容散列合并复制品，在已识别的同一系列内选择一个导出版本，优先保留动作齐全、有绑定和贴图的模型。仅大小写不同且内容不同的模型会各自保留，重名文件会增加散列后缀。引擎适配版本、已核对的别名及共享许可证可在 `.manifest.json` 的 `entries` 中追溯。`originalOutput` 指向上版库中的文件，`output` 指向当前保留的文件。整理不覆盖原始工程。再次运行时只校验已整理的库。
+运行 `npm run materials:scan` 可统计当前素材目录，结果写入 `.material-work/scan.json`。运行 `npm run materials:verify` 可根据库内的 `.manifest.json` 校验文件。已经整理过的库执行 `materials:convert` 或 `materials:clean` 时只进行校验，保留来源记录和共享贴图预览。
+
+已有按原始格式分目录的第一版 GLB 库时，运行 `npm run materials:clean` 可升级当前库。整理器根据内容散列合并复制品，在已识别的同一系列内选择一个导出版本，优先保留动作齐全、有绑定和贴图的模型。仅大小写不同且内容不同的模型会各自保留，重名文件会增加散列后缀。引擎适配版本、已核对的别名及共享许可证可在 `.manifest.json` 的 `entries` 中追溯。`originalOutput` 指向上版库中的文件，`output` 指向当前保留的文件。
 
 ## 从原始素材建库
 
-转换需要 Python 3、Blender 和可写的项目目录。本项目使用 Blender 4.5.5 LTS 验证。将 Blender 加入 PATH，或通过环境变量 `BLENDER` 指向可执行文件。查看器运行、构建和动作生成均不需要 Blender。
+仅首次导入外部原始工程时，临时为转换命令指定 `MATERIAL_ROOT`，保持 `.env` 指向日常使用的 GLB 库。以下示例使用独立的原始工程目录，完整转换后会发布到项目下的 `material-store/`。
 
 ```bash
-npm run materials:scan
-npm run materials:convert -- --sample
-npm run materials:convert
+MATERIAL_ROOT=/path/to/originals npm run materials:scan
+MATERIAL_ROOT=/path/to/originals npm run materials:convert -- --sample
+MATERIAL_ROOT=/path/to/originals npm run materials:convert
 npm run materials:verify
 ```
 
-- `MATERIAL_SOURCE_ROOT` 只供扫描和转换使用。转换器读取公开目录及 6 个引擎 ZIP 中的独立模型和贴图，跳过隐藏目录、缓存、工程脚本与引擎专有数据。`scan` 写入 `.material-work/scan.json`，其中包含各个压缩包按扩展名统计的未提取条目。
+- 转换需要 Python 3、Blender 和可写的项目目录。本项目使用 Blender 4.5.5 LTS 验证。将 Blender 加入 PATH，或通过环境变量 `BLENDER` 指向可执行文件。查看器运行、构建和动作生成均不需要 Blender。
+- 转换器读取指定目录及 ZIP 中的独立模型和贴图，跳过隐藏目录、缓存、工程脚本与引擎专有数据。原始工程目录与发布目录须分开。
 - `--sample` 只做分组试转。完整转换先在 `.material-work/next/` 中保存原目录结构的 GLB 和独立文件，再自动整理成上述分类。需要先检查结果时，给转换或整理命令添加 `-- --stage-only`，运行 `npm run materials:verify -- --stage-only` 检查 `.material-work/clean/`。去掉试运行参数再执行原命令即可发布。
 - 转换的固定目标为项目下的 `material-store/`。整理后的参考库约占 11.4 GiB，完整转换中间文件约占 59 GiB。贴图会分别嵌入多个模型，转换时需为完整输出、临时文件和旧库预留空间。`.material-work/` 用于解压、Blender 缓存、进度记录和临时结果。失败时查看 `.material-work/errors.json` 和 `.material-work/blender/blender.log`，处理问题后重新执行转换。不要并行运行多个转换命令。
 - 转换器逐个检查 GLB，核对输出数量、SHA-256、贴图路径和动画，再切换目录。已管理的旧库保存在 `.material-work/previous-时间戳/` 下，未受管理的非空目录不会被覆盖。转换后重启服务。`materials:verify` 可以仅凭新库重新检查全部文件，添加 `-- --resume` 可复用本机已回读且未变化的检查结果。
@@ -218,8 +220,4 @@ npm start
 | `npm test` | 检查索引、搜索、预览权限、GLB 合规性、握持与落脚、服装同步、动作衔接和特效时机。 |
 | `npm run build` | 构建浏览器端应用，输出到 `dist/`。 |
 
-完整测试依赖参考素材库和两套生成文件。测试命令直接读取进程环境变量。若自定义路径只写在 `.env` 中，可运行以下命令加载该配置并执行全部测试。
-
-```bash
-node --env-file=.env --test
-```
+完整测试依赖参考素材库和两套生成文件。`npm test` 会读取 `.env` 中的 `MATERIAL_ROOT`，也可以在运行命令时通过同名环境变量临时指定目录。

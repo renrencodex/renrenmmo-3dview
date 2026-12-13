@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { scan, store, work, next, hash, safePath, readJSON, writeJSON, script, unreferencedFiles } from './catalog.mjs';
+import { scan, source, checkSeparateOutput, work, next, hash, safePath, readJSON, writeJSON, script, unreferencedFiles } from './catalog.mjs';
+import { defaultRoot } from '../../server/material-paths.js';
 import { bake } from './blend.mjs';
 import { pack, validate } from './glb.mjs';
 import { checkFiles } from './verify.mjs';
@@ -139,14 +140,14 @@ async function build(catalog, models, subset) {
   const index = { version:1, report, entries };
   writeJSON(path.join(next,manifest),index);
   await verify(next, true);
-  await organize(next);
+  await organize(next,defaultRoot);
 }
 
-async function organize(source) {
-  const input = readJSON(path.join(source,manifest));
-  if (!input) throw Error('Missing conversion manifest in ' + source);
+async function organize(dir, target) {
+  const input = readJSON(path.join(dir,manifest));
+  if (!input) throw Error('Missing conversion manifest in ' + dir);
   if (input.version === 2) {
-    console.log('Already organized. Verifying existing library.');
+    console.log('Already organized. Verified existing library:',dir);
     return;
   }
   if (fs.existsSync(path.join(clean,manifest))) {
@@ -160,13 +161,13 @@ async function organize(source) {
         paths.get(prior.output) !== e.output || chosen.get(e.output)?.sha256 !== e.sha256;
     })) throw Error('The staged files do not match the input library: '+clean);
   } else {
-    await cleanLibrary(source,clean);
+    await cleanLibrary(dir,clean);
   }
   await verify(clean,true);
-  if (!flags.includes('--stage-only')) publish(clean);
+  if (!flags.includes('--stage-only')) publish(clean,target);
 }
 
-function publish(staged) {
+function publish(staged,store) {
   if (fs.existsSync(store) && fs.readdirSync(store).length && !fs.existsSync(path.join(store,manifest))) {
     throw Error('Refusing to replace an unmanaged material-store');
   }
@@ -183,7 +184,9 @@ function publish(staged) {
 
 async function verify(dir, resume=false) {
   if (fs.realpathSync(dir) !== dir) throw Error('Invalid library directory: '+dir);
-  const { version, report, entries } = readJSON(path.join(dir,manifest));
+  const index = readJSON(path.join(dir,manifest));
+  if (!index) throw Error('Missing conversion manifest in ' + dir);
+  const { version, report, entries } = index;
   const indexed = [];
   walk(dir,indexed);
   const pending = new Set(indexed.map(f => f.path));
@@ -225,14 +228,20 @@ async function verify(dir, resume=false) {
 
 if (command==='scan') scan();
 else if (command==='clean') {
-  await verify(store,true);
-  await organize(store);
+  await verify(source,true);
+  await organize(source,source);
 }
-else if (command==='convert') {
+else if (command==='convert' && fs.existsSync(path.join(source,manifest))) {
+  // Reimporting a published library would discard the original input records
+  // and shared texture previews. Only verify it, even for a sample conversion.
+  await verify(source,true);
+  console.log('Verified existing GLB library, no conversion needed:',source);
+} else if (command==='convert') {
+  if (!flags.includes('--stage-only')) checkSeparateOutput(defaultRoot);
   const catalog = scan();
   const formats = flags.find(f=>f.startsWith('--formats='))?.slice(10).split(',');
   let models = formats ? catalog.models.filter(f=>formats.includes(f.extension.slice(1))) : catalog.models;
   if (flags.includes('--sample')) models = sample(models);
   await build(catalog,models,!!formats || flags.includes('--sample'));
-} else if (command==='verify') await verify(flags.includes('--stage-only') ? clean : store, flags.includes('--resume'));
+} else if (command==='verify') await verify(flags.includes('--stage-only') ? clean : source, flags.includes('--resume'));
 else throw Error('Expected scan, convert, clean or verify');

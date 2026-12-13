@@ -1,15 +1,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { loadEnv } from 'vite';
-import { defaultRoot, readModelJSON } from '../server/material-paths.js';
+import { getMaterialRoot, readModelJSON } from '../server/material-paths.js';
 import { bake, encode, sampleCurve } from './animation.mjs';
 import { createStaffRig } from './staff/rig.mjs';
 import { motions, actions, fps } from './staff/poses.mjs';
 import { staffs, makeStaff } from './staff/models.mjs';
 
 const project = fileURLToPath(new URL('../', import.meta.url));
-const material = loadEnv('production', project, 'MATERIAL_ROOT').MATERIAL_ROOT || defaultRoot;
+const material = getMaterialRoot();
 const output = path.join(project, 'generated/animations/Staff');
 const input = path.resolve(project, material, 'Universal Base Characters[Source]/Base Characters/Exports/Godot - UE');
 const clips = motions.map(({ keys, loop = false, events = [], ...clip }) => ({

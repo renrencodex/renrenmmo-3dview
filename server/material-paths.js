@@ -1,8 +1,15 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { loadEnv } from 'vite';
 
 export const defaultRoot = fileURLToPath(new URL('../material-store',import.meta.url));
+
+export function getMaterialRoot(mode = 'production') {
+  const project = path.dirname(defaultRoot);
+  const { MATERIAL_ROOT } = loadEnv(mode, project, 'MATERIAL_ROOT');
+  return path.resolve(project, MATERIAL_ROOT || defaultRoot);
+}
 
 // Only path references used by the configurator and the animation build need
 // translation. The HTTP asset handler still accepts indexed paths exclusively.

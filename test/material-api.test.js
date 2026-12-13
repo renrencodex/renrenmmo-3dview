@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { Writable } from 'node:stream';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { indexTextures, materialApiPlugin } from '../server/material-api.js';
 import { assetUrl, modelUrl } from '../src/lib/assets.js';
 import { decode } from '../scripts/materials/glb.mjs';
@@ -22,6 +26,39 @@ function request(url, method = 'GET', headers = {}) {
 const catalog = JSON.parse((await request('/api/summary')).body);
 const migrated = !catalog.kinds.source;
 const clean = catalog.packs.some(p=>p.name === '人物');
+
+test('custom material paths stay private without hiding a same-named build directory', async t => {
+  const project = fileURLToPath(new URL('../', import.meta.url));
+  const outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-dist-'));
+  t.after(() => fs.rmSync(outDir, {recursive:true,force:true}));
+  fs.mkdirSync(path.join(outDir,'test'));
+  fs.writeFileSync(path.join(outDir,'test/bundle.js'), '/* built */');
+
+  // Use this test directory as a fixture under the Vite project root.
+  const previous = process.env.MATERIAL_ROOT;
+  let plugin;
+  try {
+    process.env.MATERIAL_ROOT = './test';
+    plugin = (await import('../server/material-api.js?custom')).materialApiPlugin();
+  } finally {
+    if (previous === undefined) delete process.env.MATERIAL_ROOT;
+    else process.env.MATERIAL_ROOT = previous;
+  }
+  for (const hook of ['configureServer','configurePreviewServer']) {
+    let handle;
+    plugin[hook]({config:{root:project,build:{outDir}},middlewares:{use(handler){handle = handler;}}});
+    const status = url => {
+      let result;
+      handle({url,method:'GET'}, {writeHead(code){result = code;}, end(){}}, () => { result = 'next'; });
+      return result;
+    };
+    assert.equal(status('/test/material-api.test.js'),403);
+    assert.equal(status('/%74est/material-api.test.js?raw'),403);
+    assert.equal(status('/@fs/'+path.join(project,'test/material-api.test.js')),403);
+    assert.equal(status('/test/bundle.js'),hook === 'configureServer' ? 403 : 'next');
+    assert.equal(status('/test-other/file.js'),'next');
+  }
+});
 
 test('catalog indexes every public material pack and configurator parts', async () => {
   const response = await request('/api/summary');

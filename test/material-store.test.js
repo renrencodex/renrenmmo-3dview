@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -9,7 +10,7 @@ import { checkFiles } from '../scripts/materials/verify.mjs';
 import { cleanLibrary, planLibrary } from '../scripts/materials/clean.mjs';
 import { readModelJSON } from '../server/material-paths.js';
 
-test('standalone GLB keeps geometry, fixes bounds and clamps colors without changing its input', async () => {
+function triangle() {
   const bin = Buffer.from(new Float32Array([
     0,0,0, 1,0,0, 0,1,0,
     1.001,0,0, 0,1,0, 0,0,1,
@@ -22,6 +23,11 @@ test('standalone GLB keeps geometry, fixes bounds and clamps colors without chan
     meshes:[{primitives:[{attributes:{POSITION:0,COLOR_0:1}}]}],
   };
   gltf.accessors[0].max = [16,16,16];
+  return gltf;
+}
+
+test('standalone GLB keeps geometry, fixes bounds and clamps colors without changing its input', async () => {
+  const gltf = triangle();
   const input = Buffer.from(JSON.stringify(gltf));
   const {bytes} = pack({extension:'.gltf',pack:'Test',path:'Test/sample.gltf'},input);
   assert.deepEqual(JSON.parse(input),gltf);
@@ -31,6 +37,43 @@ test('standalone GLB keeps geometry, fixes bounds and clamps colors without chan
   assert.deepEqual(decoded.json.accessors[0].max,[1,1,0]);
   assert.equal(decoded.bin.readFloatLE(36),1);
   assert.throws(()=>decode(bytes.subarray(0,-1)),/header/);
+});
+
+test('offline tools use MATERIAL_ROOT and leave an organized library intact', t => {
+  // Isolate the publication path as well as the source and all work caches.
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(),'atlas-root-'));
+  t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
+  for (const name of ['scripts/materials', 'server', 'package.json']) {
+    fs.cpSync(new URL('../'+name,import.meta.url),path.join(dir,name),{recursive:true});
+  }
+  fs.symlinkSync(path.resolve('node_modules'),path.join(dir,'node_modules'),'junction');
+  fs.mkdirSync(path.join(dir,'original','Test'),{recursive:true});
+  const input = path.join(dir,'original/Test/triangle.gltf');
+  const data = JSON.stringify(triangle());
+  fs.writeFileSync(input,data);
+  const env = {...process.env};
+  delete env.MATERIAL_ROOT;
+  const run = command => execFileSync(process.execPath,['scripts/materials/store.mjs',command],{
+    cwd:dir, env, encoding:'utf8', stdio:'pipe',
+  });
+  fs.writeFileSync(path.join(dir,'.env'),'MATERIAL_ROOT=./original\n');
+  run('convert');
+  assert.equal(fs.readFileSync(input,'utf8'),data);
+  const store = path.join(dir,'material-store');
+  const manifest = path.join(store,'.manifest.json');
+  const initial = fs.readFileSync(manifest,'utf8');
+  assert.equal(JSON.parse(initial).entries[0].output,'Test/triangle.glb');
+  env.MATERIAL_ROOT = store;
+  run('scan');
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir,'.material-work/scan.json'))).formats,{'.glb':1});
+  run('convert');
+  assert.equal(fs.readFileSync(manifest,'utf8'),initial);
+  fs.renameSync(store,path.join(dir,'custom'));
+  env.MATERIAL_ROOT = './custom';
+  run('verify');
+  run('clean');
+  assert.equal(fs.existsSync(store),false);
+  assert.equal(fs.readFileSync(path.join(dir,'custom/.manifest.json'),'utf8'),initial);
 });
 
 test('readback rejects same-size changes and out-of-store paths', async t => {

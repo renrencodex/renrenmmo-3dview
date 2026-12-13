@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
-import { defaultRoot, readModelJSON } from '../server/material-paths.js';
+import { getMaterialRoot, readModelJSON } from '../server/material-paths.js';
 import { Group, Quaternion, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { validateBytes } from 'gltf-validator';
@@ -10,7 +10,7 @@ import { createStaffPlayer } from '../src/lib/staff.js';
 import { createMagic } from '../src/lib/magic.js';
 
 const directory = new URL('../generated/animations/Staff/', import.meta.url);
-const material = process.env.MATERIAL_ROOT || defaultRoot;
+const material = getMaterialRoot();
 const library = JSON.parse(fs.readFileSync(new URL('manifest.json', directory)));
 const loader = new GLTFLoader();
 const pos = node => node.getWorldPosition(new Vector3());

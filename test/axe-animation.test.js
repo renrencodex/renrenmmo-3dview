@@ -2,14 +2,14 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
-import { defaultRoot, readModelJSON } from '../server/material-paths.js';
+import { getMaterialRoot, readModelJSON } from '../server/material-paths.js';
 import { Box3, Group, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { validateBytes } from 'gltf-validator';
 import { createAxePlayer, fitAxe } from '../src/lib/axe.js';
 import { readGeometry, section } from '../scripts/axe/props.mjs';
 
-const material = process.env.MATERIAL_ROOT || defaultRoot;
+const material = getMaterialRoot();
 const directory = new URL('../generated/animations/TwoHandAxe/', import.meta.url);
 const library = JSON.parse(fs.readFileSync(new URL('manifest.json', directory)));
 const loader = new GLTFLoader();
