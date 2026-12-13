@@ -13,7 +13,7 @@ export default defineConfig(async ({ mode }) => {
       watch: { ignored: privateDirs },
       host: '0.0.0.0',
       fs: {
-        deny: ['.env', '.env.*', '*.{crt,pem,key,p12,pfx,cer,der}', '.npmrc', '.yarnrc.yml', '**/.git/**', '**/generated/animations/**', ...privateDirs],
+        deny: ['.env', '.env.*', '*.{crt,pem,key,p12,pfx,cer,der}', '.npmrc', '.yarnrc.yml', '**/.git/**', '**/generated/animations/**', '**/generated/game-preview/**', ...privateDirs],
       },
       port: 4173,
       strictPort: true,

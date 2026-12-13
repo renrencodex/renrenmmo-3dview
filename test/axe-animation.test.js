@@ -34,7 +34,7 @@ for (const [id, rig] of Object.entries(library.rigs)) {
     assert.deepEqual(animations.map(c => c.name), library.clips.map(c => c.name));
     assert.equal(scene.getObjectsByProperty('isBone', true).length, 65);
     const gender = id.split('_')[1];
-    const base = await readSkeleton('Universal Base Characters[Source]/Base Characters/Exports/Godot - UE/' + id + '_OnlyHead.glb');
+    const base = await readSkeleton('Universal Base Characters[Source]/Base Characters/Exports/Godot - UE/' + id + (id.startsWith('Superhero') ? '_FullBody.glb' : '_OnlyHead.glb'));
     const arms = await readSkeleton('Modular Character Outfits - Fantasy[Source]/Exports/glTF (Godot-Unreal)/Modular Parts/' + gender + '_Knight_Arms.glb');
     if (id.startsWith('Teen')) arms.scale.setScalar(rig.scale);
     const props = new Map(library.variants.map((v, i) => [v.path, fitAxe(models[i].clone(), v, rig.scale)]));

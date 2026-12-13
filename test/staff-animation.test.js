@@ -83,7 +83,7 @@ for (const [id, rig] of Object.entries(library.rigs)) {
       assert.ok(marker.position.distanceTo(new Vector3(...socket.position)) < 1e-6);
       assert.ok(marker.quaternion.angleTo(new Quaternion(...socket.rotation)) < 0.001);
     }
-    const base = await skeleton('Universal Base Characters[Source]/Base Characters/Exports/Godot - UE/' + id + '_OnlyHead.glb');
+    const base = await skeleton('Universal Base Characters[Source]/Base Characters/Exports/Godot - UE/' + id + (id.startsWith('Superhero') ? '_FullBody.glb' : '_OnlyHead.glb'));
     const gender = id.split('_')[1];
     const sleeves = await skeleton('Modular Character Outfits - Fantasy[Source]/Exports/glTF (Godot-Unreal)/Modular Parts/' + gender + '_Wizard_Arms.glb');
     if (id.startsWith('Teen')) sleeves.scale.setScalar(rig.scale);

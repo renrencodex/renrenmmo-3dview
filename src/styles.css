@@ -196,3 +196,15 @@ a{color:inherit;text-decoration:none}
 .axe-toggles{flex-wrap:wrap;row-gap:7px}
 .axe-toggles .finish-cast{padding:6px 9px;background:#46405c;color:#ece3ff}
 .axe-toggles .finish-cast:hover{background:#625281}
+.surface-choice{display:flex;align-items:center;gap:2px;border:1px solid #66756080;border-radius:8px;padding:2px;background:#111c19ad;letter-spacing:0}
+.surface-choice button{border:0;border-radius:5px;background:transparent;color:#bdcdbf;padding:5px 11px;font-size:11px;line-height:16px}
+.surface-choice button:hover{background:#425343;color:#fff1d3}
+.surface-choice button[aria-pressed=true]{color:#ffe9b6;background:linear-gradient(#635437,#493f2c);box-shadow:inset 0 0 0 1px #af915e80}
+.surface-choice button:focus-visible{outline:2px solid #f4cf8a;outline-offset:1px}
+@media(max-width:650px){.surface-choice button{padding:4px 8px}.viewer-topbar{letter-spacing:0}}
+@media(max-width:1060px) and (max-height:530px){
+  .app-shell{min-height:0}.workspace{height:calc(100dvh - 48px)}.topbar{height:48px}.catalog-sidebar,.detail-sidebar,.mobile-backdrop{top:48px}
+  .main-area{padding:6px 10px}.main-heading,.main-topline,.bottom-strip,.stage-hint{display:none}
+  .viewer-frame{min-height:0}.viewer-topbar{height:36px}.stage{top:36px}.stage-toolbar{bottom:7px;right:9px}
+  .axe-status{top:7px;left:9px}.surface-choice button{padding:4px 8px}
+}

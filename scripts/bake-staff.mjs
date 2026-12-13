@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { characterIds } from '../server/characters.js';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { getMaterialRoot, readModelJSON } from '../server/material-paths.js';
@@ -34,7 +35,7 @@ function samplePose(motion, frame) {
 
 const files = new Map();
 for (const staff of staffs) files.set(staff.file, await encode(makeStaff(staff), staff.file));
-for (const id of ['Regular_Male', 'Regular_Female', 'Teen_Male', 'Teen_Female']) {
+for (const id of characterIds) {
   const rig = createStaffRig(readModelJSON(path.join(input, id + '_FullBody.glb')));
   const file = id + '.glb';
   files.set(file, await encode(bake(rig, 'Staff', motions, manifest, samplePose), file));

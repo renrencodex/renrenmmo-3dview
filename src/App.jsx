@@ -121,7 +121,7 @@ function MotionPicker({ library, motion, playback }) {
 function CharacterPanel({ config, character, selection, onCharacter, onSelection, motion, playback }) {
   const gender = character?.gender || 'Male';
   const teen = character?.teen || false;
-  const style = selection.style || 'Knight';
+  const style = selection.style;
   const availableParts = config.parts.filter(part => part.gender === gender);
   const availableHair = config.hair.filter(item => item.gender === gender && item.teen === teen);
   const accessories = availableParts.filter(part => part.slot === 'Acc');
@@ -137,7 +137,7 @@ function CharacterPanel({ config, character, selection, onCharacter, onSelection
   function chooseCharacter(next) {
     onCharacter(next.id);
     onSelection(previous => ({
-      ...createPreset(config, next.gender, previous.style || 'Knight'),
+      ...createPreset(config, next.gender, previous.style),
       rightHand: previous.rightHand,
       leftHand: previous.leftHand,
     }));
@@ -287,6 +287,7 @@ export default function App() {
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [page, setPage] = useState(1);
   const [mode, setMode] = useState('character');
+  const [gameView, setGameView] = useState(false);
   const [asset, setAsset] = useState(null);
   const [characterId, setCharacterId] = useState('Regular_Male');
   const [selection, setSelection] = useState({ style: '', slots: {}, accessories: [], hair: '', rightHand: '', leftHand: '' });
@@ -415,9 +416,10 @@ export default function App() {
     if (!config) return;
     if (role.type === 'character') {
       setCharacterId(role.value.id);
-      setSelection(createPreset(config, role.value.gender, selection.style || 'Knight'));
+      setSelection(createPreset(config, role.value.gender, selection.style));
     } else if (role.type === 'outfit') {
-      const match = config.characters.find(item => item.gender === role.value.gender && !item.teen);
+      const match = character?.gender === role.value.gender ? character
+        : config.characters.find(item => item.gender === role.value.gender && !item.teen);
       if (match) setCharacterId(match.id);
       setSelection(createPreset(config, role.value.gender, role.value.style, role.value.variant));
     } else if (role.type === 'part') {
@@ -431,10 +433,11 @@ export default function App() {
         ? { ...previous, accessories: [...new Set([...previous.accessories, role.value.path])] }
         : { ...previous, slots: { ...previous.slots, [role.value.slot]: role.value.path } });
     } else if (role.type === 'hair') {
-      const next = config.characters.find(item => item.gender === role.value.gender && item.teen === role.value.teen);
+      const next = character?.gender === role.value.gender && character.teen === role.value.teen
+        ? character : config.characters.find(item => item.gender === role.value.gender && item.teen === role.value.teen);
       if (next && next.id !== characterId) {
         setCharacterId(next.id);
-        setSelection(createPreset(config, next.gender, selection.style || 'Knight'));
+        setSelection(createPreset(config, next.gender, selection.style));
       }
       setSelection(previous => ({ ...previous, hair: role.value.path }));
     } else if (role.type === 'shield') {
@@ -500,8 +503,16 @@ export default function App() {
           <div className="mode-switch"><button className={mode === 'character' ? 'active' : ''} onClick={backToCharacter}><Layers3 size={16} /> 人物搭配</button><button className={mode === 'asset' ? 'active' : ''} onClick={() => { if (asset) setMode('asset'); else setMobileSidebar(true); }}><Box size={16} /> 资源查看</button></div>
         </div>
         <div className="viewer-frame">
-          <div className="viewer-topbar"><span className="viewer-live"><span /> LIVE PREVIEW</span><span>{mode === 'character' ? `${character?.label || '人物'} / ${STYLE_LABELS[selection.style] || '原始角色'}` : asset?.extension.toUpperCase() || 'MODEL'}</span></div>
-          <ViewerStage mode={mode} asset={asset} character={character} selection={selection} animationLibrary={config?.animationLibrary} materialMaps={config?.materialMaps} motion={motion} playback={playback} />
+          <div className="viewer-topbar">
+            {mode === 'character' && config?.gamePreview ?
+              <div className="surface-choice" role="group" aria-label="材质对比">
+                <button aria-pressed={!gameView} onClick={() => setGameView(false)}>原始素材</button>
+                <button aria-pressed={gameView} onClick={() => setGameView(true)}
+                  title="使用游戏发布的角色与服装贴图，未收录的部件保留原材质">游戏效果</button>
+              </div> : <span className="viewer-live"><span /> LIVE PREVIEW</span>}
+            <span>{mode === 'character' ? `${character?.label || '人物'} / ${STYLE_LABELS[selection.style] || '原始角色'}` : asset?.extension.toUpperCase() || 'MODEL'}</span>
+          </div>
+          <ViewerStage mode={mode} gameView={mode === 'character' && config?.gamePreview && gameView} asset={asset} character={character} selection={selection} animationLibrary={config?.animationLibrary} materialMaps={config?.materialMaps} motion={motion} playback={playback} />
           {mode === 'asset' && <DocumentPreview asset={asset} />}
         </div>
         <div className="bottom-strip"><div><span className="strip-index">01</span><span>挑选人物</span></div><div><span className="strip-index">02</span><span>组合服装</span></div><div><span className="strip-index">03</span><span>搭配装备</span></div><div className="strip-footnote">基于 Three.js 实时渲染</div></div>

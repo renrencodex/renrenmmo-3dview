@@ -66,11 +66,16 @@ export function createLighting(renderer, scene) {
   rim.position.set(4, 4, -5);
   const fill = new THREE.DirectionalLight('#ffe5cf', 0.52);
   fill.position.set(4, 1, 3);
-  scene.add(sky, key, rim, fill);
+  scene.add(sky, key, key.target, rim, fill);
 
   let environment;
   return {
     shadow,
+    game(enabled, high) {
+      key.target.position.y = enabled ? 0.85 : 0;
+      key.castShadow = !enabled || high;
+      shadow.needsUpdate = true;
+    },
     // Build just once, on first successful model load. Keep the transparent
     // canvas background and use the studio only for diffuse/specular light.
     prepare() {

@@ -10,6 +10,8 @@ import {
 import { createStageFloor, groundHeight } from './lib/stageFloor.js';
 import { Focus, Grid3X3, LoaderCircle, Pause, Play, RotateCcw, ScanFace } from './icons.jsx';
 import { assetUrl, displayName, modelUrl } from './lib/assets.js';
+import { coverBody, mountShield } from './lib/characterFit.js';
+import { gameMaterials, showGameMaterials } from './lib/gamePreview.js';
 import { createAxePlayer, fitAxe } from './lib/axe.js';
 import { createStaffPlayer } from './lib/staff.js';
 import { createMagic } from './lib/magic.js';
@@ -105,6 +107,7 @@ function playCharacterClip(context, clipName) {
     mixer.update(0);
     context.mixers.push(mixer);
   }
+  context.holdShield?.();
 }
 
 async function loadModel(assetPath, materialMaps) {
@@ -305,7 +308,7 @@ function staffViewFor(clip) {
   return clip.target ? 'target' : 'solo';
 }
 
-export default function ViewerStage({ mode, asset, character, selection, animationLibrary, materialMaps, motion, playback }) {
+export default function ViewerStage({ mode, gameView, asset, character, selection, animationLibrary, materialMaps, motion, playback }) {
   const { animation: characterAnimation, paused: animationPaused, speed: animationSpeed } = playback;
   const customMotion = mode === 'character' && !!motion.clip;
   const staff = customMotion && motion.kind === 'staff';
@@ -321,6 +324,8 @@ export default function ViewerStage({ mode, asset, character, selection, animati
   const characterAnimationRef = useRef(characterAnimation);
   const [loading, setLoading] = useState(false);
   const [animationLoading, setAnimationLoading] = useState(false);
+  const [entries, setEntries] = useState(null);
+  const [surfaceStatus, setSurfaceStatus] = useState('');
   const [propLoading, setPropLoading] = useState(false);
   const [propError, setPropError] = useState('');
   const [error, setError] = useState('');
@@ -380,6 +385,7 @@ export default function ViewerStage({ mode, asset, character, selection, animati
       if (!context.animationPaused) {
         if (context.mixers.length || context.motionPlayer) lighting.shadow.needsUpdate = true;
         for (const mixer of context.mixers) mixer.update(delta * context.playbackSpeed);
+        context.holdShield?.();
         if (!context.waitingForOpponent) {
           context.motionPlayer?.update(context.skipDelta ? 0 : Math.min(delta, 0.1) * context.playbackSpeed);
         }
@@ -399,6 +405,7 @@ export default function ViewerStage({ mode, asset, character, selection, animati
       renderer.setAnimationLoop(null);
       context.motionPlayer = null;
       clock.dispose();
+      context.preview?.dispose();
       stageFloor.dispose();
       lighting.dispose();
       disposeRoot(scene);
@@ -430,6 +437,9 @@ export default function ViewerStage({ mode, asset, character, selection, animati
     const context = contextRef.current;
     if (!context) return;
     const token = ++loadIdRef.current;
+    context.preview?.dispose();
+    context.holdShield = null;
+    setEntries(null);
     context.motionPlayer = null;
     context.hasOpponent = false;
     context.waitingForOpponent = false;
@@ -458,13 +468,22 @@ export default function ViewerStage({ mode, asset, character, selection, animati
     const paths = mode === 'character'
       ? [...Object.values(selection.slots || {}), ...selection.accessories, selection.hair, ...hands].filter(Boolean)
       : [previewPath];
-    const dressed = mode === 'character' && (Object.values(selection.slots || {}).some(Boolean) || selection.accessories?.length);
-    if (mode === 'character') paths.unshift(dressed ? character?.head : character?.full);
+    const bodySlots = ['Body', 'Arms', 'Legs', 'Feet'];
+    let onlyHead = mode === 'character' && character.head && bodySlots.every(slot => selection.slots[slot]);
+    if (mode === 'character') paths.unshift(onlyHead ? character.head : character.full);
 
     const requests = paths.map(path => loadModel(path, materialMaps));
     if (customMotion) requests.push(getCharacterAnimations(motion.rig.path));
-    Promise.allSettled(requests).then(results => {
+    Promise.allSettled(requests).then(async results => {
       const rigClips = customMotion && results.pop();
+      // 完整套装原本只加载头部。任何一件缺失时，改用全身补回没能覆盖的区域。
+      if (loadIdRef.current === token && onlyHead && (results[0].status === 'rejected' ||
+          bodySlots.some(slot => results[paths.indexOf(selection.slots[slot])].status === 'rejected'))) {
+        if (results[0].status === 'fulfilled') disposeRoot(results[0].value.object);
+        onlyHead = false;
+        paths[0] = character.full;
+        [results[0]] = await Promise.allSettled([loadModel(character.full, materialMaps)]);
+      }
       if (loadIdRef.current !== token) {
         results.forEach(result => { if (result.status === 'fulfilled') disposeRoot(result.value.object); });
         return;
@@ -491,10 +510,19 @@ export default function ViewerStage({ mode, asset, character, selection, animati
         context.animatedRoots = [];
         const base = valid[0];
         const teenPositionScale = character?.teen ? (character.gender === 'Female' ? 0.86 : 0.85) : 1;
-        if (base) {
-          staged.add(base.object);
-          context.animatedRoots.push({ object: base.object, positionScale: teenPositionScale });
+        if (!base) {
+          valid.forEach(item => disposeRoot(item?.object));
+          setLoading(false);
+          setError('人物模型加载失败，请重新选择体型。');
+          return;
         }
+        let shield;
+        if (!onlyHead) {
+          const covered = Object.entries(selection.slots).filter(([, file]) => valid[paths.indexOf(file)]).map(([key]) => key);
+          coverBody(base.object, character.id, new Set(covered));
+        }
+        staged.add(base.object);
+        context.animatedRoots.push({ object: base.object, positionScale: teenPositionScale });
         const handStart = paths.length - hands.length;
         const props = new Map();
         for (let index = 1; index < valid.length; index++) {
@@ -506,7 +534,7 @@ export default function ViewerStage({ mode, asset, character, selection, animati
           } else if (itemPath === selection.rightHand && index >= handStart && base) {
             attachHandItem(base.object, item, 'hand_r', itemPath.split('/').pop());
           } else if (itemPath === selection.leftHand && index >= handStart && base) {
-            attachHandItem(base.object, item, 'hand_l', itemPath.split('/').pop(), true);
+            shield = item;
           } else {
             const adultOutfitPart = itemPath.startsWith('服装/') || itemPath.startsWith('Modular Character Outfits - Fantasy[Source]/');
             if (character?.teen && base && adultOutfitPart) {
@@ -522,13 +550,19 @@ export default function ViewerStage({ mode, asset, character, selection, animati
             if (item.object.getObjectByName('root')) context.animatedRoots.push({ object: item.object, positionScale: adultOutfitPart ? 1 : teenPositionScale });
           }
         }
+        const parts = context.animatedRoots.slice(1).map(part => part.object);
+        if (shield) {
+          context.holdShield = mountShield(base.object, shield.object, selection.leftHand, character.id, parts);
+          if (!context.holdShield) attachHandItem(base.object, shield, 'hand_l', selection.leftHand.split('/').pop(), true);
+        }
+        setEntries(gameMaterials(base.object, parts, character.id));
         positionCharacter(staged);
+        context.holdShield?.();
         if (customMotion) {
           context.rigScale = motion.rig.scale;
           context.jumpView = !!motionRef.current.clip.takeoffFrame;
           context.staff = staff;
           if (staff) context.staffView = staffViewFor(motionRef.current.clip);
-          const parts = context.animatedRoots.slice(1).map(part => part.object);
           const complete = () => setFinished(true);
           if (staff) {
             staged.position.z -= 1.12 * motion.rig.scale;
@@ -540,7 +574,7 @@ export default function ViewerStage({ mode, asset, character, selection, animati
           context.motionPlayer.play({ ...motionRef.current, variant: motion.variant });
           // Place the animated shoes on the surface, independent of the rest pose
           // bounds, which can include a cloak or other long clothing.
-          const feet = valid[paths.indexOf(selection.slots.Feet)]?.object || (!dressed && base.object);
+          const feet = valid[paths.indexOf(selection.slots.Feet)]?.object || (!onlyHead && base.object);
           if (feet) {
             staged.updateMatrixWorld(true);
             const box = new THREE.Box3();
@@ -613,6 +647,30 @@ export default function ViewerStage({ mode, asset, character, selection, animati
     });
     return () => { loadIdRef.current++; };
   }, [loadKey, modelVisible, animationLibrary?.path, customMotion, materialMaps]);
+
+  // 比较时只换材质和灯光，保留动作时间、暂停、镜头和当前道具。
+  useEffect(() => {
+    const context = contextRef.current;
+    setSurfaceStatus('');
+    if (!context || !gameView || !entries) return;
+    const high = level === 'high';
+    const preview = showGameMaterials(entries, high, context.anisotropy);
+    context.preview = preview;
+    setSurfaceStatus('loading');
+    preview.ready.then(applied => {
+      if (applied && context.preview === preview) {
+        context.lighting.game(true, high);
+        setSurfaceStatus('');
+      }
+    }).catch(() => {
+      if (context.preview === preview) setSurfaceStatus('failed');
+    });
+    return () => {
+      preview.dispose();
+      context.preview = null;
+      context.lighting.game(false);
+    };
+  }, [entries, level, gameView]);
 
   useEffect(() => {
     gridPreferenceRef.current = showGrid;
@@ -748,6 +806,10 @@ export default function ViewerStage({ mode, asset, character, selection, animati
       {loading && <div className="stage-loading"><LoaderCircle className="spin" size={18} /> 正在装载模型…</div>}
       {!loading && animationLoading && mode === 'character' && <div className="stage-loading"><LoaderCircle className="spin" size={18} /> 正在载入动作…</div>}
       {!loading && !animationLoading && propLoading && <div className="stage-loading"><LoaderCircle className="spin" size={18} /> 正在载入道具…</div>}
+      {!loading && !animationLoading && !propLoading && surfaceStatus === 'loading' &&
+        <div className="stage-loading"><LoaderCircle className="spin" size={18} /> 正在加载游戏材质…</div>}
+      {!error && !propError && surfaceStatus === 'failed' &&
+        <div className="stage-error">游戏材质加载失败，已保留原材质。重新选择游戏效果可重试。</div>}
       {(error || propError) && <div className="stage-error">{error || propError}</div>}
       {modelVisible && <>
         {customMotion && !loading && !error && <div className="axe-status">

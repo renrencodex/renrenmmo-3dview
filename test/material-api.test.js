@@ -5,6 +5,7 @@ import path from 'node:path';
 import { Writable } from 'node:stream';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { previewFiles } from '../server/preview-files.js';
 import { indexTextures, materialApiPlugin } from '../server/material-api.js';
 import { assetUrl, modelUrl } from '../src/lib/assets.js';
 import { decode } from '../scripts/materials/glb.mjs';
@@ -84,7 +85,14 @@ test('catalog indexes every public material pack and configurator parts', async 
     assert.ok(summary.total > 8000);
   }
   if (!clean) assert.ok(summary.models > 4800);
-  assert.equal(summary.config.characters.length, 4);
+  assert.deepEqual(summary.config.characters.map(c => c.id), [
+    'Regular_Male', 'Regular_Female', 'Teen_Male', 'Teen_Female', 'Superhero_Male', 'Superhero_Female',
+  ]);
+  for (const c of summary.config.characters) {
+    assert.ok(c.full.includes(c.id + '_FullBody'));
+    if (c.head) assert.ok(c.head.includes(c.id + '_OnlyHead'));
+    else assert.ok(c.id.startsWith('Superhero'));
+  }
   assert.ok(summary.config.parts.length >= 60);
   assert.ok(summary.config.hair.length >= 30);
   assert.ok(summary.config.animationLibrary.clips.length >= 120);
@@ -206,7 +214,7 @@ test('each avatar has an independent read-only preview of the seven extra clips'
   assert.equal((await request('/asset/%40animations/TwoHandAxe/manifest.json', 'GET', headers)).status, 404);
 });
 
-test('spell presets and their seven GLBs are available through read-only preview', async () => {
+test('spell presets and their nine GLBs are available through read-only preview', async () => {
   const { config } = JSON.parse((await request('/api/summary')).body);
   const { rigs, variants, actions, clips, particles } = config.staffLibrary;
   assert.deepEqual(Object.keys(rigs).sort(), config.characters.map(c => c.id).sort());
@@ -303,5 +311,28 @@ test('shared and legacy image references resolve inside the same pack with previ
     folder + 'FBX/../T_Trim_Metal_Normal.png',
   ]) {
     assert.equal((await request(assetUrl(path), 'GET', headers)).status, 404, path);
+  }
+});
+
+test('游戏预览严格限制到 42 张贴图，未安装预览包时保留原素材模式', async () => {
+  const headers = { 'sec-fetch-site': 'same-origin', 'sec-fetch-dest': 'image' };
+  assert.equal(new Set(previewFiles).size, 42);
+  assert.equal(typeof catalog.config.gamePreview, 'boolean');
+  const file = previewFiles[0];
+  assert.equal((await request('/generated/game-preview/' + file)).status, 403);
+  assert.equal((await request(assetUrl('@preview/manifest.json'), 'GET', headers)).status, 404);
+  assert.equal((await request(assetUrl('@preview/shield-grips.json'), 'GET', headers)).status, 404);
+  for (const name of previewFiles) {
+    const url = assetUrl('@preview/' + name);
+    const result = await request(url, 'GET', headers);
+    if (!catalog.config.gamePreview) {
+      assert.equal(result.status, 404);
+      continue;
+    }
+    assert.equal(result.status, 200);
+    assert.equal(result.headers['Content-Type'], 'image/webp');
+    assert.equal(result.body.toString('ascii', 8, 12), 'WEBP');
+    assert.equal((await request(url)).status, 403);
+    assert.equal((await request(url + '?download=1', 'GET', headers)).status, 403);
   }
 });

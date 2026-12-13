@@ -10,6 +10,7 @@
 | 素材扫描、筛选、访问控制 | `server/material-api.js` | `vite.config.js`、`test/material-api.test.js` |
 | 人物搭配、动作选择、链接参数 | `src/App.jsx` | `src/lib/assets.js`、`src/styles.css` |
 | 模型加载、镜头、播放和资源释放 | `src/ViewerStage.jsx` | `src/lib/costume.js` 同步衣服与身体骨骼 |
+| 游戏效果、皮肤与持盾 | `scripts/import-preview.mjs`、`src/lib/gamePreview.js`、`src/lib/characterFit.js` | `server/characters.js`、`server/preview-files.js`、`generated/shield-grips.json` |
 | 双手持物 | `scripts/axe/`、`scripts/bake-axe.mjs` | `src/lib/axe.js`、`src/lib/combat.js`、`src/lib/stump.js` |
 | 法师施法 | `scripts/staff/`、`scripts/bake-staff.mjs` | `src/lib/staff.js`、`src/lib/magic.js` |
 | 共用骨架、插值和 GLB 编码 | `scripts/rig.mjs`、`scripts/animation.mjs` | 两套动作的生成结果与对应测试 |
@@ -23,12 +24,20 @@
 - `vite.config.js` 在导入服务插件前加载环境变量。`server/material-api.js` 在模块初始化时扫描目录，开发、构建、预览和测试都需要能读取该目录。修改根路径后重启服务。隐藏的 `.manifest.json`、`.preview/` 和 `.material-work/` 不对外提供静态访问。目录内容变化可用「重新扫描素材目录」更新索引。
 - 前端使用 `assetUrl(path)` 逐段编码目录相对路径。新增格式时一起检查服务端分类、预览映射、MIME、前端筛选和加载器。保留索引匹配、路径边界检查、只读方法和预览限制，不添加下载入口。
 - 项目生成的 GLB 通过 `config.axeLibrary` 和 `config.staffLibrary` 公布。保持 `@animations/` 路径的文件允许列表，避免把整个生成目录作为静态目录暴露。保持 Vite 开发和预览服务的域名配置一致。
+- `npm run generate:preview -- /游戏仓库绝对路径` 仅离线读取《人人大陆》发布的衍生数据。持盾手型和五款盾牌的握点由游戏模型导入，维护生成的 JSON，勿在查看器手调坐标。42 张本地贴图由 Git 忽略，服务仅在完整时通过 `config.gamePreview` 和 `@preview/` 白名单开放。保留缺包时的原材质预览，不能将游戏仓库挂载到服务。
+- 切换材质保持镜头和动作帧，卸装或切换画质时取消过期贴图并释放副本。健壮体型没有独立头部，保留自己的全身骨架。只剔除已穿戴部件覆盖的三角形。持盾仅覆盖左手手指，动画更新后同步衣服骨骼。
+
+## 与《人人大陆》同步的强制约定
+
+- 凡游戏需求导致模型、骨骼、动作、材质、贴图、装备挂点或握姿新增、替换、修改或移除，都必须在同一任务中同步本仓库和游戏仓库。修改本库中游戏已使用的素材时也要同步游戏。仅修改查看器界面或游戏玩法、数值且不影响素材时免同步。
+- 原始素材保留在只读的 `material-store/`。在本仓库维护改进版的可重建数据、生成规则和预览。游戏负责运行时适配、压缩和加载。游戏侧先行的修正必须回写，已有导入工具不支持时补齐对应流程与验证，不能只在游戏里留一份修正或靠手调两份参数维持一致。
+- 提交前按[素材同步与验收](README.md#素材同步与验收)核对两个仓库的输入、产物与实际画面。交付时说明两边变更、生成和验证结果。缺少另一仓库、检查被跳过或仍有不一致时，列出待同步、待验证项，不能把该素材改动标记为已完成或可发布。
 
 ## 动作开发
 
 - 在 `poses.mjs` 修改关键帧、循环和事件，在对应的 `rig.mjs` 调整姿势约束。双手道具映射在 `scripts/axe/props.mjs`，法杖几何在 `scripts/staff/models.mjs`。新增法杖时同步检查服务端接受的文件名。
 - 修改生成逻辑后运行对应的 `npm run generate:axe` 或 `npm run generate:staff`。共用骨架或编码逻辑变化时检查两套输出。生成器会覆盖 `generated/animations/` 下对应子目录的 GLB 和 `manifest.json`，将受影响的生成物与源码一起维护。
-- 保持四种体型的骨骼名称、挂点和片段名称与播放器一致。事件秒数用帧号除以 `fps`，采样密度由 `sampleRate` 描述。法师预览按 `actions[].sequence` 组合片段，检查循环首尾、跨段事件和收势衔接。
+- 体型清单由 `server/characters.js` 统一提供。保持六种体型的骨骼名称、挂点和片段名称与播放器一致。事件秒数用帧号除以 `fps`，采样密度由 `sampleRate` 描述。法师预览按 `actions[].sequence` 组合片段，检查循环首尾、跨段事件和收势衔接。
 - 播放、服装同步、目标反应和特效使用同一时间轴。暂停换道具时保留当前姿势，退出自定义动作后恢复原装备。切换模型时忽略过期的异步加载结果，释放几何体、材质和已无引用的贴图。
 
 ## 验证改动
@@ -41,6 +50,7 @@
 | 目录索引与预览权限 | `node --test test/material-api.test.js` |
 | 双手持物 | `node --test test/axe-animation.test.js` |
 | 法师施法 | `node --test test/staff-animation.test.js` |
+| 持盾、分件换装和游戏材质 | `node --test test/character-fit.test.js test/game-preview.test.js` |
 | 全部回归测试 | `npm test` |
 | 前端构建 | `npm run build` |
 

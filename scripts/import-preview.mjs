@@ -1,0 +1,105 @@
+// 仅读取游戏已经发布的衍生数据，不解析游戏代码，不把游戏目录挂载到预览服务。
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
+import { decode } from './materials/glb.mjs';
+import { getMaterialRoot } from '../server/material-paths.js';
+import { characterIds } from '../server/characters.js';
+import { channels, styles, previewFiles } from '../server/preview-files.js';
+
+const root = fs.realpathSync(getMaterialRoot());
+const game = path.resolve(process.argv[2] || '../renrenmmo', 'packages/client/public/models');
+const generated = fileURLToPath(new URL('../generated', import.meta.url));
+const directory = path.join(generated, 'game-preview');
+const read = name => fs.readFileSync(path.join(game, name));
+const sha = data => createHash('sha256').update(data).digest('hex');
+const manifest = JSON.parse(read('surfaces-v1/manifest.json'));
+const textures = new Map();
+const grips = { characters: {}, shields: {} };
+
+// 版本不一致时保留上次的预览包，避免把其他版本的遮蔽贴到已换 UV 的模型上。
+const expected = new Set([
+  ...characterIds.map(id => '人物/体型/' + id + '_FullBody.glb'),
+  '服装/部件/男/骑士/Male_Knight_Body_Armor.glb', '服装/部件/男/游侠/Male_Ranger_Body.glb',
+  '服装/部件/男/法师/Male_Wizard_Body.glb', '服装/部件/男/平民/Male_Peasant_Body.glb',
+]);
+for (const { source, sha256 } of manifest.sources) {
+  if (!expected.delete(source)) throw Error('预览清单含重复或未识别的素材 ' + source);
+  const file = path.resolve(root, source);
+  if (!file.startsWith(root + path.sep) || fs.realpathSync(file) !== file || sha(fs.readFileSync(file)) !== sha256)
+    throw Error('素材与游戏版本不匹配 ' + source);
+}
+if (expected.size) throw Error('游戏清单缺少预览素材 ' + [...expected].join(', '));
+
+function webp({json, bin}, name) {
+  const image = json.images.find(i => i.name === name && i.mimeType === 'image/webp');
+  if (!image) throw Error('游戏模型缺少贴图 ' + name);
+  const {byteOffset = 0, byteLength} = json.bufferViews[image.bufferView];
+  return bin.subarray(byteOffset, byteOffset + byteLength);
+}
+
+const tuple = (v, n) => Array.isArray(v) && v.length === n && v.every(Number.isFinite);
+for (const id of characterIds) {
+  const [type, sex] = id.toLowerCase().split('_');
+  const name = 'human_' + sex + (type === 'superhero' ? '' : '_' + type);
+  const body = decode(read('characters-v2/' + name + '.glb'));
+  const socket = body.json.nodes.find(node => node.name === 'Shield_L');
+  const fingers = socket?.extras?.shieldGripPose;
+  if (!tuple(socket?.translation, 3) || !tuple(socket.rotation, 4) || Object.keys(fingers || {}).length !== 15 ||
+      !Object.entries(fingers).every(([name, q]) => /^(index|middle|ring|pinky|thumb)_0[123]_l$/.test(name) && tuple(q, 4)))
+    throw Error('持盾手型不完整 ' + id);
+  grips.characters[id] = { position: socket.translation, rotation: socket.rotation, fingers };
+  textures.set('skin_' + id.toLowerCase() + '_BaseColor.webp', webp(body, 'Skin'));
+}
+// 以游戏归一化后的场景中心为原点，查看器挂载时对齐到原始 GLB 的中心和尺寸。
+const weapons = JSON.parse(read('weapons-manifest.json'));
+for (let i = 1; i <= 5; i++) {
+  const file = 'item_shield_' + i + '.glb';
+  const item = weapons.assets.find(a => a.output === file);
+  if (!item?.source) throw Error('游戏清单缺少盾牌 ' + file);
+  const name = path.parse(item.source).name;
+  const {json} = decode(read(file));
+  const grip = json.scenes[json.scene ?? 0].extras?.shieldGrip;
+  if (!/^Shield_\w+$/.test(name) || !tuple(grip?.position, 3) ||
+      !tuple(grip.rotation, 4) || grip.rotation.some((v, index) => v !== Number(index === 3)))
+    throw Error('盾牌坐标系需要重新核对 ' + file);
+  grips.shields[name] = grip.position;
+}
+if (new Set(Object.values(grips.shields).map(p => p.join())).size !== 5)
+  throw Error('请先用新版游戏工具校准五款盾牌的握点');
+for (const style of styles) {
+  const outfit = decode(read('outfits-v2/male_' + style.toLowerCase() + '.glb'));
+  for (const channel of channels) {
+    const key = 'T_' + style + '_' + channel;
+    textures.set('low_' + key + '.webp', webp(outfit, key));
+  }
+}
+for (const name of previewFiles) {
+  if (!textures.has(name)) {
+    const data = read('surfaces-v1/' + name);
+    if (sha(data) !== manifest.files[name]?.sha256) throw Error('游戏贴图校验失败 ' + name);
+    textures.set(name, data);
+  }
+  const data = textures.get(name);
+  if (data.toString('ascii', 0, 4) !== 'RIFF' || data.toString('ascii', 8, 12) !== 'WEBP')
+    throw Error('预览贴图格式异常 ' + name);
+}
+
+// 仅维护握点数字，图片留在本机。逐文件替换，拒绝经目录链接写入素材库。
+const base = fs.realpathSync(generated);
+if (base === root || base.startsWith(root + path.sep) || root.startsWith(base + path.sep) || fs.lstatSync(generated).isSymbolicLink())
+  throw Error('预览产物不能写入素材库或链接目录');
+fs.mkdirSync(directory, { recursive: true });
+if (fs.realpathSync(directory) !== path.join(base, 'game-preview') || directory === root)
+  throw Error('预览目录无效');
+function replace(file, data) {
+  const next = file + '.' + process.pid;
+  fs.writeFileSync(next, data, {flag:'wx'});
+  fs.renameSync(next, file);
+}
+for (const [file, bytes] of textures) replace(path.join(directory, file), bytes);
+replace(path.join(generated, 'shield-grips.json'), JSON.stringify(grips, (key, value) =>
+  typeof value === 'number' ? Number(value.toFixed(8)) : value, 2).replace(/\[\s+([-0-9.,\s]+)\]/g,
+  (_, values) => '[' + values.trim().replace(/,\s+/g, ', ') + ']') + '\n');
+console.log('已同步', textures.size, '张预览贴图、', characterIds.length, '套持盾手型和', Object.keys(grips.shields).length, '个握点');

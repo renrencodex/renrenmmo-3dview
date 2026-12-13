@@ -1,6 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { previewFiles } from './preview-files.js';
+import { characterIds, characterLabels } from './characters.js';
 import { walk, indexTextures } from './material-files.js';
 import { getMaterialRoot, modelPath, readModelJSON } from './material-paths.js';
 export { indexTextures };
@@ -11,6 +13,12 @@ const materialDirs = [root, fs.realpathSync(root)];
 const legacyAnimationPath = 'Universal Animation Library[Pro]/Unreal-Godot/UAL1.glb';
 const axeDirectory = fileURLToPath(new URL('../generated/animations/TwoHandAxe/', import.meta.url));
 const staffDirectory = fileURLToPath(new URL('../generated/animations/Staff/', import.meta.url));
+const gameDirectory = path.join(project, 'generated/game-preview');
+const gameTextures = new Map(previewFiles.map(name => ['@preview/' + name, name]));
+function hasGamePreview() {
+  return fs.existsSync(gameDirectory) && fs.realpathSync(gameDirectory) === gameDirectory &&
+    previewFiles.every(file => fs.lstatSync(path.join(gameDirectory, file), { throwIfNoEntry: false })?.isFile());
+}
 const previewKinds = new Set(['model', 'image', 'dependency', 'document']);
 const mimeTypes = {
   '.gltf': 'model/gltf+json', '.glb': 'model/gltf-binary', '.fbx': 'application/octet-stream',
@@ -83,14 +91,16 @@ function makeCatalog() {
 function makeConfigurator(files, fileMap) {
   const preferred = relative => modelPath(relative, name => fileMap.has(name));
   const characterPrefix = 'Universal Base Characters[Source]/Base Characters/Exports/Godot - UE/';
-  const characters = ['Regular_Male', 'Regular_Female', 'Teen_Male', 'Teen_Female'].map(id => ({
+  const characters = characterIds.map(id => ({
     id,
-    label: ({ Regular_Male: '标准男性', Regular_Female: '标准女性', Teen_Male: '少年', Teen_Female: '少女' })[id],
+    label: characterLabels[id],
     gender: id.endsWith('Male') ? 'Male' : 'Female',
     teen: id.startsWith('Teen'),
     full: preferred(`${characterPrefix}${id}_FullBody.gltf`),
     head: preferred(`${characterPrefix}${id}_OnlyHead.gltf`),
-  })).filter(item => fileMap.has(item.full) && fileMap.has(item.head));
+  })).filter(item => fileMap.has(item.full)).map(item => ({
+    ...item, head: fileMap.has(item.head) ? item.head : null,
+  }));
 
   const parts = [];
   const outfits = [];
@@ -134,7 +144,7 @@ function makeConfigurator(files, fileMap) {
   hair.sort((a, b) => a.name.localeCompare(b.name));
   handItems.sort((a, b) => a.name.localeCompare(b.name));
   return {
-    characters, parts, outfits, hair, handItems,
+    characters, parts, outfits, hair, handItems, gamePreview: hasGamePreview(),
     animationLibrary: readAnimationLibrary(fileMap),
     axeLibrary,
     staffLibrary: readStaffLibrary(characters, fileMap),
@@ -246,7 +256,8 @@ function handleAsset(req, res, url) {
   const staff = staffLibrary && [...Object.values(staffLibrary.rigs), ...staffLibrary.variants]
     .find(r => r.path === relative);
   const generated = axe || staff;
-  const file = generated ? { path: generated.file, kind: 'model' }
+  const texture = catalog.summary.config.gamePreview && gameTextures.get(relative);
+  const file = texture ? { path: texture, kind: 'image' } : generated ? { path: generated.file, kind: 'model' }
     : catalog.fileMap.get(relative) || catalog.lowerMap.get(relative.toLowerCase()) || catalog.findTexture(relative);
   if (!file) { res.writeHead(404); res.end('Asset not found'); return true; }
   const fetchSite = req.headers['sec-fetch-site'];
@@ -258,14 +269,14 @@ function handleAsset(req, res, url) {
     res.end('Preview only');
     return true;
   }
-  const directory = generated ? path.resolve(axe ? axeDirectory : staffDirectory) : root;
+  const directory = texture ? gameDirectory : generated ? path.resolve(axe ? axeDirectory : staffDirectory) : root;
   let absolute = path.resolve(directory, file.path);
-  if (!generated && file.extension === '.glb' && url.searchParams.get('preview') === 'shared') {
+  if (!texture && !generated && file.extension === '.glb' && url.searchParams.get('preview') === 'shared') {
     const preview = path.resolve(directory, '.preview', file.path + '.shared');
     if (fs.existsSync(preview)) absolute = preview;
   }
   const resolved = path.join(fs.realpathSync(directory), path.relative(directory, absolute));
-  if (!absolute.startsWith(directory + path.sep) || fs.realpathSync(absolute) !== resolved) {
+  if ((texture && resolved !== absolute) || !absolute.startsWith(directory + path.sep) || fs.realpathSync(absolute) !== resolved) {
     res.writeHead(403); res.end(); return true;
   }
   const stat = fs.statSync(absolute);
@@ -299,7 +310,7 @@ function handleAsset(req, res, url) {
 // including when it is a project subdirectory with a custom name.
 function privateStaticPath(pathname, previewRoot) {
   const decoded = decodeURIComponent(pathname).replaceAll('\\', '/');
-  if (/(?:^|\/)(?:material-store|\.material-work)(?:\/|$)/i.test(decoded)) return true;
+  if (/(?:^|\/)(?:material-store|\.material-work|generated\/game-preview)(?:\/|$)/i.test(decoded)) return true;
   const inLibrary = file => materialDirs.some(dir => file === dir || file.startsWith(dir + path.sep));
   if (decoded.startsWith('/@fs/')) return inLibrary(path.resolve('/', decoded.slice('/@fs/'.length)));
   const privateProjectFile = inLibrary(path.resolve(project, '.' + decoded));

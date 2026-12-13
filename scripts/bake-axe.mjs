@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { characterIds } from '../server/characters.js';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { bake, encode } from './animation.mjs';
@@ -23,7 +24,7 @@ const manifest = {
 };
 
 fs.mkdirSync(output, { recursive: true });
-for (const id of ['Regular_Male', 'Regular_Female', 'Teen_Male', 'Teen_Female']) {
+for (const id of characterIds) {
   const src = readModelJSON(path.join(input, id + '_FullBody.glb'));
   const rig = createRig(src);
   const file = id + '.glb';
