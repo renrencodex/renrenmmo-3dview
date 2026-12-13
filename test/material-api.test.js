@@ -271,7 +271,8 @@ test('shared and legacy image references resolve inside the same pack with previ
     for (const privatePath of ['.manifest.json','.preview/'+file+'.shared','../.material-work/scan.json']) {
       assert.equal((await request('/asset/'+encodeURIComponent(privatePath),'GET',headers)).status,404);
     }
-    for (const url of ['/material-store/'+file, '/@fs/root/workspace/renrenmmo-view/.material-work/scan.json', '/%6Daterial-store/.manifest.json?raw']) {
+    const scanPath = fileURLToPath(new URL('../.material-work/scan.json', import.meta.url));
+    for (const url of ['/material-store/'+file, '/@fs'+scanPath, '/%6Daterial-store/.manifest.json?raw']) {
       assert.equal((await request(url)).status,403);
     }
     return;
