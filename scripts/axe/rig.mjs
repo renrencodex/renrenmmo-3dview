@@ -31,13 +31,38 @@ function wristPose(side, anchor, frame, reference) {
     .multiply(orient(-90, 180, 0)).multiply(turn(X, tilt));
 }
 
-export function createRig(gltf) {
+// 与角色基础动作一样，按两套绑定姿势之间的旋转差转移 UAL 轨道。
+// 使用原骨长和按比例缩放的骨盆位移，避免小体型出现悬空或手脚拉长。
+function retarget(clip, rig, rest) {
+  const tracks = [];
+  for (const channel of clip.listChannels()) {
+    const src = channel.getTargetNode();
+    const name = src.getName();
+    const bone = rig[name];
+    const sampler = channel.getSampler();
+    const output = sampler.getOutput();
+    if (channel.getTargetPath() === 'rotation') {
+      const pre = (rest[bone.parent.name]?.rotation.clone() ?? new Quaternion()).invert()
+        .multiply(new Quaternion().fromArray(src.getParentNode()?.getWorldRotation() ?? [0, 0, 0, 1]));
+      const post = new Quaternion().fromArray(src.getWorldRotation()).invert().multiply(rest[name].rotation);
+      tracks.push(frame => bone.quaternion.fromArray(output.getElement(frame, []))
+        .premultiply(pre).multiply(post).normalize());
+    } else if (channel.getTargetPath() === 'translation' && name === 'pelvis') {
+      // 延迟绑定时上一段动作可能停在坐姿，缩放比例只能取初始骨长。
+      const ratio = rest[name].length / Math.hypot(...src.getTranslation());
+      tracks.push(frame => bone.position.fromArray(output.getElement(frame, [])).multiplyScalar(ratio));
+    }
+  }
+  return frame => { for (const apply of tracks) apply(frame); };
+}
+
+export function createRig(gltf, sources) {
   const { group, rig } = skeleton(gltf);
   const socket = new Object3D();
   socket.name = 'AxeSocket';
   group.add(socket);
   const rest = Object.fromEntries(Object.entries(rig).map(([name, bone]) => [
-    name, { position: position(bone), rotation: rotation(bone), local: bone.quaternion.clone() },
+    name, { position: position(bone), rotation: rotation(bone), local: bone.quaternion.clone(), length: bone.position.length() },
   ]));
   const scale = rest.upperarm_l.position.y / 1.455;
   const spacing = gripSpacing * scale;
@@ -59,7 +84,36 @@ export function createRig(gltf) {
   // Project the support hand first so the leading hand has the final constraint.
   const sides = [left, right];
 
-  function pose([cx, cy, cz, pitch, yaw, bank, roll, lean, spin, tilt, drop, shift, depth,
+  function finishArm(s, tension) {
+    // Distribute axial twist along the forearm without moving the wrist.
+    const [, forearm, hand] = s.arm;
+    const axis = hand.position.clone().normalize();
+    const { x, y, z, w } = hand.quaternion;
+    const twist = new Quaternion().setFromAxisAngle(axis, 2 * Math.atan(V(x, y, z).dot(axis) / w));
+    forearm.quaternion.multiply(new Quaternion().slerp(twist, 0.58));
+    rotateTo(hand, s.wristQ);
+    gripFingers(s, tension, rest, scale);
+  }
+
+  const clips = new Map();
+  function carry({ source, frame, wrist: [x, y, z, pitch, sit = 0] }) {
+    if (!clips.has(source)) clips.set(source, retarget(sources.get(source), rig, rest));
+    clips.get(source)(frame);
+    const wrist = position(right.arm[0]).addScaledVector(V(x, y, z), scale / 100);
+    // 坐下时逐渐把柄尾转向腿外，抬膝和起身期间也保持间隙。
+    const frameQ = orient(pitch, -12 + 14 * sit, 0);
+    right.tilt = 22 - 2 * sit;
+    right.wristQ = frameQ.clone().multiply(turn(Y, 5 - 31 * sit))
+      .multiply(orient(-90, 180, 0)).multiply(turn(X, right.tilt));
+    solve(right.arm, wrist, V(-0.38 - 0.62 * sit, -sit, -1), right.wristQ);
+    finishArm(right, -1);
+    // 挂点仍在原来左掌的位置，只约束右掌，让左臂完整保留原动作。
+    socket.quaternion.copy(frameQ);
+    socket.position.copy(right.arm[2].localToWorld(right.palm.clone()))
+      .addScaledVector(Y.clone().applyQuaternion(frameQ), -spacing);
+  }
+
+  function twoHand([cx, cy, cz, pitch, yaw, bank, roll, lean, spin, tilt, drop, shift, depth,
     step = 0, liftFoot = 0, toe = 0, hipSpin = spin,
     backStep = 0, backLift = 0, backToe = 0, rise = 0]) {
     const cm = scale / 100;
@@ -128,16 +182,10 @@ export function createRig(gltf) {
     for (const s of sides) {
       const pole = s.pole.addScaledVector(Y.clone().applyQuaternion(s.wristQ), -0.72);
       solve(s.arm, center.clone().add(s.offset), pole, s.wristQ);
-      // Distribute axial twist along the forearm without moving the wrist.
-      const [, forearm, hand] = s.arm;
-      const axis = hand.position.clone().normalize();
-      const { x, y, z, w } = hand.quaternion;
-      const twist = new Quaternion().setFromAxisAngle(axis, 2 * Math.atan(V(x, y, z).dot(axis) / w));
-      forearm.quaternion.multiply(new Quaternion().slerp(twist, 0.58));
-      rotateTo(hand, s.wristQ);
-      gripFingers(s, Math.min(3, (drop - 7) / 4), rest, scale);
+      finishArm(s, Math.min(3, (drop - 7) / 4));
     }
   }
 
+  const pose = sample => sample.source ? carry(sample) : twoHand(sample);
   return { group, pose, scale, spacing, palms: [right.palm.toArray(), left.palm.toArray()] };
 }

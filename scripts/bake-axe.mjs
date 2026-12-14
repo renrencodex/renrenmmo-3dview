@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { NodeIO } from '@gltf-transform/core';
 import { characterIds } from '../server/characters.js';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -12,6 +13,8 @@ const project = fileURLToPath(new URL('../', import.meta.url));
 const material = getMaterialRoot();
 const output = path.join(project, 'generated/animations/TwoHandAxe');
 const input = path.resolve(project, material, 'Universal Base Characters[Source]/Base Characters/Exports/Godot - UE');
+const ual = await new NodeIO().read(path.join(material, '动作/UAL1.glb'));
+const sources = new Map(ual.getRoot().listAnimations().map(clip => [clip.getName(), clip]));
 const variants = await Promise.all(props
   .map(([label, file, ...args]) => [label, modelPath(file, rel => fs.existsSync(path.join(material, rel))), ...args])
   .filter(([, file]) => fs.existsSync(path.join(material, file)))
@@ -26,7 +29,7 @@ const manifest = {
 fs.mkdirSync(output, { recursive: true });
 for (const id of characterIds) {
   const src = readModelJSON(path.join(input, id + '_FullBody.glb'));
-  const rig = createRig(src);
+  const rig = createRig(src, sources);
   const file = id + '.glb';
   const bytes = await encode(bake(rig, 'TwoHandAxe', motions, manifest, samplePose), file);
   fs.writeFileSync(path.join(output, file), bytes);

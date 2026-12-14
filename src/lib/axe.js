@@ -33,6 +33,7 @@ export function fitGrip(clip, variant) {
     const match = /^(index|middle|ring|pinky|thumb)_0([123])_([rl])\.quaternion$/.exec(track.name);
     if (!match) return track;
     const [, finger, joint, side] = match;
+    if (side === 'l' && clip.name.startsWith('Axe_1H_')) return track;
     const size = THREE.MathUtils.clamp((variant.radii[side] - 0.023) / 0.008, -1, 1);
     const flex = finger === 'thumb' ? [0, -4, -3] : [-9, -5, -3];
     const angle = THREE.MathUtils.degToRad(size * flex[joint - 1]);
@@ -120,12 +121,14 @@ export function createAxePlayer(base, parts, props, clips, onFinished) {
     mixer.update(delta);
     if (ended) {
       ended = false;
-      const idle = mixer.clipAction(fittedClip('Axe_2H_Idle', options.variant));
+      const name = options.clip.next ?? (options.clip.name === 'Axe_1H_Rest' ? 'Axe_1H_Rest' :
+        options.clip.name.startsWith('Axe_1H_') ? 'Axe_1H_Idle' : 'Axe_2H_Idle');
+      const idle = mixer.clipAction(fittedClip(name, options.variant));
       if (current === idle) idle.reset().setLoop(THREE.LoopRepeat, Infinity).play();
       else idle.reset().setLoop(THREE.LoopRepeat, Infinity).play().crossFadeFrom(current, 0.16);
       current = idle;
       impacts = [];
-      onFinished();
+      onFinished(name);
     }
     sync();
     refreshPreview();
@@ -152,9 +155,20 @@ export function createAxePlayer(base, parts, props, clips, onFinished) {
       options = { ...options, stump, opponent, effects };
       refreshPreview();
     },
+    sampleGround() {
+      if (options.clip.groundFrame == null) return;
+      current.time = options.clip.groundFrame / options.library.fps;
+      mixer.update(0);
+      sync();
+    },
     ground(y) {
       stump.scale.y += groundY - y;
       stump.position.y = groundY = y;
+      if (options.clip.groundFrame != null) {
+        current.time = 0;
+        mixer.update(0);
+        sync();
+      }
       refreshPreview();
     },
     play(settings, resume) {

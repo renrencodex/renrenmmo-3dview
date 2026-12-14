@@ -177,11 +177,11 @@ test('lowercase material keys cannot mix exports or packs differing only by case
   assert.deepEqual(Object.keys(materialMaps).sort(), ['props/fbx/tile_basecolor.png', 'props/stone/tile_basecolor.png']);
 });
 
-test('each avatar has an independent read-only preview of the seven extra clips', async () => {
+test('each avatar has an independent read-only preview of the fifteen axe clips', async () => {
   const { config } = JSON.parse((await request('/api/summary')).body);
   const { rigs, variants, clips } = config.axeLibrary;
   assert.equal(config.axeLibrary.dominantHand, 'right');
-  assert.equal(new Set([...config.animationLibrary.clips, ...clips.map(clip => clip.name)]).size, 127);
+  assert.equal(new Set([...config.animationLibrary.clips, ...clips.map(clip => clip.name)]).size, 135);
   const { fps } = config.axeLibrary;
   assert.deepEqual(clips.map(c => [c.name, c.duration * fps, c.impactFrames || []]), [
     ['Axe_2H_Idle', 90, []],
@@ -191,6 +191,14 @@ test('each avatar has an independent read-only preview of the seven extra clips'
     ['Axe_2H_Heavy', 50, [26]],
     ['Axe_2H_Combo', 50, [12, 29]],
     ['Axe_2H_JumpChop', 50, [27]],
+    ['Axe_1H_Idle', 75, []],
+    ['Axe_1H_Run', 28, []],
+    ['Axe_1H_RunLeft', 28, []],
+    ['Axe_1H_RunRight', 28, []],
+    ['Axe_1H_RunBack', 28, []],
+    ['Axe_1H_Rest', 40, []],
+    ['Axe_1H_Enter', 75, []],
+    ['Axe_1H_Exit', 65, []],
   ]);
   const jump = clips.find(clip => clip.name === 'Axe_2H_JumpChop');
   assert.equal(jump.label, '跳起竖劈');
@@ -226,7 +234,7 @@ test('spell presets and their nine GLBs are available through read-only preview'
     ['Staff_Channel', 2.7], ['Staff_Area', 2],
   ]);
   const names = [...config.animationLibrary.clips, ...config.axeLibrary.clips.map(c => c.name), ...actions.map(a => a.name)];
-  assert.equal(new Set(names).size, 133);
+  assert.equal(new Set(names).size, 141);
   const headers = { 'sec-fetch-site': 'same-origin', 'sec-fetch-dest': 'empty' };
   for (const entry of [...Object.values(rigs), ...variants]) {
     const url = '/asset/' + entry.path.split('/').map(encodeURIComponent).join('/');

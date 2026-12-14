@@ -381,7 +381,7 @@ export default function App() {
     }
   }
   const playback = {
-    animation: !clip && /^(Axe_2H_|Staff_)/.test(characterAnimation) ? 'Idle_Loop' : characterAnimation,
+    animation: !clip && /^(Axe_[12]H_|Staff_)/.test(characterAnimation) ? 'Idle_Loop' : characterAnimation,
     finish() {
       setAnimationPaused(false);
       setMotionOptions(previous => ({ ...previous, finish: previous.finish + 1 }));

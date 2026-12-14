@@ -37,6 +37,9 @@ function toePivot(degrees) {
   return [27 * delta + 8.6 * sin, 27 * sin - 8.6 * delta, degrees];
 }
 
+// 右腕相对右肩的厘米数、道具俯仰角、坐姿过渡比例。
+const relaxed = [-20, -48, 4, 108, 0];
+const seated = [-41, -17, 19, 72, 1];
 export const motions = [
   {
     name: 'Axe_2H_Idle', label: '持斧待机', loop: true,
@@ -175,6 +178,58 @@ export const motions = [
       ],
     },
   },
+  // 单手携行沿用 UAL 的步态。关键帧为手腕相对右肩的厘米数和道具俯仰角。
+  {
+    name: 'Axe_1H_Idle', label: '单手持斧待机', loop: true, source: 'Idle_Loop',
+    keys: [[0, relaxed], [38, [-20, -48, 6, 106, 0]], [75, relaxed]],
+  },
+  {
+    name: 'Axe_1H_Run', label: '单手持斧跑动', loop: true, source: 'Jog_Fwd_Loop', groundFrame: 2,
+    keys: [
+      [0, [-21, -43, 14, 87]], [5, [-22, -45, 3, 95]], [12, [-25, -43, -10, 109]],
+      [19, [-23, -45, 1, 99]], [26, [-21, -43, 15, 85]], [28, [-21, -43, 14, 87]],
+    ],
+  },
+  // 横移时肩膀跟着躯干扭转，基于各自的步态烘焙，右手在跨步时让开抬起的膝盖。
+  {
+    name: 'Axe_1H_RunLeft', label: '单手持斧左移', loop: true, source: 'Jog_Left_Loop', groundFrame: 26,
+    keys: [
+      [0, [-28, -39, 13, 88]], [6, [-32, -37, 5, 95]], [13, [-27, -40, -6, 106]],
+      [20, [-25, -42, 2, 98]], [26, [-27, -39, 14, 87]], [28, [-28, -39, 13, 88]],
+    ],
+  },
+  {
+    name: 'Axe_1H_RunRight', label: '单手持斧右移', loop: true, source: 'Jog_Right_Loop', groundFrame: 12,
+    keys: [
+      [0, [-25, -41, 12, 90]], [6, [-23, -43, 4, 94]], [13, [-25, -42, -9, 105]],
+      [20, [-27, -41, 2, 98]], [26, [-26, -40, 13, 89]], [28, [-25, -41, 12, 90]],
+    ],
+  },
+  {
+    name: 'Axe_1H_RunBack', label: '单手持斧后退', loop: true, source: 'Jog_Bwd_Loop', groundFrame: 23,
+    keys: [
+      [0, [-25, -41, 11, 88]], [7, [-24, -43, 3, 94]], [14, [-22, -44, -7, 104]],
+      [21, [-24, -42, 2, 96]], [28, [-25, -41, 11, 88]],
+    ],
+  },
+  {
+    name: 'Axe_1H_Rest', label: '单手持斧休息', loop: true, source: 'GroundSit_Idle_Loop',
+    keys: [[0, seated], [20, [-41, -16, 19, 71, 1]], [40, seated]],
+  },
+  {
+    name: 'Axe_1H_Enter', label: '单手持斧坐下', source: 'GroundSit_Enter', next: 'Axe_1H_Rest',
+    keys: [
+      [0, relaxed], [20, [-28, -40, 8, 98, 0.2]], [34, [-41, -21, 16, 82, 0.8]],
+      [47, [-41, -15, 20, 71, 1]], [60, seated], [75, seated],
+    ],
+  },
+  {
+    name: 'Axe_1H_Exit', label: '单手持斧起身', source: 'GroundSit_Exit', next: 'Axe_1H_Idle',
+    keys: [
+      [0, seated], [18, [-40, -17, 18, 72, 1]], [31, [-37, -25, 12, 78, 0.8]],
+      [42, [-30, -37, 5, 91, 0.4]], [54, relaxed], [65, relaxed],
+    ],
+  },
 ];
 
 // Each step describes lift, plant, release and settle frames and travel in cm.
@@ -188,6 +243,11 @@ function stride([lift, plant, release, settle, travel], frame) {
 }
 
 export function samplePose(motion, frame) {
+  if (motion.source) {
+    // 原始循环的尾帧与首帧有细微偏差，闭合所有关节和挂点。
+    const sample = motion.loop && frame === motion.keys.at(-1)[0] ? 0 : frame;
+    return { source: motion.source, frame: sample, wrist: sampleCurve(motion, sample) };
+  }
   // The avatar faces +Z, so its own right is -X. Convert the authored
   // positions and rotations before IK, keeping the rig and meshes unscaled.
   const duration = motion.keys.at(-1)[0];

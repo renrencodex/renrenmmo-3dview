@@ -365,6 +365,76 @@
       "duration": 1.6666666666666667,
       "loop": false,
       "sampleRate": 60
+    },
+    {
+      "name": "Axe_1H_Idle",
+      "label": "单手持斧待机",
+      "source": "Idle_Loop",
+      "duration": 2.5,
+      "loop": true,
+      "sampleRate": 30
+    },
+    {
+      "name": "Axe_1H_Run",
+      "label": "单手持斧跑动",
+      "source": "Jog_Fwd_Loop",
+      "groundFrame": 2,
+      "duration": 0.9333333333333333,
+      "loop": true,
+      "sampleRate": 30
+    },
+    {
+      "name": "Axe_1H_RunLeft",
+      "label": "单手持斧左移",
+      "source": "Jog_Left_Loop",
+      "groundFrame": 26,
+      "duration": 0.9333333333333333,
+      "loop": true,
+      "sampleRate": 30
+    },
+    {
+      "name": "Axe_1H_RunRight",
+      "label": "单手持斧右移",
+      "source": "Jog_Right_Loop",
+      "groundFrame": 12,
+      "duration": 0.9333333333333333,
+      "loop": true,
+      "sampleRate": 30
+    },
+    {
+      "name": "Axe_1H_RunBack",
+      "label": "单手持斧后退",
+      "source": "Jog_Bwd_Loop",
+      "groundFrame": 23,
+      "duration": 0.9333333333333333,
+      "loop": true,
+      "sampleRate": 30
+    },
+    {
+      "name": "Axe_1H_Rest",
+      "label": "单手持斧休息",
+      "source": "GroundSit_Idle_Loop",
+      "duration": 1.3333333333333333,
+      "loop": true,
+      "sampleRate": 30
+    },
+    {
+      "name": "Axe_1H_Enter",
+      "label": "单手持斧坐下",
+      "source": "GroundSit_Enter",
+      "next": "Axe_1H_Rest",
+      "duration": 2.5,
+      "loop": false,
+      "sampleRate": 30
+    },
+    {
+      "name": "Axe_1H_Exit",
+      "label": "单手持斧起身",
+      "source": "GroundSit_Exit",
+      "next": "Axe_1H_Idle",
+      "duration": 2.1666666666666665,
+      "loop": false,
+      "sampleRate": 30
     }
   ]
 }

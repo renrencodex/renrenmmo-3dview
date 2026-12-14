@@ -319,7 +319,7 @@ export default function ViewerStage({ mode, gameView, groundPreview, asset, char
   const [phase, setPhase] = useState('');
   const opponentPath = customMotion && (motion.clip.impactFrames || motion.clip.target) && motion.opponent && motion.opponentPath;
   const motionRef = useRef(motion);
-  const [finished, setFinished] = useState(false);
+  const [finishLabel, setFinishLabel] = useState('');
   const hostRef = useRef(null);
   const contextRef = useRef(null);
   const loadIdRef = useRef(0);
@@ -452,7 +452,7 @@ export default function ViewerStage({ mode, gameView, groundPreview, asset, char
     context.hasOpponent = false;
     context.waitingForOpponent = false;
     context.characterClips = null;
-    setFinished(false);
+    setFinishLabel('');
     if (!modelVisible) {
       context.mixers = [];
       context.animatedRoots = [];
@@ -574,7 +574,7 @@ export default function ViewerStage({ mode, gameView, groundPreview, asset, char
           context.jumpView = !!motionRef.current.clip.takeoffFrame;
           context.staff = staff;
           if (staff) context.staffView = staffViewFor(motionRef.current.clip);
-          const complete = () => setFinished(true);
+          const complete = next => setFinishLabel(next === 'Axe_1H_Rest' ? '休息中' : '已完成 · 待机');
           if (staff) {
             staged.position.z -= 1.12 * motion.rig.scale;
             context.motionPlayer = createStaffPlayer(base.object, parts, props, rigClips.value,
@@ -714,7 +714,7 @@ export default function ViewerStage({ mode, gameView, groundPreview, asset, char
     const context = contextRef.current;
     const player = context?.motionPlayer;
     if (!customMotion || !player) return;
-    setFinished(false);
+    setFinishLabel('');
     player.play(motionRef.current);
     if (staff && context.staffView !== staffViewFor(motion.clip)) {
       context.staffView = staffViewFor(motion.clip);
@@ -839,7 +839,7 @@ export default function ViewerStage({ mode, gameView, groundPreview, asset, char
         {customMotion && !loading && !error && <div className="axe-status">
           <span>{motion.clip.label}</span>
           <span>{staff ? (phase === motion.clip.label ? '右手持杖' : phase) : '右手主导'}</span>
-          <span>{animationPaused ? '暂停' : finished ? '已完成 · 待机' : motion.loop ? (motion.clip.hold ? '持续' : '循环') : '单次'}</span>
+          <span>{animationPaused ? '暂停' : finishLabel || (motion.loop ? (motion.clip.hold ? '持续' : '循环') : '单次')}</span>
           <button title="重播动作" aria-label="重播动作" onClick={playback.replay}><RotateCcw size={14} /></button>
         </div>}
         <div className="stage-hint">拖拽旋转 <span>·</span> 滚轮缩放 <span>·</span> 右键平移</div>

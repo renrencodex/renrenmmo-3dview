@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { getMaterialRoot, readModelJSON } from '../server/material-paths.js';
-import { Box3, Group, Vector3 } from 'three';
+import { Box3, Group, Ray, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { validateBytes } from 'gltf-validator';
 import { createAxePlayer, fitAxe } from '../src/lib/axe.js';
@@ -25,7 +25,7 @@ async function readSkeleton(file) {
 
 const position = bone => bone.getWorldPosition(new Vector3());
 for (const [id, rig] of Object.entries(library.rigs)) {
-  test(id + ' plays all seven GLB animations with each two-handed prop and synchronized clothing', async () => {
+  test(id + ' plays all fifteen GLB animations with each prop and synchronized clothing', async () => {
     const bytes = fs.readFileSync(new URL(rig.file, directory));
     const { issues } = await validateBytes(bytes);
     assert.equal(issues.numErrors + issues.numWarnings, 0);
@@ -47,13 +47,14 @@ for (const [id, rig] of Object.entries(library.rigs)) {
         assert.ok(Math.abs(radius - variant.radii[hand]) < 0.005, variant.label + ' radius ' + hand);
       }
     }
-    let finished = 0;
-    const player = createAxePlayer(base, [arms], props, animations, () => finished++);
+    let finished = 0, nextClip;
+    const player = createAxePlayer(base, [arms], props, animations, next => { finished++; nextClip = next; });
     const socket = base.getObjectByName('AxeSocket');
     const hands = ['hand_r', 'hand_l'].map(name => base.getObjectByName(name));
     const knuckles = ['middle_01_r', 'middle_01_l'].map(name => base.getObjectByName(name));
     const gloves = hands.map(hand => arms.getObjectByName(hand.name));
     const feet = ['foot_r', 'foot_l'].map(name => base.getObjectByName(name));
+    const leg = ['thigh_r', 'calf_r', 'foot_r'].map(name => base.getObjectByName(name));
     const pelvis = base.getObjectByName('pelvis');
     const shoulders = ['upperarm_r', 'upperarm_l'].map(name => base.getObjectByName(name));
     const torso = ['spine_02', 'spine_03'].map(name => base.getObjectByName(name));
@@ -67,6 +68,9 @@ for (const [id, rig] of Object.entries(library.rigs)) {
       assert.equal(extras.fps, library.fps);
       assert.equal(extras.sampleRate, clip.sampleRate);
       const combat = !!clip.impactFrames;
+      const carry = clip.name.startsWith('Axe_1H_');
+      const run = clip.name === 'Axe_1H_Run';
+      if (clip.source?.startsWith('Jog_')) assert.ok(clip.groundFrame >= 0 && clip.groundFrame < clip.duration * library.fps);
       const jump = clip.name === 'Axe_2H_JumpChop';
       assert.equal(clip.sampleRate, combat ? 60 : 30);
       assert.ok(Math.abs(baked.duration - clip.duration) < 0.00001);
@@ -75,7 +79,14 @@ for (const [id, rig] of Object.entries(library.rigs)) {
         const sample = track.createInterpolant();
         const first = sample.evaluate(0).slice();
         const last = sample.evaluate(baked.duration);
-        assert.ok(first.every((x, i) => Math.abs(x - last[i]) < 0.0001), 'seam: ' + track.name);
+        if (!clip.next) assert.ok(first.every((x, i) => Math.abs(x - last[i]) < 0.0001), 'seam: ' + track.name);
+        else {
+          const next = animations.find(c => c.name === clip.next).tracks.find(t => t.name === track.name);
+          const entry = next.createInterpolant().evaluate(0);
+          if (track.name.startsWith('AxeSocket.')) {
+            assert.ok(last.every((x, i) => Math.abs(x - entry[i]) < 0.025), clip.name + ' discontinuous grip');
+          }
+        }
       }
       for (const variant of library.variants) {
         const before = finished;
@@ -83,6 +94,7 @@ for (const [id, rig] of Object.entries(library.rigs)) {
         assert.equal(player.stump.visible, clip.name === 'Axe_2H_Woodcut');
         const prop = props.get(variant.path);
         const tail = variant.length * variant.origin[1] * rig.scale;
+        const shaft = new Ray(new Vector3(0, -tail, 0), new Vector3(0, 1, 0));
         assert.ok(prop.visible && [...props.values()].filter(p => p.visible).length === 1);
         const planted = feet.map(position);
         const toes = feet.map((foot, j) => foot.worldToLocal(planted[j].clone()
@@ -91,7 +103,8 @@ for (const [id, rig] of Object.entries(library.rigs)) {
         const startHeight = position(pelvis).y;
         const descent = new Box3();
         const lastRotation = hands.map(hand => hand.quaternion.clone());
-        assert.ok(planted[0].z > planted[1].z, 'right foot leads the stance');
+        if (!carry) assert.ok(planted[0].z > planted[1].z, 'right foot leads the stance');
+        const freeHand = new Box3();
         const rate = clip.sampleRate * 2;
         const span = new Box3();
         let lift = 0;
@@ -112,7 +125,10 @@ for (const [id, rig] of Object.entries(library.rigs)) {
             const palm = hands[j].localToWorld(new Vector3(...rig.palms[j]));
             // The right palm is the leading contact, the left stays at the socket.
             const grip = socket.localToWorld(new Vector3(0, hands[j].name === 'hand_r' ? rig.spacing : 0, 0));
-            assert.ok(palm.distanceTo(grip) < (combat ? 0.004 : 0.008), clip.name + ' detached palm');
+            if (carry && j === 1) {
+              assert.ok(palm.distanceTo(grip) > 0.32 * rig.scale, clip.name + ' free left arm');
+              freeHand.expandByPoint(palm);
+            } else assert.ok(palm.distanceTo(grip) < (combat ? 0.004 : 0.008), clip.name + ' detached palm');
             const wrist = position(hands[j]);
             assert.ok(wrist.distanceTo(position(gloves[j])) < 0.001, 'glove drift');
             const forward = position(knuckles[j]).sub(wrist);
@@ -129,13 +145,23 @@ for (const [id, rig] of Object.entries(library.rigs)) {
               if (timeline >= clip.landingFrame + j && timeline <= (j ? 35 : 39)) {
                 assert.ok(foot.distanceTo(new Vector3(0, 0, j ? 0.12 : 0.39)) < 0.002, 'sliding on landing');
               }
-            } else if (!combat || feet[j].name === 'foot_l') {
+            } else if (!carry && (!combat || feet[j].name === 'foot_l')) {
               assert.ok(position(feet[j]).distanceTo(planted[j]) < 0.002, 'foot sliding');
             }
           }
           const step = position(feet[0]).sub(planted[0]).divideScalar(rig.scale);
           lift = Math.max(lift, step.y);
-          assert.ok(step.y >= -0.002 && Math.abs(step.x) < 0.002, 'foot below ground or drifting sideways');
+          if (!carry) assert.ok(step.y >= -0.002 && Math.abs(step.x) < 0.002, 'foot below ground or drifting sideways');
+          if (carry && frame % 4 === 0) {
+            prop.updateWorldMatrix(true, true);
+            assert.ok(new Box3().setFromObject(prop, true).min.y > 0, clip.name + ' below ground');
+          }
+          if (carry) {
+            // 包括柄尾，给右腿的板甲和道具半径留出空间，尤其检查侧移和坐下抬膝的中间帧。
+            const [hip, knee, foot] = leg.map(bone => socket.worldToLocal(position(bone)));
+            const gap = Math.min(shaft.distanceSqToSegment(hip, knee), shaft.distanceSqToSegment(knee, foot));
+            assert.ok(gap > (0.14 * rig.scale) ** 2, clip.name + ' leg clearance at ' + timeline);
+          }
           const tip = socket.localToWorld(new Vector3(0, 0.78 * rig.scale, 0));
           span.expandByPoint(tip);
           if (jump) {
@@ -166,7 +192,11 @@ for (const [id, rig] of Object.entries(library.rigs)) {
             assert.ok(Math.abs(bottom - top) < 0.001, 'stump contact');
           }
         }
-        feet.forEach((foot, j) => assert.ok(position(foot).distanceTo(planted[j]) < 0.002, 'feet return to start'));
+        if (!clip.next) feet.forEach((foot, j) => assert.ok(position(foot).distanceTo(planted[j]) < 0.002, 'feet return to start'));
+        if (run) {
+          assert.ok(freeHand.getSize(new Vector3()).z > 0.45 * rig.scale);
+          assert.ok(span.getSize(new Vector3()).z > 0.2 * rig.scale);
+        }
         assert.equal(events, clip.impactFrames?.length || 0);
         if (combat) {
           if (jump) {
@@ -178,6 +208,7 @@ for (const [id, rig] of Object.entries(library.rigs)) {
         }
         player.update(0.25);
         assert.equal(finished - before, clip.loop ? 0 : 1);
+        if (clip.next) assert.equal(nextClip, clip.next);
       }
     }
   });
