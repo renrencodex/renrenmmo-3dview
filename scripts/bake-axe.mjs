@@ -7,7 +7,7 @@ import { bake, encode } from './animation.mjs';
 import { getMaterialRoot, modelPath, readModelJSON } from '../server/material-paths.js';
 import { createRig, gripSpacing } from './axe/rig.mjs';
 import { measureProp, props } from './axe/props.mjs';
-import { fps, motions, samplePose } from './axe/poses.mjs';
+import { fps, gripArc, motions, samplePose } from './axe/poses.mjs';
 
 const project = fileURLToPath(new URL('../', import.meta.url));
 const material = getMaterialRoot();
@@ -31,7 +31,9 @@ for (const id of characterIds) {
   const src = readModelJSON(path.join(input, id + '_FullBody.glb'));
   const rig = createRig(src, sources);
   const file = id + '.glb';
-  const bytes = await encode(bake(rig, 'TwoHandAxe', motions, manifest, samplePose), file);
+  const doc = bake(rig, 'TwoHandAxe', motions, manifest, samplePose);
+  doc.getRoot().listNodes().find(node => node.getName() === 'AxeSocket').setExtras({ gripArc });
+  const bytes = await encode(doc, file);
   fs.writeFileSync(path.join(output, file), bytes);
   const { scale, spacing, palms } = rig;
   manifest.rigs[id] = { file, scale, spacing, palms };

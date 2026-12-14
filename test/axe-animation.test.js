@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { getMaterialRoot, readModelJSON } from '../server/material-paths.js';
-import { Box3, Group, Ray, Vector3 } from 'three';
+import { Box3, Group, Quaternion, Ray, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { validateBytes } from 'gltf-validator';
 import { createAxePlayer, fitAxe } from '../src/lib/axe.js';
@@ -25,7 +25,7 @@ async function readSkeleton(file) {
 
 const position = bone => bone.getWorldPosition(new Vector3());
 for (const [id, rig] of Object.entries(library.rigs)) {
-  test(id + ' plays all fifteen GLB animations with each prop and synchronized clothing', async () => {
+  test(id + ' plays all axe animations with each prop and synchronized clothing', async () => {
     const bytes = fs.readFileSync(new URL(rig.file, directory));
     const { issues } = await validateBytes(bytes);
     assert.equal(issues.numErrors + issues.numWarnings, 0);
@@ -33,6 +33,11 @@ for (const [id, rig] of Object.entries(library.rigs)) {
       bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
     assert.deepEqual(animations.map(c => c.name), library.clips.map(c => c.name));
     assert.equal(scene.getObjectsByProperty('isBone', true).length, 65);
+    const { gripArc } = scene.getObjectByName('AxeSocket').userData;
+    for (const bone of ['upperarm_r', 'lowerarm_r']) {
+      const peak = new Quaternion().fromArray(gripArc[bone]);
+      assert.ok(Math.abs(peak.length() - 1) < 1e-5 && peak.x > 0, '换手时抬起右臂');
+    }
     const gender = id.split('_')[1];
     const base = await readSkeleton('Universal Base Characters[Source]/Base Characters/Exports/Godot - UE/' + id + (id.startsWith('Superhero') ? '_FullBody.glb' : '_OnlyHead.glb'));
     const arms = await readSkeleton('Modular Character Outfits - Fantasy[Source]/Exports/glTF (Godot-Unreal)/Modular Parts/' + gender + '_Knight_Arms.glb');
@@ -54,7 +59,8 @@ for (const [id, rig] of Object.entries(library.rigs)) {
     const knuckles = ['middle_01_r', 'middle_01_l'].map(name => base.getObjectByName(name));
     const gloves = hands.map(hand => arms.getObjectByName(hand.name));
     const feet = ['foot_r', 'foot_l'].map(name => base.getObjectByName(name));
-    const leg = ['thigh_r', 'calf_r', 'foot_r'].map(name => base.getObjectByName(name));
+    const legs = ['r', 'l'].map(side => ['thigh', 'calf', 'foot'].map(name => base.getObjectByName(name + '_' + side)));
+    const neck = base.getObjectByName('neck_01');
     const pelvis = base.getObjectByName('pelvis');
     const shoulders = ['upperarm_r', 'upperarm_l'].map(name => base.getObjectByName(name));
     const torso = ['spine_02', 'spine_03'].map(name => base.getObjectByName(name));
@@ -70,6 +76,9 @@ for (const [id, rig] of Object.entries(library.rigs)) {
       const combat = !!clip.impactFrames;
       const carry = clip.name.startsWith('Axe_1H_');
       const run = clip.source?.startsWith('Jog_');
+      const guardRun = run && !carry;
+      const stationary = !carry && !run;
+      const legCount = guardRun ? 2 : carry ? 1 : 0;
       if (run) assert.ok(clip.groundFrame >= 0 && clip.groundFrame < clip.duration * library.fps);
       const jump = clip.name === 'Axe_2H_JumpChop';
       assert.equal(clip.sampleRate, combat ? 60 : 30);
@@ -103,9 +112,10 @@ for (const [id, rig] of Object.entries(library.rigs)) {
         const startHeight = position(pelvis).y;
         const descent = new Box3();
         const lastRotation = hands.map(hand => hand.quaternion.clone());
-        if (!carry) assert.ok(planted[0].z > planted[1].z, 'right foot leads the stance');
+        if (stationary) assert.ok(planted[0].z > planted[1].z, 'right foot leads the stance');
         const freeHand = new Box3();
         const wristArc = new Box3();
+        const guardMotion = new Box3();
         let frontBend, rearBend;
         const rate = clip.sampleRate * 2;
         const span = new Box3();
@@ -135,7 +145,7 @@ for (const [id, rig] of Object.entries(library.rigs)) {
             assert.ok(wrist.distanceTo(position(gloves[j])) < 0.001, 'glove drift');
             const forward = position(knuckles[j]).sub(wrist);
             const forearm = wrist.clone().sub(position(hands[j].parent));
-            if (run && j === 0) {
+            if (carry && run && j === 0) {
               // 排除躯干转动带来的位移，检查肩到腕的摆动和肘关节的实际屈伸。
               const shoulder = position(shoulders[0]);
               const upper = position(hands[0].parent).sub(shoulder);
@@ -158,20 +168,29 @@ for (const [id, rig] of Object.entries(library.rigs)) {
               if (timeline >= clip.landingFrame + j && timeline <= (j ? 35 : 39)) {
                 assert.ok(foot.distanceTo(new Vector3(0, 0, j ? 0.12 : 0.39)) < 0.002, 'sliding on landing');
               }
-            } else if (!carry && (!combat || feet[j].name === 'foot_l')) {
+            } else if (stationary && (!combat || feet[j].name === 'foot_l')) {
               assert.ok(position(feet[j]).distanceTo(planted[j]) < 0.002, 'foot sliding');
             }
           }
           const step = position(feet[0]).sub(planted[0]).divideScalar(rig.scale);
           lift = Math.max(lift, step.y);
-          if (!carry) assert.ok(step.y >= -0.002 && Math.abs(step.x) < 0.002, 'foot below ground or drifting sideways');
-          if (carry && frame % 4 === 0) {
+          if (stationary) assert.ok(step.y >= -0.002 && Math.abs(step.x) < 0.002, 'foot below ground or drifting sideways');
+          if (!stationary && frame % 4 === 0) {
             prop.updateWorldMatrix(true, true);
             assert.ok(new Box3().setFromObject(prop, true).min.y > 0, clip.name + ' below ground');
           }
-          if (carry) {
-            // 包括柄尾，给右腿的板甲和道具半径留出空间，尤其检查侧移和坐下抬膝的中间帧。
-            const [hip, knee, foot] = leg.map(bone => socket.worldToLocal(position(bone)));
+          if (guardRun) {
+            const axis = position(neck).sub(position(pelvis));
+            const [right, left] = shoulders.map(position);
+            guardMotion.expandByPoint(new Vector3(
+              Math.atan2(axis.z, axis.y) * 180 / Math.PI,
+              (left.z - right.z) / rig.scale,
+              (position(socket).y - (right.y + left.y) / 2) / rig.scale,
+            ));
+          }
+          // 包括柄尾。单手时检查右腿，双手跑动时检查两侧抬膝。
+          for (let side = 0; side < legCount; side++) {
+            const [hip, knee, foot] = legs[side].map(bone => socket.worldToLocal(position(bone)));
             const gap = Math.min(shaft.distanceSqToSegment(hip, knee), shaft.distanceSqToSegment(knee, foot));
             assert.ok(gap > (0.14 * rig.scale) ** 2, clip.name + ' leg clearance at ' + timeline);
           }
@@ -206,7 +225,14 @@ for (const [id, rig] of Object.entries(library.rigs)) {
           }
         }
         if (!clip.next) feet.forEach((foot, j) => assert.ok(position(foot).distanceTo(planted[j]) < 0.002, 'feet return to start'));
-        if (run) {
+        if (guardRun) {
+          const { x: lean, y: turn, z: bounce } = guardMotion.getSize(new Vector3());
+          assert.ok(lean > 1 && lean < 7, clip.name + ' torso flex');
+          assert.ok(turn > 0.04 && turn < 0.15, clip.name + ' alternating shoulders');
+          assert.ok(bounce > 0.02 && bounce < 0.09, clip.name + ' grip buffers each step');
+          if (clip.name === 'Axe_2H_Run') assert.ok(guardMotion.min.x > 8 && guardMotion.max.x < 22, 'forward lean');
+        }
+        if (carry && run) {
           const forward = clip.name === 'Axe_1H_Run';
           assert.ok(wristArc.max.z - wristArc.min.z > (forward ? 0.36 : 0.24), clip.name + ' arm swing');
           assert.ok(frontBend - rearBend > 10, clip.name + ' elbow flexion');

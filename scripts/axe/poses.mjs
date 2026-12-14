@@ -1,4 +1,5 @@
 import { sampleCurve } from '../animation.mjs';
+import { orient } from '../rig.mjs';
 
 // Original animation keys in a Y-up space, facing +Z, with +X toward the lead side.
 // Hand centre relative to the shoulders (cm), prop pitch/yaw/bank/roll (degrees),
@@ -27,6 +28,11 @@ const opening = [
 ];
 
 export const fps = 30;
+// 单手与双手互换时，右臂从腿甲外侧抬起。只在混合中点叠加完整的局部旋转。
+export const gripArc = {
+  upperarm_r: orient(13, 0, -25).toArray(),
+  lowerarm_r: orient(15, 0, 0).toArray(),
+};
 const gravity = 981 / (fps * fps); // cm per frame squared at the reference scale
 
 // Rotate the ankle about a stationary point on the front of the sole.
@@ -35,6 +41,27 @@ function toePivot(degrees) {
   const angle = degrees * Math.PI / 180;
   const sin = Math.sin(angle), delta = 1 - Math.cos(angle);
   return [27 * delta + 8.6 * sin, 27 * sin - 8.6 * delta, degrees];
+}
+
+// 双手持斧的六个方向都沿用 UAL 的 28 帧步态。每步压肩一次，每两步左右换肩一次。
+// 前跑、横移在第 3、17 帧重心最低，后退在第 11、25 帧。握点和斧头依次滞后。
+function guardRun(suffix, label, gait, groundFrame, lean, turn, tilt, amplitude) {
+  const backward = gait === 'Bwd';
+  const keys = Array.from({ length: 29 }, (_, frame) => {
+    const phase = (frame - (backward ? 11 : 3)) * Math.PI / 14;
+    const load = Math.cos(2 * phase);
+    const shoulder = amplitude * Math.cos(phase + 0.85);
+    const hands = amplitude * Math.cos(phase + 0.6);
+    const weight = amplitude * Math.cos(2 * phase - 0.55);
+    // 这里用骨架空间，+X 为角色左侧。抬肘缓冲身体的起落，头部继续面向前方。
+    return [frame, [
+      turn * 0.22 + 2.2 * hands, -25 + 2.8 * weight, 35 - 1.3 * weight,
+      26 + 2.4 * amplitude * Math.cos(2 * phase - 0.95), 7 + turn * 0.5 + 3 * hands, 48 - 2.8 * hands, 0,
+      lean + 2.5 * amplitude * load, 10 + turn + 6 * shoulder, tilt + 2.3 * amplitude * Math.sin(phase),
+    ]];
+  });
+  return { name: 'Axe_2H_Run' + suffix, label: '双手持斧' + label, source: 'Jog_' + gait + '_Loop',
+    groundFrame, loop: true, keys };
 }
 
 // 右腕相对右肩的厘米数、道具俯仰角、坐姿过渡比例。
@@ -178,6 +205,12 @@ export const motions = [
       ],
     },
   },
+  guardRun('', '前跑', 'Fwd', 2, 22, 0, -2, 1),
+  guardRun('LeanL', '向左转弯', 'Fwd_LeanL', 2, 22, 5, -10, 1),
+  guardRun('LeanR', '向右转弯', 'Fwd_LeanR', 2, 22, -5, 6, 1),
+  guardRun('Left', '左移', 'Left', 26, 14, -8, -7, 0.72),
+  guardRun('Right', '右移', 'Right', 12, 14, 8, 5, 0.72),
+  guardRun('Back', '后退', 'Bwd', 23, 8, 0, -2, 0.78),
   // 单手携行沿用 UAL 的步态。待机和休息使用肩到腕的偏移、道具俯仰角和坐姿比例。
   {
     name: 'Axe_1H_Idle', label: '单手持斧待机', loop: true, source: 'Idle_Loop',
@@ -253,7 +286,10 @@ export function samplePose(motion, frame) {
   if (motion.source) {
     // 原始循环的尾帧与首帧有细微偏差，闭合所有关节和挂点。
     const sample = motion.loop && frame === motion.keys.at(-1)[0] ? 0 : frame;
-    return { source: motion.source, frame: sample, wrist: sampleCurve(motion, sample) };
+    const key = sampleCurve(motion, sample);
+    return motion.name.startsWith('Axe_2H_Run')
+      ? { source: motion.source, frame: sample, guard: key }
+      : { source: motion.source, frame: sample, wrist: key };
   }
   // The avatar faces +Z, so its own right is -X. Convert the authored
   // positions and rotations before IK, keeping the rig and meshes unscaled.

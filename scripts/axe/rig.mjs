@@ -6,7 +6,7 @@ export const gripSpacing = 0.172;
 // Treat the palm as part of the forearm for a first estimate of its direction.
 // This leaves axial freedom at the contact instead of fixing the wrist to the
 // rotation of the prop, which can fold the hand back against the arm.
-function wristPose(side, anchor, frame, reference) {
+function wristPose(side, anchor, frame, reference, gripTilt) {
   const { arm, shoulder, palm, pole } = side;
   const dir = anchor.clone().sub(shoulder);
   const d = dir.length();
@@ -25,7 +25,7 @@ function wristPose(side, anchor, frame, reference) {
   const confidence = horizontal / Math.hypot(horizontal, palm.y);
   const adjust = (side.lead ? 0.74 : 0.5) * Math.sin(diff);
   const twist = reference + confidence * adjust / rad;
-  const tilt = 14 + 14 * Math.tanh((elevation - 14) / 28);
+  const tilt = gripTilt ?? 14 + 14 * Math.tanh((elevation - 14) / 28);
   side.tilt = tilt;
   return frame.clone().multiply(turn(Y, twist))
     .multiply(orient(-90, 180, 0)).multiply(turn(X, tilt));
@@ -105,9 +105,10 @@ export function createRig(gltf, sources) {
   }
 
   const clips = new Map();
-  function carry({ source, frame, wrist: key }) {
+  function carry({ source, frame, wrist: key, guard }) {
     if (!clips.has(source)) clips.set(source, retarget(sources.get(source), rig, rest));
     clips.get(source)(frame);
+    if (guard) return twoHand(guard, true);
     const [x, y, z, pitch, sit = 0] = source.startsWith('Jog_') ? runningWrist(key) : key;
     const wrist = position(right.arm[0]).addScaledVector(V(x, y, z), scale / 100);
     // 坐下时逐渐把柄尾转向腿外，抬膝和起身期间也保持间隙。
@@ -123,16 +124,19 @@ export function createRig(gltf, sources) {
       .addScaledVector(Y.clone().applyQuaternion(frameQ), -spacing);
   }
 
-  function twoHand([cx, cy, cz, pitch, yaw, bank, roll, lean, spin, tilt, drop, shift, depth,
+  function twoHand([cx, cy, cz, pitch, yaw, bank, roll, lean, spin, tilt, drop = 7, shift, depth,
     step = 0, liftFoot = 0, toe = 0, hipSpin = spin,
-    backStep = 0, backLift = 0, backToe = 0, rise = 0]) {
+    backStep = 0, backLift = 0, backToe = 0, rise = 0], running = false) {
     const cm = scale / 100;
-    rig.pelvis.position.copy(rest.pelvis.position).addScaledVector(V(shift, rise - drop, depth), cm);
-    rig.root.worldToLocal(rig.pelvis.position);
     function bend(name, x, y, z) {
       rotateTo(rig[name], orient(x, y, z).multiply(rest[name].rotation));
     }
-    bend('pelvis', lean * 0.28, hipSpin * 0.46, tilt * 0.3);
+    // 跑动时保留刚采样的骨盆和双腿，双手沿用与挥击相同的握点约束。
+    if (!running) {
+      rig.pelvis.position.copy(rest.pelvis.position).addScaledVector(V(shift, rise - drop, depth), cm);
+      rig.root.worldToLocal(rig.pelvis.position);
+      bend('pelvis', lean * 0.28, hipSpin * 0.46, tilt * 0.3);
+    }
     bend('spine_01', lean * 0.53, (hipSpin + spin) * 0.31, tilt * 0.55);
     bend('spine_02', lean * 0.8, spin * 0.84, tilt * 0.83);
     bend('spine_03', lean, spin, tilt);
@@ -149,9 +153,11 @@ export function createRig(gltf, sources) {
     const shoulderRoll = 12 + reach * (18 + 7 * MathUtils.smoothstep(yaw, 0, 80));
     for (const s of sides) {
       const { lead, sign, get, arm, leg, foot, footRotation } = s;
-      const travel = lead ? V(0, liftFoot, step) : V(0, backLift, backStep);
-      const target = foot.clone().addScaledVector(travel, cm);
-      solve(leg, target, V(sign * 0.38, 0, 1), turn(X, lead ? toe : backToe).multiply(footRotation));
+      if (!running) {
+        const travel = lead ? V(0, liftFoot, step) : V(0, backLift, backStep);
+        const target = foot.clone().addScaledVector(travel, cm);
+        solve(leg, target, V(sign * 0.38, 0, 1), turn(X, lead ? toe : backToe).multiply(footRotation));
+      }
       const clavicle = get('clavicle');
       const lift = Math.max(0, cy + 15) * 0.32;
       rotateTo(clavicle, orient(lean, spin, tilt).multiply(turn(Z, lift * sign))
@@ -169,7 +175,9 @@ export function createRig(gltf, sources) {
       const sweep = roll / 100;
       const twist = lead ? 32 + 28 * arc + 26 * sweep : -21 - 73 * arc + Math.max(0, -yaw) * (sweep * 0.57 + 0.46);
       const offset = axis.clone().multiplyScalar((lead ? 1 : -1) * spacing / 2);
-      s.wristQ = wristPose(s, center.clone().add(offset), frame, twist);
+      // 跑步时维持相同的握柄角度。前臂随步伐转动，手指不用每一步都重新收放。
+      const gripTilt = running ? (lead ? 6 : 21) : undefined;
+      s.wristQ = wristPose(s, center.clone().add(offset), frame, twist, gripTilt);
       s.offset = offset.sub(palm.clone().applyQuaternion(s.wristQ));
     }
     // Project the shared centre into the intersection of both reach spheres.
