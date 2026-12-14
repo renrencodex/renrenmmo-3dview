@@ -95,10 +95,20 @@ export function createRig(gltf, sources) {
     gripFingers(s, tension, rest, scale);
   }
 
+  // 根据实际臂长和屈肘角求肩腕距离。先留出腿甲侧面的间隙，再沿弧线摆动，
+  // 避免用固定腕高让短臂体型在摆动两端被 IK 拉直。
+  function runningWrist([x, swing, bend, pitch]) {
+    const a = rest.lowerarm_r.length * 100 / scale;
+    const b = rest.hand_r.length * 100 / scale;
+    const radius = Math.sqrt(a * a + b * b + 2 * a * b * Math.cos(bend * rad) - x * x);
+    return [x, -radius * Math.cos(swing * rad), radius * Math.sin(swing * rad), pitch];
+  }
+
   const clips = new Map();
-  function carry({ source, frame, wrist: [x, y, z, pitch, sit = 0] }) {
+  function carry({ source, frame, wrist: key }) {
     if (!clips.has(source)) clips.set(source, retarget(sources.get(source), rig, rest));
     clips.get(source)(frame);
+    const [x, y, z, pitch, sit = 0] = source.startsWith('Jog_') ? runningWrist(key) : key;
     const wrist = position(right.arm[0]).addScaledVector(V(x, y, z), scale / 100);
     // 坐下时逐渐把柄尾转向腿外，抬膝和起身期间也保持间隙。
     const frameQ = orient(pitch, -12 + 14 * sit, 0);

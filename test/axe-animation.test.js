@@ -69,8 +69,8 @@ for (const [id, rig] of Object.entries(library.rigs)) {
       assert.equal(extras.sampleRate, clip.sampleRate);
       const combat = !!clip.impactFrames;
       const carry = clip.name.startsWith('Axe_1H_');
-      const run = clip.name === 'Axe_1H_Run';
-      if (clip.source?.startsWith('Jog_')) assert.ok(clip.groundFrame >= 0 && clip.groundFrame < clip.duration * library.fps);
+      const run = clip.source?.startsWith('Jog_');
+      if (run) assert.ok(clip.groundFrame >= 0 && clip.groundFrame < clip.duration * library.fps);
       const jump = clip.name === 'Axe_2H_JumpChop';
       assert.equal(clip.sampleRate, combat ? 60 : 30);
       assert.ok(Math.abs(baked.duration - clip.duration) < 0.00001);
@@ -105,6 +105,8 @@ for (const [id, rig] of Object.entries(library.rigs)) {
         const lastRotation = hands.map(hand => hand.quaternion.clone());
         if (!carry) assert.ok(planted[0].z > planted[1].z, 'right foot leads the stance');
         const freeHand = new Box3();
+        const wristArc = new Box3();
+        let frontBend, rearBend;
         const rate = clip.sampleRate * 2;
         const span = new Box3();
         let lift = 0;
@@ -133,6 +135,17 @@ for (const [id, rig] of Object.entries(library.rigs)) {
             assert.ok(wrist.distanceTo(position(gloves[j])) < 0.001, 'glove drift');
             const forward = position(knuckles[j]).sub(wrist);
             const forearm = wrist.clone().sub(position(hands[j].parent));
+            if (run && j === 0) {
+              // 排除躯干转动带来的位移，检查肩到腕的摆动和肘关节的实际屈伸。
+              const shoulder = position(shoulders[0]);
+              const upper = position(hands[0].parent).sub(shoulder);
+              const bend = upper.angleTo(forearm) * 180 / Math.PI;
+              assert.ok(bend > 20 && bend < 55, clip.name + ' elbow at ' + timeline);
+              const offset = wrist.clone().sub(shoulder).divideScalar(rig.scale);
+              if (offset.z > wristArc.max.z) frontBend = bend;
+              if (offset.z < wristArc.min.z) rearBend = bend;
+              wristArc.expandByPoint(offset);
+            }
             assert.ok(forearm.angleTo(forward) < 70 * Math.PI / 180, clip.name + ' folded wrist');
             assert.ok(lastRotation[j].angleTo(hands[j].quaternion) < 0.35, clip.name + ' wrist discontinuity');
             lastRotation[j].copy(hands[j].quaternion);
@@ -194,6 +207,11 @@ for (const [id, rig] of Object.entries(library.rigs)) {
         }
         if (!clip.next) feet.forEach((foot, j) => assert.ok(position(foot).distanceTo(planted[j]) < 0.002, 'feet return to start'));
         if (run) {
+          const forward = clip.name === 'Axe_1H_Run';
+          assert.ok(wristArc.max.z - wristArc.min.z > (forward ? 0.36 : 0.24), clip.name + ' arm swing');
+          assert.ok(frontBend - rearBend > 10, clip.name + ' elbow flexion');
+        }
+        if (clip.name === 'Axe_1H_Run') {
           assert.ok(freeHand.getSize(new Vector3()).z > 0.45 * rig.scale);
           assert.ok(span.getSize(new Vector3()).z > 0.2 * rig.scale);
         }
