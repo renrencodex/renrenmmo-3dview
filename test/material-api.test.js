@@ -219,14 +219,14 @@ test('spell presets and their nine GLBs are available through read-only preview'
   const { rigs, variants, actions, clips, particles } = config.staffLibrary;
   assert.deepEqual(Object.keys(rigs).sort(), config.characters.map(c => c.id).sort());
   assert.equal(variants.length, 3);
-  assert.equal(clips.length, 9);
+  assert.equal(clips.length, 10);
   assert.equal(Object.keys(particles).length, 4);
   assert.deepEqual(actions.map(a => [a.name, a.duration]), [
-    ['Staff_Idle', 3], ['Staff_Charge', 1.4], ['Staff_Fireball', 1.1],
+    ['Staff_Idle', 3], ['Staff_Run', 28/30], ['Staff_Charge', 1.4], ['Staff_Fireball', 1.1],
     ['Staff_Channel', 2.7], ['Staff_Area', 2],
   ]);
   const names = [...config.animationLibrary.clips, ...config.axeLibrary.clips.map(c => c.name), ...actions.map(a => a.name)];
-  assert.equal(new Set(names).size, 132);
+  assert.equal(new Set(names).size, 133);
   const headers = { 'sec-fetch-site': 'same-origin', 'sec-fetch-dest': 'empty' };
   for (const entry of [...Object.values(rigs), ...variants]) {
     const url = '/asset/' + entry.path.split('/').map(encodeURIComponent).join('/');

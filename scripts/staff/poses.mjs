@@ -10,6 +10,43 @@ const beam = [-8,-14,46, 42,6,16, -9,0,46, 40,29,0.92, 10,9,3, 14,4,9, 6,2];
 const gather = [-12,-24,34, 12,14,-4, -4,-26,32, -12,9,0.5, 9,-8,3, 12,2,3, 8,1];
 
 export const fps = 30;
+// One left-to-left stride. The free arm drives opposite the leading knee,
+// while the right elbow absorbs the staff's inertia through each landing.
+const stride = [-13,-19,39, 12,6,-5, 8,-34,-14, 16,0,-0.35, 14,13,-3, 8,1.5,-1, 3,1];
+const run = { name:'Staff_Run', label:'持杖奔跑', loop:true, events:[['leftFoot',2],['rightFoot',16]], keys:[
+  [0,stride],
+  [2, [-14,-18,38, 14,6,-5, 8,-35,-9, 15,1,-0.35, 15,11,-4, 13,2,-1, 4,1]],
+  [4, [-15,-17,34, 17,6,-6, 7,-35,3,  14,1,-0.35, 17,6,-4, 16,2,-1, 4,1]],
+  [6, [-16,-20,29, 19,7,-7, 6,-32,18, 12,2,-0.35, 16,1,-2, 11,1,-1, 3,1]],
+  [9, [-17,-24,21, 19,8,-8, 0,-23,34, 8,3,-0.35, 14,-8,1, 4,-0.5,-1, 2,1]],
+  [11,[-17,-25,16, 17,8,-9, -5,-15,39, 6,3,-0.35, 13,-13,3, 3,-1,-1, 2,1]],
+  [14,[-16,-24,14, 13,7,-9, -7,-11,40, 5,3,-0.35, 14,-15,3, 8,-1.5,-1, 3,1]],
+  [16,[-16,-23,15, 11,7,-9, -6,-12,40, 6,3,-0.35, 15,-13,4, 13,-2,-1, 4,1]],
+  [18,[-16,-21,19, 10,6,-8, -3,-16,38, 7,3,-0.35, 17,-8,4, 16,-2,-1, 4,1]],
+  [20,[-15,-20,25, 11,6,-7, 3,-25,31, 10,2,-0.35, 16,-3,2, 11,-1,-1, 3,1]],
+  [23,[-14,-20,33, 13,6,-6, 7,-34,9, 14,1,-0.35, 14,6,-1, 4,0.5,-1, 2,1]],
+  [25,[-13,-20,37, 12,6,-5, 8,-35,-5, 16,0,-0.35, 13,11,-3, 3,1,-1, 2,1]],
+  [28,stride],
+] };
+
+// One forefoot: forward position and lift in cm, shoe pitch and toe flexion
+// in degrees. During stance the ball travels back at 5 m/s (6 m/s at 1.2x)
+// even on the shorter rigs. The other foot follows half a stride later.
+export function runningStep(scale) {
+  const contact = frame => (4.1 - frame) * 500 / (fps * scale);
+  const landing = [56,9,-6,0];
+  return { loop:true, keys:[
+    [0,landing], [1,[48,3,-3,0]], [2,[contact(2),0,0,0]],
+    [2.5,[contact(2.5),0,0,0]], [3,[contact(3),0,0,0]],
+    [4,[contact(4),0,6,6]], [5,[contact(5),0,18,18]],
+    [6,[contact(6),0,36,36]], [6.5,[contact(6.5),0,46,46]],
+    [7.5,[-55,5,61,38]], [9,[-69,16,71,14]], [12,[-77,27,79,1]],
+    [14,[-71,32,86,0]], [16,[-54,34,86,0]], [18,[-28,31,74,0]],
+    [20,[7,24,51,0]], [22,[39,21,23,0]], [24,[60,23,3,0]],
+    [26,[68,22,-9,0]], [27,[65,16,-9,0]], [28,landing],
+  ] };
+}
+
 export const motions = [
   { name:'Staff_Idle', label:'持杖待机', loop:true, keys:[
     [0,idle], [23,[-15,-30,30, 4,6,-8, 8,-42,16, 6,4,0.23, 2,-14,-2, 6,-3,-1, 2,0]],
@@ -62,11 +99,13 @@ export const motions = [
     [22,[-12,-23,41, 14,9,7, 3,-26,36, 35,11,0.67, 20,15,5, 19,6,12, 11,2]],
     [26,gather], [30,idle],
   ] },
+  run,
 ];
 
 const enter = 'Staff_Charge_Enter', charge = 'Staff_Charge_Loop', channel = 'Staff_Channel_Loop';
 export const actions = [
   { name:'Staff_Idle', label:'持杖待机', sequence:['Staff_Idle'], loop:true },
+  { name:run.name, label:run.label, sequence:[run.name], loop:true },
   { name:'Staff_Charge', label:'举杖蓄力', sequence:[enter,charge,'Staff_Charge_Exit'], hold:charge },
   { name:'Staff_Fireball', label:'释放火球', sequence:[enter,'Staff_Fireball_Release'], target:true },
   { name:'Staff_Channel', label:'持续引导', sequence:[enter,'Staff_Channel_Enter',channel,channel,'Staff_Channel_Exit'], hold:channel, target:true },

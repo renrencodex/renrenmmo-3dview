@@ -272,13 +272,15 @@ function frameTwoHanded(context, jump, reset) {
 function frameCamera(context, root) {
   if (context.motionPlayer && context.staff) {
     const { camera, controls, rigScale:scale, staffView } = context;
-    const wide = staffView !== 'solo';
+    const wide = staffView === 'target' || staffView === 'area';
     // Leave headroom for the overhead cast as well as the ground glyph.
-    const height = { solo: 4.18, target: 5.07, area: 6.12 }[staffView];
+    const height = { solo: 4.18, run: 4.05, target: 5.07, area: 6.12 }[staffView];
     const distance = Math.max(height, (wide ? 5.98 : 3.2)/camera.aspect) * scale;
     controls.target.set(0, (wide ? 1.12 : 1.22)*scale, (wide ? 0.27 : -1.02)*scale);
-    camera.position.set(wide ? -0.94 : -0.58, 0.24, wide ? 0.21 : 0.79)
-      .multiplyScalar(distance).add(controls.target);
+    // View the stride from the free arm side so the moving staff clears the face.
+    if (staffView === 'run') camera.position.set(0.58, 0.16, 0.80);
+    else camera.position.set(wide ? -0.94 : -0.58, 0.24, wide ? 0.21 : 0.79);
+    camera.position.multiplyScalar(distance).add(controls.target);
     camera.near = 0.01;
     camera.far = 150;
     camera.updateProjectionMatrix();
@@ -305,6 +307,7 @@ function frameCamera(context, root) {
 }
 
 function staffViewFor(clip) {
+  if (clip.name === 'Staff_Run') return 'run';
   if (clip.name === 'Staff_Area') return 'area';
   return clip.target ? 'target' : 'solo';
 }
@@ -584,6 +587,7 @@ export default function ViewerStage({ mode, gameView, groundPreview, asset, char
           // bounds, which can include a cloak or other long clothing.
           const feet = shoes || (!onlyHead && base.object);
           if (feet) {
+            context.motionPlayer.sampleGround?.();
             staged.updateMatrixWorld(true);
             const box = new THREE.Box3();
             feet.traverse(child => { if (child.isSkinnedMesh) box.expandByObject(child, true); });

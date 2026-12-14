@@ -91,7 +91,7 @@ export function createStaffPlayer(base, parts, props, clips, rig, magic, onFinis
     frame += delta * library.fps;
     while (frame + 1e-7 >= phase.frames) {
       frame = Math.max(0,frame-phase.frames);
-      if (done || (loop && !finishing && phase.name === clip.hold)) continue;
+      if (done || (loop && !finishing && (phase.name === clip.hold || clip.loop))) continue;
       if (finishing && (phase.name === clip.hold || clip.sequence[index+1] === clip.hold)) {
         index = clip.sequence.length-1;
       } else index++;
@@ -140,6 +140,13 @@ export function createStaffPlayer(base, parts, props, clips, rig, magic, onFinis
       opponent = partner;
       base.add(partner.object);
       refresh();
+    },
+    // The run starts in the air. Measure the shoe soles at touchdown,
+    // then ground() restores the actual playhead before the first render.
+    sampleGround() {
+      if (events.leftFoot === undefined) return;
+      sample(events.leftFoot/settings.library.fps);
+      sync();
     },
     ground(y) {
       ground = y/rig.scale;

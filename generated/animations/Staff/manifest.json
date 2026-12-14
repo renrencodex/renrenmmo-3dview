@@ -362,6 +362,24 @@
           "frame": 17
         }
       ]
+    },
+    {
+      "name": "Staff_Run",
+      "label": "持杖奔跑",
+      "loop": true,
+      "frames": 28,
+      "duration": 0.9333333333333333,
+      "sampleRate": 60,
+      "events": [
+        {
+          "name": "leftFoot",
+          "frame": 2
+        },
+        {
+          "name": "rightFoot",
+          "frame": 16
+        }
+      ]
     }
   ],
   "actions": [
@@ -373,6 +391,15 @@
       ],
       "loop": true,
       "duration": 3
+    },
+    {
+      "name": "Staff_Run",
+      "label": "持杖奔跑",
+      "sequence": [
+        "Staff_Run"
+      ],
+      "loop": true,
+      "duration": 0.9333333333333333
     },
     {
       "name": "Staff_Charge",

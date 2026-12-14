@@ -194,7 +194,7 @@ export function createMagic(particles) {
     tint.set(fire ? '#ff570d' : channel ? '#45bcff' : area ? '#bc63ff' : color);
     const flicker = .91+.09*Math.sin(time*12);
     let power = 1;
-    if (phase === 'Staff_Idle') power = 0;
+    if (phase === 'Staff_Idle' || phase === 'Staff_Run') power = 0;
     if (phase === 'Staff_Charge_Enter') power = smoothstep(frame,0,12);
     if (phase.endsWith('_Exit')) power = 1-smoothstep(frame,0,10);
     if (fire && events.fireballRelease != null) power = 1-smoothstep(frame,events.fireballRelease,12);

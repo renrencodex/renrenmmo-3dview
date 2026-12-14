@@ -76,7 +76,7 @@ function MotionPicker({ library, motion, playback }) {
         {custom.length > 0 && <optgroup label="双手斧 / 锤 / 镐">{custom.map(item =>
           <option key={item.name} value={item.name}>{item.label} · {item.duration.toFixed(2).replace(/0$/, '')} 秒</option>)}</optgroup>}
         {spells.length > 0 && <optgroup label="法师施法">{spells.map(item =>
-          <option key={item.name} value={item.name}>{item.label} · {item.duration} 秒</option>)}</optgroup>}
+          <option key={item.name} value={item.name}>{item.label} · {Number(item.duration.toFixed(2))} 秒</option>)}</optgroup>}
         <optgroup label="常用动作">{featured.map(name => <option key={name} value={name}>{actionLabel(name)}</option>)}</optgroup>
         <optgroup label="其他动作">{all.filter(name => !featured.includes(name)).map(name => <option key={name} value={name}>{actionLabel(name)}</option>)}</optgroup>
       </select>

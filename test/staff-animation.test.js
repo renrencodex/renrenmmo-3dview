@@ -51,10 +51,11 @@ test('three standalone staves have a common grip, tip and emissive core', () => 
 
 function checkTransitions(animations) {
   const clips = new Map(animations.map(a => [a.name, a]));
-  for (const { sequence, duration } of library.actions) {
+  for (const { sequence, duration, loop } of library.actions) {
     assert.ok(Math.abs(sequence.reduce((sum, name) => sum + clips.get(name).duration, 0) - duration) < 1e-5);
-    let previous = clips.get('Staff_Idle');
-    for (const name of [...sequence, 'Staff_Idle']) {
+    // Looping actions close on their own first frame. Casts start and end at idle.
+    let previous = clips.get(loop ? sequence.at(-1) : 'Staff_Idle');
+    for (const name of loop ? sequence : [...sequence, 'Staff_Idle']) {
       const next = clips.get(name);
       for (const [i, track] of next.tracks.entries()) {
         const from = previous.tracks[i];
@@ -72,10 +73,10 @@ function checkTransitions(animations) {
 }
 
 for (const [id, rig] of Object.entries(library.rigs)) {
-  test(id + ' keeps feet planted, clothing aligned and the staff attached throughout 9 phases × 3 staves', async () => {
+  test(id + ' keeps clothing and grip aligned across 10 clips × 3 staves, with planted casts and alternating strides', async () => {
     const { scene, animations, parser } = await load(rig.file);
     assert.equal(scene.getObjectsByProperty('isBone', true).length, 65);
-    assert.equal(animations.length, 9);
+    assert.equal(animations.length, 10);
     checkTransitions(animations);
     for (const [name, socket] of Object.entries(rig.sockets)) {
       const marker = scene.getObjectByName(name);
@@ -92,6 +93,7 @@ for (const [id, rig] of Object.entries(library.rigs)) {
     const socket = base.getObjectByName('StaffSocket');
     const sides = ['r', 'l'].map(side => ({
       foot: base.getObjectByName('foot_' + side),
+      toe: base.getObjectByName('ball_' + side),
       hand: base.getObjectByName('hand_' + side),
       middle: base.getObjectByName('middle_01_' + side),
       glove: sleeves.getObjectByName('hand_' + side),
@@ -108,12 +110,14 @@ for (const [id, rig] of Object.entries(library.rigs)) {
         fps: 30, sampleRate: 60, dominantHand: 'right', loop: phase.loop, events: phase.events,
       });
       assert.ok(clip.tracks.every(track => track.times.length === phase.frames * 2 + 1));
+      const running = phase.name === 'Staff_Run';
       for (const variant of library.variants) {
         player.play({ library, variant, clip: { name:phase.name, sequence:[phase.name] }, loop:false });
         const staff = items.get(variant.path);
         const tip = staff.getObjectByName('StaffTip');
         assert.ok(staff.visible && [...items.values()].filter(item => item.visible).length === 1);
         const planted = sides.map(side => pos(side.foot));
+        const contacts = [];
         const rotations = bones.map(bone => bone.quaternion.clone());
         for (let k = 0; k < phase.frames * 2; k++) {
           if (k) player.update(1 / 60);
@@ -126,9 +130,22 @@ for (const [id, rig] of Object.entries(library.rigs)) {
             const nearest = new Vector3(0, Math.max(-0.86, Math.min(p.y, 1)), 0);
             assert.ok(p.distanceTo(nearest) > clearance, 'shaft intersects ' + joint.name);
           }
-          for (const [j, { hand, middle, foot, glove }] of sides.entries()) {
+          for (const [j, { hand, middle, foot, toe, glove }] of sides.entries()) {
             assert.ok(pos(hand).distanceTo(pos(glove)) < 0.001, 'glove drift');
-            assert.ok(pos(foot).distanceTo(planted[j]) < 0.002, 'foot drift');
+            if (!running) assert.ok(pos(foot).distanceTo(planted[j]) < 0.002, 'foot drift');
+            else {
+              const strideFrame = (k/2 + (j === 0 ? 14 : 0)) % 28;
+              const point = pos(toe);
+              assert.ok(point.y > 0, 'foot below ground');
+              if (strideFrame >= 2 && strideFrame <= 6.5) {
+                assert.ok(point.y < 0.025 * rig.scale, 'missing ground contact');
+                point.z += k / 60 * 5;
+                contacts[j] ??= point;
+                assert.ok(point.distanceTo(contacts[j]) < 0.002, 'sliding forefoot');
+              }
+              if (strideFrame === 16) assert.ok(point.y > 0.25 * rig.scale, 'missing kick');
+              if (strideFrame === 10) assert.ok(sides.every(s => pos(s.toe).y > 0.12 * rig.scale), 'missing flight');
+            }
             assert.ok(pos(hand).sub(pos(hand.parent)).angleTo(pos(middle).sub(pos(hand))) < 1.17, 'wrist bend');
           }
           bones.forEach((bone, j) => {
@@ -157,6 +174,39 @@ async function setupPlayer() {
   const effect = name => magic.object.getObjectByName(name);
   return { player, play, state, items, effect };
 }
+
+test('staff run loops independently, keeps only the tip glow, and returns to idle after one shot', async () => {
+  const { player, play, state, items, effect } = await setupPlayer();
+  const run = action('Staff_Run');
+  assert.deepEqual(run.sequence, ['Staff_Run']);
+  assert.equal(run.loop, true);
+  assert.equal(run.duration, 28 / 30);
+  assert.deepEqual(library.clips.find(c => c.name === run.name).events,
+    [{ name:'leftFoot', frame:2 }, { name:'rightFoot', frame:16 }]);
+  play('Staff_Channel', true);
+  player.update(0.9);
+  play(run.name, true);
+  const tip = () => pos(items.get(library.variants[0].path).getObjectByName('StaffTip'));
+  const start = tip();
+  player.sampleGround();
+  player.ground(0);
+  assert.ok(start.distanceTo(tip()) < 1e-5);
+  player.update(14/30);
+  const opposite = tip();
+  assert.ok(start.distanceTo(opposite) > 0.2);
+  player.update(3 * run.duration);
+  assert.ok(opposite.distanceTo(tip()) < 1e-5);
+  assert.ok(effect('Focus').visible && !state.target.visible);
+  assert.ok(!effect('GuidingHand').visible && !effect('Channel').visible);
+  player.setVariant(library.variants[1]);
+  assert.ok(opposite.distanceTo(pos(items.get(library.variants[1].path).getObjectByName('StaffTip'))) < 0.05);
+  assert.equal(state.finished, 0);
+  play(run.name);
+  assert.ok(start.distanceTo(tip()) < 1e-5);
+  player.update(run.duration);
+  assert.equal(state.finished, 1);
+  assert.equal(state.phases.at(-1), '持杖待机');
+});
 
 test('charge and beam can hold, switch staves and finish without skipping the release pose', async () => {
   const { player, play, state, items, effect } = await setupPlayer();

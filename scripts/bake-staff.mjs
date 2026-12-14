@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { getMaterialRoot, readModelJSON } from '../server/material-paths.js';
 import { bake, encode, sampleCurve } from './animation.mjs';
 import { createStaffRig } from './staff/rig.mjs';
-import { motions, actions, fps } from './staff/poses.mjs';
+import { motions, actions, fps, runningStep } from './staff/poses.mjs';
 import { staffs, makeStaff } from './staff/models.mjs';
 
 const project = fileURLToPath(new URL('../', import.meta.url));
@@ -23,9 +23,16 @@ const manifest = {
   })),
 };
 
-// All phases share their exact endpoints, including the fingers. Ease the
+// All casting phases share their exact endpoints, including the fingers. Ease the
 // torso into the next key just before the hands for a less mechanical cast.
-function samplePose(motion, frame) {
+function samplePose(motion, frame, step) {
+  if (motion.name === 'Staff_Run') {
+    const period = motion.keys.at(-1)[0];
+    return [...sampleCurve(motion,frame), {
+      l: sampleCurve(step,frame),
+      r: sampleCurve(step,(frame + period/2) % period),
+    }];
+  }
   const edge = Math.min(1, frame/2, (motion.keys.at(-1)[0]-frame)/2);
   const pose = sampleCurve(motion,frame);
   const lead = sampleCurve(motion,frame+0.68*edge);
@@ -37,8 +44,10 @@ const files = new Map();
 for (const staff of staffs) files.set(staff.file, await encode(makeStaff(staff), staff.file));
 for (const id of characterIds) {
   const rig = createStaffRig(readModelJSON(path.join(input, id + '_FullBody.glb')));
+  const step = runningStep(rig.scale);
   const file = id + '.glb';
-  files.set(file, await encode(bake(rig, 'Staff', motions, manifest, samplePose), file));
+  const doc = bake(rig, 'Staff', motions, manifest, (motion, frame) => samplePose(motion,frame,step));
+  files.set(file, await encode(doc, file));
   manifest.rigs[id] = { file, scale:rig.scale, sockets:rig.sockets };
 }
 fs.mkdirSync(output, { recursive:true });
