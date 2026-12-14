@@ -12,6 +12,7 @@
 | 模型加载、镜头、播放和资源释放 | `src/ViewerStage.jsx` | `src/lib/costume.js` 同步衣服与身体骨骼 |
 | 游戏效果、皮肤与持盾 | `scripts/import-preview.mjs`、`src/lib/gamePreview.js`、`src/lib/characterFit.js` | `server/characters.js`、`server/preview-files.js`、`generated/shield-grips.json` |
 | 地表与脚印 | `scripts/ground.mjs`、`src/lib/groundSurface.js`、`src/lib/groundPreview.js` | 游戏侧 `build-ground.mjs` 导出后再同步预览，两个脚本都支持只读的 `--check` |
+| 跑步节奏、横移和斜跑 | `src/lib/runGaits.json`、`src/lib/stridePose.ts`、`scripts/bake-gaits.mjs` | `generated/side-steps.json`、`src/lib/gameGait.js`、游戏身体导出 |
 | 双手持物 | `scripts/axe/`、`scripts/bake-axe.mjs` | `src/lib/axe.js`、`src/lib/combat.js`、`src/lib/stump.js` |
 | 法师施法 | `scripts/staff/`、`scripts/bake-staff.mjs` | `src/lib/staff.js`、`src/lib/magic.js` |
 | 共用骨架、插值和 GLB 编码 | `scripts/rig.mjs`、`scripts/animation.mjs` | 两套动作的生成结果与对应测试 |
@@ -42,6 +43,7 @@
 - 体型清单由 `server/characters.js` 统一提供。保持六种体型的骨骼名称、挂点和片段名称与播放器一致。事件秒数用帧号除以 `fps`，采样密度由 `sampleRate` 描述。法师预览按 `actions[].sequence` 组合片段，检查循环首尾、跨段事件和收势衔接。
 - 单手持斧 `Axe_1H_*` 复用 `动作/UAL1.glb`，每段独立从绑定姿势计算比例。右掌保持双手动作的同一接触点，左臂与手指保留原动作。游戏只提取右臂和挂点轨道，不能在两边重复调整手型。跑动关键帧按侧向偏移、摆角、屈肘角和道具俯仰角编排，烘焙时按实际臂长计算腕高。横移、后退按各自步态生成右臂轨道，清单的 `source` 对应游戏的 `axeCarry.json`，`groundFrame` 用于校准脚掌落地。坐下、起身分别对齐坐姿、待机循环，不能标为攻击事件。检查手掌、柄尾与腿甲的间隙。
 - 双手持斧跑动 `Axe_2H_Run*` 和游戏 `axeGuard.json` 对应，前跑、左转、右转、左移、右移、后退各用自己的 `Jog_*` 步态。保留骨盆和腿部，双掌沿用双手握点。验证肩背随落地起伏、左右换肩、握柄及双腿间隙。换握时抬肘的局部旋转在 `scripts/axe/poses.mjs` 维护，由生成器写入 `AxeSocket` 的 `extras.gripArc`，游戏混合时读取。
+- 锁敌斜跑姿势由 `src/lib/stridePose.ts` 维护，游戏导入身体时同步。预览只在「游戏效果」跑步片段渲染时偏转下身，同步服装，随后恢复原姿势。单手持斧斜跑时右臂略向外展，查看器根节点上的握点要跟随右手。检查暂停切换、握点、腿甲间隙和还原。
 - `Staff_Run` 独立播放全身跑步循环。调整时检查左右脚着地事件、脚掌支撑阶段的速度、前跑与移动施法的步伐衔接。首帧处于腾空阶段，预览按着地帧校准地面高度。
 - 播放、服装同步、目标反应和特效使用同一时间轴。暂停换道具时保留当前姿势，退出自定义动作后恢复原装备。切换模型时忽略过期的异步加载结果，释放几何体、材质和已无引用的贴图。
 
@@ -53,6 +55,7 @@
 | --- | --- |
 | 素材库完整性 | `npm run materials:verify` |
 | 目录索引与预览权限 | `node --test test/material-api.test.js` |
+| 跑步节奏、横移和斜跑 | `npm run generate:gaits -- --check`、`node --test test/game-gait.test.js test/axe-animation.test.js` |
 | 双手持物 | `node --test test/axe-animation.test.js` |
 | 法师施法 | `node --test test/staff-animation.test.js` |
 | 持盾、分件换装和游戏材质 | `node --test test/character-fit.test.js test/game-preview.test.js` |

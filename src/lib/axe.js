@@ -2,6 +2,7 @@ import { costumeSync } from './costume.js';
 import * as THREE from 'three';
 import { createSwingTrail } from './combat.js';
 import { createStump } from './stump.js';
+import { gameSideStep, sideClip } from './gameGait.js';
 
 // Model pivots, units and handedness differ between packs. Work in the socket's
 // coordinate system without changing the source geometry or its baked transforms.
@@ -77,6 +78,8 @@ export function createAxePlayer(base, parts, props, clips, onFinished) {
   const socket = new THREE.Group();
   socket.name = 'AxeSocket';
   base.getObjectByName('root').parent.add(socket);
+  const hand = base.getObjectByName('hand_r');
+  const grip = new THREE.Matrix4();
   for (const prop of props.values()) socket.add(prop);
   const stump = createStump();
   const trail = createSwingTrail();
@@ -85,9 +88,10 @@ export function createAxePlayer(base, parts, props, clips, onFinished) {
   const mixer = new THREE.AnimationMixer(base);
   const byName = new Map(clips.map(clip => [clip.name, clip]));
   const fitted = new Map();
+  let gameBody;
   function fittedClip(name, variant) {
-    const key = variant.path + '/' + name;
-    if (!fitted.has(key)) fitted.set(key, fitGrip(byName.get(name), variant));
+    const key = variant.path + '/' + name + (gameBody && sideClip(name) ? '/game' : '');
+    if (!fitted.has(key)) fitted.set(key, gameSideStep(fitGrip(byName.get(name), variant), gameBody));
     return fitted.get(key);
   }
   let ended = false;
@@ -135,6 +139,31 @@ export function createAxePlayer(base, parts, props, clips, onFinished) {
   }
   return {
     update, stump, trail: trail.object,
+    // 游戏导入时把挂点移到右手下。查看器仍使用根节点轨道，在斜跑抬臂前记下握点。
+    applyStride(poses, angle) {
+      const carry = current?.getClip().name.startsWith('Axe_1H_Run');
+      if (carry) {
+        hand.updateWorldMatrix(true, false);
+        socket.updateWorldMatrix(true, false);
+        grip.copy(hand.matrixWorld).invert().multiply(socket.matrixWorld);
+      }
+      for (const pose of poses) pose.apply(angle, carry ? 1 : 0);
+      if (carry) {
+        hand.updateWorldMatrix(true, false);
+        socket.matrixAutoUpdate = false;
+        socket.matrix.copy(socket.parent.matrixWorld).invert().multiply(hand.matrixWorld).multiply(grip);
+        socket.matrixWorldNeedsUpdate = true;
+      }
+    },
+    restoreStride() {
+      socket.matrixAutoUpdate = true;
+      socket.updateMatrix();
+    },
+    setGameBody(body) {
+      if (body === gameBody) return;
+      gameBody = body;
+      if (current && sideClip(current.getClip().name)) this.play(options, current);
+    },
     hasProp(path) { return props.has(path); },
     mount(path, prop) {
       props.set(path, prop);
@@ -157,7 +186,8 @@ export function createAxePlayer(base, parts, props, clips, onFinished) {
     },
     sampleGround() {
       if (options.clip.groundFrame == null) return;
-      current.time = options.clip.groundFrame / options.library.fps;
+      const frame = gameBody && sideClip(options.clip.name) ? 3 : options.clip.groundFrame;
+      current.time = frame / options.library.fps;
       mixer.update(0);
       sync();
     },

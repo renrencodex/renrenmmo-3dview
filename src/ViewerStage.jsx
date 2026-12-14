@@ -13,6 +13,8 @@ import { assetUrl, displayName, modelUrl } from './lib/assets.js';
 import { coverBody, mountShield } from './lib/characterFit.js';
 import { mountedShoes, showGround } from './lib/groundPreview.js';
 import { gameMaterials, showGameMaterials } from './lib/gamePreview.js';
+import { gameRunRate, gameSideStep, runGait, sideClip } from './lib/gameGait.js';
+import { StridePose } from './lib/stridePose.ts';
 import { createAxePlayer, fitAxe } from './lib/axe.js';
 import { createStaffPlayer } from './lib/staff.js';
 import { createMagic } from './lib/magic.js';
@@ -98,14 +100,14 @@ function clipForScale(clip, scale) {
   return variants.get(key);
 }
 
-function playCharacterClip(context, clipName) {
+function playCharacterClip(context, clipName, time = 0) {
   const clip = context.characterClips?.find(item => item.name === clipName);
   if (!clip) return;
   context.mixers = [];
   for (const root of context.animatedRoots || []) {
     const mixer = new THREE.AnimationMixer(root.object);
-    mixer.clipAction(clipForScale(clip, root.positionScale)).play();
-    mixer.update(0);
+    mixer.clipAction(gameSideStep(clipForScale(clip, root.positionScale), context.gameBody)).play();
+    mixer.setTime(time);
     context.mixers.push(mixer);
   }
   context.holdShield?.();
@@ -337,6 +339,8 @@ export default function ViewerStage({ mode, gameView, groundPreview, asset, char
   const [activeClip, setActiveClip] = useState(0);
   const [showGrid, setShowGrid] = useState(true);
   const [ground, setGround] = useState('');
+  const [strideDegrees, setStrideDegrees] = useState(0);
+  const showStride = mode === 'character' && gameView && !!runGait(characterAnimation);
   const [groundFailed, setGroundFailed] = useState(false);
   const surface = gameView && groundPreview ? ground : '';
   const [boots, setBoots] = useState(false);
@@ -400,8 +404,21 @@ export default function ViewerStage({ mode, gameView, groundPreview, asset, char
         context.skipDelta = false;
       }
       controls.update();
-      if (lighting.shadow.needsUpdate) stageFloor.update(root.children[0]);
-      renderer.render(scene, camera);
+      // 只在渲染这帧时应用，暂停、换动作和切回原素材均不改变混合器的输入。
+      const strides = context.strideAngle && context.strides;
+      try {
+        if (strides) {
+          if (context.motionPlayer?.applyStride) context.motionPlayer.applyStride(strides, context.strideAngle);
+          else for (const pose of strides) pose.apply(context.strideAngle);
+        }
+        if (lighting.shadow.needsUpdate) stageFloor.update(root.children[0]);
+        renderer.render(scene, camera);
+      } finally {
+        if (strides) {
+          for (const pose of strides) pose.restore();
+          context.motionPlayer?.restoreStride?.();
+        }
+      }
       if (context.monitor?.(document.hidden ? 0 : delta)) {
         context.monitor = null;
         setAutoLevel('smooth');
@@ -447,6 +464,7 @@ export default function ViewerStage({ mode, gameView, groundPreview, asset, char
     const token = ++loadIdRef.current;
     context.preview?.dispose();
     context.holdShield = null;
+    context.strides = null;
     setEntries(null);
     context.motionPlayer = null;
     context.hasOpponent = false;
@@ -562,6 +580,7 @@ export default function ViewerStage({ mode, gameView, groundPreview, asset, char
         }
         shoes = mountedShoes(staged, paths, valid, selection.slots);
         const parts = context.animatedRoots.slice(1).map(part => part.object);
+        context.strides = context.animatedRoots.map(({ object }) => StridePose.fromModel(object)).filter(Boolean);
         if (shield) {
           context.holdShield = mountShield(base.object, shield.object, selection.leftHand, character.id, parts);
           if (!context.holdShield) attachHandItem(base.object, shield, 'hand_l', selection.leftHand.split('/').pop(), true);
@@ -581,6 +600,7 @@ export default function ViewerStage({ mode, gameView, groundPreview, asset, char
               motion.rig, createMagic(motion.library.particles), complete, setPhase);
           } else {
             context.motionPlayer = createAxePlayer(base.object, parts, props, rigClips.value, complete);
+            context.motionPlayer.setGameBody(context.gameBody);
           }
           context.motionPlayer.play({ ...motionRef.current, variant: motion.variant });
           // Place the animated shoes on the surface, independent of the rest pose
@@ -661,7 +681,7 @@ export default function ViewerStage({ mode, gameView, groundPreview, asset, char
     return () => { loadIdRef.current++; };
   }, [loadKey, modelVisible, animationLibrary?.path, customMotion, materialMaps]);
 
-  // 比较时只换材质和灯光，保留动作时间、暂停、镜头和当前道具。
+  // 比较两种效果时保留动作时间、暂停、镜头和当前道具。
   useEffect(() => {
     const context = contextRef.current;
     setSurfaceStatus('');
@@ -794,9 +814,23 @@ export default function ViewerStage({ mode, gameView, groundPreview, asset, char
     const context = contextRef.current;
     if (context) {
       context.animationPaused = mode === 'character' && animationPaused;
-      context.playbackSpeed = mode === 'character' ? animationSpeed : 1;
+      const body = gameView ? character?.id : undefined;
+      if (context.gameBody !== body) {
+        context.gameBody = body;
+        context.motionPlayer?.setGameBody?.(body);
+        if (context.characterClips && sideClip(characterAnimation)) {
+          playCharacterClip(context, characterAnimation, context.mixers[0]?.time ?? 0);
+        }
+      }
+      context.playbackSpeed = mode === 'character' ? animationSpeed * gameRunRate(body, characterAnimation) : 1;
     }
-  }, [animationPaused, animationSpeed, mode]);
+  }, [animationPaused, animationSpeed, mode, gameView, character?.id, characterAnimation]);
+  useEffect(() => {
+    const context = contextRef.current;
+    if (!context) return;
+    context.strideAngle = showStride ? strideDegrees * Math.PI / 180 : 0;
+    context.lighting.shadow.needsUpdate = true;
+  }, [showStride, strideDegrees]);
 
   function resetView() {
     const context = contextRef.current;
@@ -844,6 +878,13 @@ export default function ViewerStage({ mode, gameView, groundPreview, asset, char
         </div>}
         <div className="stage-hint">拖拽旋转 <span>·</span> 滚轮缩放 <span>·</span> 右键平移</div>
         <div className="stage-toolbar">
+          {showStride && <label className="quality-picker stride-picker">
+            <select aria-label="跑步偏转" value={strideDegrees} onChange={event => setStrideDegrees(Number(event.target.value))}>
+              <option value="0">原步向</option>
+              <option value="45">左偏 45°</option>
+              <option value="-45">右偏 45°</option>
+            </select>
+          </label>}
           {gameView && groundPreview && <label className="quality-picker ground-picker">
             <select aria-label="预览地表" value={ground} onChange={event => setGround(event.target.value)}>
               <option value="">展台</option>

@@ -33,7 +33,7 @@ function wristPose(side, anchor, frame, reference, gripTilt) {
 
 // 与角色基础动作一样，按两套绑定姿势之间的旋转差转移 UAL 轨道。
 // 使用原骨长和按比例缩放的骨盆位移，避免小体型出现悬空或手脚拉长。
-function retarget(clip, rig, rest) {
+export function retarget(clip, rig, rest) {
   const tracks = [];
   for (const channel of clip.listChannels()) {
     const src = channel.getTargetNode();

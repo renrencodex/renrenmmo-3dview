@@ -7,6 +7,7 @@ import { Box3, Group, Quaternion, Ray, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { validateBytes } from 'gltf-validator';
 import { createAxePlayer, fitAxe } from '../src/lib/axe.js';
+import { StridePose } from '../src/lib/stridePose.ts';
 import { readGeometry, section } from '../scripts/axe/props.mjs';
 
 const material = getMaterialRoot();
@@ -63,6 +64,7 @@ for (const [id, rig] of Object.entries(library.rigs)) {
     const neck = base.getObjectByName('neck_01');
     const pelvis = base.getObjectByName('pelvis');
     const shoulders = ['upperarm_r', 'upperarm_l'].map(name => base.getObjectByName(name));
+    const strides = [base, arms].map(root => StridePose.fromModel(root));
     const torso = ['spine_02', 'spine_03'].map(name => base.getObjectByName(name));
     for (const clip of library.clips) {
       const baked = animations.find(c => c.name === clip.name);
@@ -100,6 +102,20 @@ for (const [id, rig] of Object.entries(library.rigs)) {
       for (const variant of library.variants) {
         const before = finished;
         player.play({ clip, loop: clip.loop, variant, library, rig, stump: true, effects: true });
+        if (clip.name === 'Axe_1H_Run' || clip.name === 'Axe_2H_Run') {
+          const hand = position(hands[0]), grip = position(socket);
+          for (const angle of [-Math.PI / 4, Math.PI / 4]) {
+            player.applyStride(strides, angle);
+            const palm = hands[0].localToWorld(new Vector3(...rig.palms[0]));
+            assert.ok(palm.distanceTo(socket.localToWorld(new Vector3(0, rig.spacing, 0))) < .008);
+            assert.ok(position(gloves[0]).distanceTo(position(hands[0])) < .001);
+            assert.equal(position(hands[0]).distanceTo(hand) > .03, clip.name === 'Axe_1H_Run');
+            for (const pose of strides) pose.restore();
+            player.restoreStride();
+            assert.ok(position(socket).distanceTo(grip) < 1e-6);
+            assert.ok(position(hands[0]).distanceTo(hand) < 1e-6);
+          }
+        }
         assert.equal(player.stump.visible, clip.name === 'Axe_2H_Woodcut');
         const prop = props.get(variant.path);
         const tail = variant.length * variant.origin[1] * rig.scale;

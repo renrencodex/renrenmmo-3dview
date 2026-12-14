@@ -508,7 +508,7 @@ export default function App() {
               <div className="surface-choice" role="group" aria-label="材质对比">
                 <button aria-pressed={!gameView} onClick={() => setGameView(false)}>原始素材</button>
                 <button aria-pressed={gameView} onClick={() => setGameView(true)}
-                  title="使用游戏发布的角色与服装贴图，未收录的部件保留原材质">游戏效果</button>
+                  title="使用游戏的角色与服装贴图、正常移速下的跑步节奏和横移动作">游戏效果</button>
               </div> : <span className="viewer-live"><span /> LIVE PREVIEW</span>}
             <span>{mode === 'character' ? `${character?.label || '人物'} / ${STYLE_LABELS[selection.style] || '原始角色'}` : asset?.extension.toUpperCase() || 'MODEL'}</span>
           </div>
