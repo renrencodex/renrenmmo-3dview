@@ -2,6 +2,7 @@
 import json
 import numpy as np
 import soundfile as sf
+from falls import LENGTHS
 from sources import HERE, OUTPUT, WORK
 
 TRACKS = {'title': 12, 'stonewatch': 10, 'tidebound': 10, 'valley': 15, 'ruins': 12, 'dragon': 15,
@@ -45,7 +46,7 @@ def check():
     cues = json.loads((OUTPUT / 'cues.json').read_text())
     foley = json.loads((HERE / 'foley.json').read_text())
     if cues.get('foley') != foley:
-        raise ValueError('近战或跑步参数已变更，请重新制作音效')
+        raise ValueError('近战、跑步或倒地参数已变更，请重新制作音效')
     local = set(foley['layers'])
     if local != {'punch', 'slash', 'claw', 'hurt'} or local.intersection(cues['sfx']):
         raise ValueError('原版近战声必须由游戏合成，不能被同名采样覆盖')
@@ -58,18 +59,36 @@ def check():
                 raise ValueError('缺少脚步变体 ' + shoe + ground)
     if {**cues['songs'], 'pursuit': 1, 'fury': 1} != TRACKS:
         raise ValueError('总谱与预期时长不一致')
+    if {k for k in cues['sfx'] if k.endswith('Death')} != set(LENGTHS):
+        raise ValueError('倒地音色缺失或混入本人倒地旋律')
+    read('falls', release=False)
+    read('fallsCompare', release=False)
     for bank in ('sfx', 'events'):
         wave = read(bank)
         end = 0
         for label, clips in cues[bank].items():
             if not clips:
                 raise ValueError('音色为空 ' + label)
+            if label in LENGTHS and len(clips) != (2 if label == 'ancientDragonDeath' else 3):
+                raise ValueError('倒地音色版本数量不符 ' + label)
+            variants = []
             for offset, duration in clips:
                 start, stop = round(offset*24000), round((offset+duration)*24000)
                 if start-end < 900 or stop <= start or stop > len(wave)-900:
                     raise ValueError('短音保护区或长度错误 ' + label)
                 if not np.std(wave[start:stop]) > .003:
                     raise ValueError('短音为空 ' + label)
+                if label in LENGTHS:
+                    x = wave[start:stop, 0]
+                    if duration != LENGTHS[label] or not .065 < np.std(x) < .16:
+                        raise ValueError('倒地长度或响度异常 ' + label)
+                    if any(abs(np.corrcoef(x, prev)[0, 1]) > .96 for prev in variants):
+                        raise ValueError('倒地变体重复 ' + label)
+                    variants.append(x)
+                    if label == 'otherPlayerDeath':
+                        lead = foley['falls']['playerLeadSeconds']
+                        if abs(np.argmax(abs(x))/24000 - lead) > .018:
+                            raise ValueError('人物落地峰值未对齐动作')
                 end = stop
     actual = {p.name for p in OUTPUT.iterdir() if p.is_file()}
     if expected != actual:

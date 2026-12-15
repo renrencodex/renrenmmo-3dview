@@ -298,7 +298,9 @@ python scripts/audio/preview.py
 - **来源**。[采样清单](scripts/audio/sources.json)记录 84 个输入文件及 SHA-256，来自 [VSCO 2 CE](https://github.com/sgossner/VSCO-2-CE)、Kenney 的 [RPG Audio](https://kenney.nl/assets/rpg-audio)、[Impact Sounds](https://kenney.nl/assets/impact-sounds)、[Interface Sounds](https://kenney.nl/assets/interface-sounds) 和 Thimras 的 [Park Ambiences](https://opengameart.org/content/park-ambiences)。第三方采样适用 CC0 1.0。三条长录音只取各自开头 12 MiB，其余输入校验完整文件。首次获取需要联网，验证后缓存在 `.material-work/audio/raw/`，不写进只读 3D 原库。
 - **编辑**。[总谱](scripts/audio/score.py)编排旋律、和声、配器、打击乐和事件短曲。[音效](scripts/audio/effects.py)处理动作、怪物、环境和界面反馈。[混音](scripts/audio/studio.py)负责乐器、变调、空间混响和编码。已有完整成品时可以用 `build.py --effects` 快速重建短音、短曲和环境声，或用 `build.py --music` 重建长曲和战鼓。共享采样或工具变动后要完整重建。
 - **同步**。执行 `verify.py` 检查采样格式、时长、分段衔接、峰值和图集保护区。在游戏仓库运行 `node tools/models/build-audio.mjs` 同步 `.material-work/audio/release/`，再运行 `node tools/models/build-audio.mjs --check` 核对。游戏只依赖提交的 MP3、时间表与指纹，未配置离线工具的玩家也能正常使用。
+- **单独校验成品**。保留 `.material-work/audio/release/` 及其上一级目录中的 MP3 长曲与选段，即可执行 `python scripts/audio/verify.py`。仅校验时无需 `raw/`。用 `python -B test/test_audio_verify.py` 在隔离目录复测，原始录音留在制作机原处。
 - [原版近战与脚步](scripts/audio/foley.json)保存四种原版打击声的配方、混音和跑步增益，由制作脚本写入 `cues.json`。游戏已执行 `pnpm install` 并同步音效后，可在本库运行 `python scripts/audio/preview.py --game /游戏仓库绝对路径`，由游戏的 `synth.ts` 合成 48 kHz 原声并加入试听包。游戏运行时按设备采样率合成。
+- [倒地音效](scripts/audio/falls.py)按体型和材质制作。七种普通怪物和其他玩家各有三个版本，巨龙有两个版本，共 26 段。玩家的衣料声提前 0.10 秒开始，重音对准两种倒地动作的触地帧。混音与动作时刻在 `foley.json` 的 `falls` 中维护。试听包内的 `falls.mp3` 收录全部版本，`fallsCompare.mp3` 逐类对比八种怪物的旧版和新版。游戏短音图集共 65 种采样音效、110 段，试听选段单独存放。
 
 ## 素材同步与验收
 

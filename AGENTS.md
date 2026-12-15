@@ -41,6 +41,8 @@
 
 [七桥之声](README.md#七桥之声)的外部音频输入按 `scripts/audio/sources.json` 获取并校验。缓存、分段与试听包只写入 `.material-work/audio/`，不改 3D 原库，不经静态服务公开工作目录。在本库维护总谱、音色和试听页，游戏侧只同步发布文件，不能手改 MP3 或偏移表。原版近战配方和脚步混音以 `scripts/audio/foley.json` 为准，不要把同名近战采样打入游戏图集。同步后运行 `python scripts/audio/preview.py --game /游戏仓库绝对路径` 核对合成声与跑步试听。验收时区分自动指标、浏览器实际播放记录和主观听感。
 
+倒地声用 `scripts/audio/falls.py` 的独立随机序列制作，七类普通怪物和其他玩家各三段，巨龙两段。其他玩家使用 `otherPlayerDeath`，本人保留游戏合成的 `playerDeath`。增益、触地时间、提前量、胜利短曲延迟和备用音色在 `foley.json` 的 `falls` 中维护。改动后核对 `verify.py` 的时长、波形、触地重音和游戏侧动作测试，重新生成两条试听选段。校验成品不能加载会打开原始采样包的制作代码。修改音频制作依赖后用 `python -B test/test_audio_verify.py` 核对无原始采样时的校验流程。
+
 ## 动作开发
 
 - 在 `poses.mjs` 修改关键帧、循环和事件，在对应的 `rig.mjs` 调整姿势约束。双手道具映射在 `scripts/axe/props.mjs`，法杖几何在 `scripts/staff/models.mjs`。新增法杖时同步检查服务端接受的文件名。

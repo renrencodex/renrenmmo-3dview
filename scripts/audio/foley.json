@@ -6,6 +6,19 @@
     "hurt": { "gain": 0.8, "jitter": 0.05 },
     "step": { "gain": 0.56, "jitter": 0.08 }
   },
+  "falls": {
+    "monster": { "gain": 0.38, "jitter": 0.025 },
+    "otherPlayerDeath": { "gain": 0.42, "jitter": 0 },
+    "ancientDragonDeath": { "gain": 0.65, "jitter": 0.015 },
+    "impactSeconds": { "Death01": 0.933, "Death02": 1.133 },
+    "playerLeadSeconds": 0.1,
+    "victoryDelaySeconds": 0.75,
+    "fallback": [
+      { "type": "noise", "pass": "low", "from": 640, "to": 180, "duration": 0.23, "attack": 0.008, "decay": 0.055, "gain": 0.78 },
+      { "type": "sine", "from": 118, "to": 52, "duration": 0.25, "attack": 0.006, "decay": 0.055, "gain": 0.62 },
+      { "type": "noise", "pass": "band", "from": 1240, "to": 390, "at": 0.018, "duration": 0.18, "decay": 0.038, "gain": 0.15 }
+    ]
+  },
   "layers": {
     "punch": [
       { "type": "sine", "from": 170, "to": 60, "duration": 0.14, "decay": 0.035, "gain": 1 },

@@ -4,6 +4,7 @@ import numpy as np
 from sources import HERE
 from studio import RATE, OUTPUT, WORK, mix, read, pitch, taper, rms, peak, note, band, seconds, time, encode
 from score import fanfares
+import falls
 
 rng = np.random.default_rng(519)
 clips = {}
@@ -194,6 +195,15 @@ def build():
     ambience()
     # 保留分层挥击的试听选段和原随机序列，游戏只发布实际使用的采样。
     foley = json.loads((HERE / 'foley.json').read_text())
+    # 原有倒地声留作对比，先生成它们以保持预警和环境声的随机序列。
+    old = {key: clips.pop(key)[0] for key in falls.LENGTHS if key in clips}
+    falls.record(clip, foley['falls']['playerLeadSeconds'])
+    def gain(key):
+        return foley['falls'].get(key, foley['falls']['monster'])['gain']
+    pairs = [wave for key, before in old.items() for wave in (before*.6, clips[key][0]*gain(key))]
+    encode(WORK/'fallsCompare.mp3', np.concatenate([np.pad(x, (0, seconds(.38))) for x in pairs]), 128)
+    reel = [np.pad(x*gain(key), (0, seconds(.22))) for key in falls.LENGTHS for x in clips[key]]
+    encode(WORK/'falls.mp3', np.concatenate(reel), 128)
     alternate = set(foley['layers']) | {'bladeHit', 'axeHit', 'greatAxeHit', 'hammerHit', 'maulHit',
                                         'armorBreak', 'repel'}
     short = atlas('sfx', {k: v for k, v in clips.items()

@@ -39,6 +39,7 @@ for ground, title in zip('Grass Dirt Wet Wood Stone'.split(), '草地 泥路 水
 for actor, title in zip('wolf slime mushroom bull ghost skullGhost demon ancientDragon'.split(),
                         '灰脊狼 沼泽软泥 孢子菇怪 荒原蛮牛 游荡幽魂 骷髅幽魂 裂隙恶魔 远古巨龙'.split(), strict=True):
     SOUNDS.update({actor+'Attack': title+' · 出手', actor+'Death': title+' · 倒下'})
+SOUNDS['otherPlayerDeath'] = '其他玩家 · 倒地'
 
 
 def original_hits(game):
@@ -90,6 +91,11 @@ def export(game=None):
             sf.write(path, np.asarray(hits[key])*mix[key]['gain'], 48000)
             add('动作音效', path, name, '原版合成 · '+key)
     add('动作音效', WORK / 'effects.mp3', '备选音效选段', '含旧的分层挥击与怪物出手，供对比试听。')
+    for key, title, scene in [
+        ('falls', '倒地声 · 全部 26 段', '狼、软泥、菇怪、蛮牛、幽魂、骷髅幽魂、恶魔、其他玩家、巨龙，按游戏基础音量播放。'),
+        ('fallsCompare', '怪物倒地 · 新旧对比', '七类普通怪和巨龙，逐类先播放旧版，再播放新版。'),
+    ]:
+        add('动作音效', WORK / (key+'.mp3'), title, scene)
     for bank, group, labels in [('events', '战鼓与短曲', SHORT), ('sfx', '动作音效', SOUNDS)]:
         cues = timeline[bank]
         wave, rate = sf.read(OUTPUT / (bank+'.mp3'))
