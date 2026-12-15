@@ -7,7 +7,8 @@ import { groundSources } from './ground.mjs';
 import { decode } from './materials/glb.mjs';
 import { getMaterialRoot } from '../server/material-paths.js';
 import { characterIds } from '../server/characters.js';
-import { channels, styles, previewFiles, groundFiles, professionModels, professionReferences } from '../server/preview-files.js';
+import { validateEquipment } from '../server/equipment.js';
+import { equipmentModels, equipmentIcons, channels, styles, previewFiles, groundFiles, professionModels, professionReferences } from '../server/preview-files.js';
 
 const root = fs.realpathSync(getMaterialRoot());
 const client = path.resolve(process.argv.slice(2).find(arg => arg !== '--check') ?? '../renrenmmo', 'packages/client');
@@ -132,7 +133,43 @@ for (const name of [...professionModels, ...professionReferences]) {
   models.set(path.basename(name), data);
 }
 
-// 仅维护握点数字，图片留在本机。逐文件替换，拒绝经目录链接写入素材库。
+// 新包可以独立缺省。更新时必须是全套装备、图标和六份已发布的人物。
+const atlasDir = path.resolve(client, '../../local-assets/atlas');
+const atlas = JSON.parse(fs.readFileSync(path.join(atlasDir, 'manifest.json')));
+const { files, ...equipment } = atlas;
+verify(fs.readFileSync(new URL('../src/lib/skinSeams.ts', import.meta.url)), sha(fs.readFileSync(path.join(client,'src/skinSeams.ts'))), '服装接缝');
+if (Object.keys(files).length !== equipmentModels.length + equipmentIcons.length) throw Error('游戏装配文件数量不符');
+for (const file of equipmentModels) {
+  const data = read(file);
+  verify(data, files['models/' + file], file);
+  const {json} = decode(data);
+  if ([...(json.buffers || []), ...(json.images || [])].some(entry => entry.uri)) throw Error('职业模型引用外部文件 ' + file);
+  models.set(path.basename(file), data);
+}
+for (const name of equipmentIcons) {
+  const file = name === 'sword.webp' ? name : 'ui/' + name;
+  const data = fs.readFileSync(path.join(name === file ? atlasDir : path.join(client, 'public'), file));
+  verify(data, files[file], file);
+  if (data.toString('ascii',8,12) !== 'WEBP') throw Error('装备图标格式异常 ' + name);
+  textures.set(name, data);
+}
+for (const body of equipment.bodies) {
+  body.index = equipment.bodies.indexOf(body);
+  body.id = characterIds.find(id => id.toLowerCase() === body.type + '_' + body.sex);
+  const {json} = decode(models.get(body.file));
+  body.sockets = {};
+  for (const name of ['Weapon_R','Pistol_R','Shield_L']) {
+    const index = json.nodes.findIndex(n => n.name === name);
+    const parent = name === 'Shield_L' ? 'hand_l' : 'hand_r';
+    if (!json.nodes.find(n => n.name === parent)?.children.includes(index)) throw Error('游戏挂点缺少父骨骼 ' + name);
+    const {translation:position,rotation} = json.nodes[index];
+    body.sockets[name] = {parent,position,rotation};
+  }
+  body.clips = json.animations.map(a => a.name);
+}
+validateEquipment(equipment);
+
+// 图片、装备表和衍生模型留在本机。逐文件替换，拒绝经目录链接写入素材库。
 const base = fs.realpathSync(generated);
 if (base === root || base.startsWith(root + path.sep) || root.startsWith(base + path.sep) || fs.lstatSync(generated).isSymbolicLink())
   throw Error('预览产物不能写入素材库或链接目录');
@@ -153,6 +190,7 @@ function replace(file, data) {
 }
 for (const [file, bytes] of models) replace(path.join(directory, file), bytes);
 for (const [file, bytes] of textures) replace(path.join(directory, file), bytes);
+replace(path.join(directory, 'equipment.json'), JSON.stringify(equipment) + '\n');
 replace(path.join(generated, 'shield-grips.json'), JSON.stringify(grips, (key, value) =>
   typeof value === 'number' ? Number(value.toFixed(8)) : value, 2).replace(/\[\s+([-0-9.,\s]+)\]/g,
   (_, values) => '[' + values.trim().replace(/,\s+/g, ', ') + ']') + '\n');

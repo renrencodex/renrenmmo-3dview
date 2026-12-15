@@ -4,7 +4,8 @@ import { indexThumbnails, thumbnailDir } from './thumbnails.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { previewFiles, groundFiles, professionFiles } from './preview-files.js';
+import { validateEquipment, indexEquipment } from './equipment.js';
+import { equipmentFiles, previewFiles, groundFiles, professionFiles } from './preview-files.js';
 import { readAudioCatalog } from './audio-preview.js';
 import { characterIds, characterLabels } from './characters.js';
 import { walk, indexTextures } from './material-files.js';
@@ -19,6 +20,7 @@ const axeDirectory = fileURLToPath(new URL('../generated/animations/TwoHandAxe/'
 const staffDirectory = fileURLToPath(new URL('../generated/animations/Staff/', import.meta.url));
 const gameDirectory = path.join(project, 'generated/game-preview');
 const gameTextures = new Map(previewFiles.map(name => ['@preview/' + name, name]));
+const equipmentAssets = new Map(equipmentFiles.map(name => ['@preview/' + name, name]));
 const professionAssets = new Map(professionFiles.map(name => ['@preview/' + name, name]));
 const groundTextures = new Map(groundFiles.map(name => ['@preview/' + name, name]));
 function hasGamePreview(files) {
@@ -82,10 +84,11 @@ function makeCatalog() {
     kinds.set(file.kind, (kinds.get(file.kind) || 0) + 1);
   }
   const config = makeConfigurator(files, fileMap);
-  // 道具目录中也有主手物品。保留装备包原有统计，另列能搭配的人物道具。
-  config.handProps = labels.handProps.map(p => fileMap.get(p)).filter(file => file?.kind === 'model')
-    .map(file => ({ path:file.path, name:file.stem, pack:file.pack, shield:false }));
-  for (const item of [...config.parts, ...config.hair, ...config.characters, ...config.handItems, ...config.handProps, ...config.outfits]) {
+  if (hasGamePreview([...equipmentFiles, 'equipment.json'])) {
+    config.equipment = validateEquipment(JSON.parse(fs.readFileSync(path.join(gameDirectory, 'equipment.json'))));
+  }
+  indexEquipment(config, files, labels);
+  for (const item of [...config.parts, ...config.hair, ...config.characters, ...config.handItems, ...config.outfits]) {
     const file = fileMap.get(item.full || item.path);
     if (file) Object.assign(item, { thumbnail: file.thumbnail, names: file.names, keys: file.keys });
   }
@@ -142,25 +145,10 @@ function makeConfigurator(files, fileMap) {
       ? file.path.match(/^人物\/发型\/(男|女)\/(Hair_.+)\.glb$/)
       : file.path.match(/^Universal Base Characters\[Source\]\/Hairstyles\/Rigged to Head Bone\/glTF \(Godot -Unreal\)\/(Male|Female)\/(Hair_.+)\.(?:gltf|glb)$/);
     if (hairMatch) hair.push({ path: file.path, gender: ({男:"Male", 女:"Female"})[hairMatch[1]] || hairMatch[1], name: hairMatch[2], teen: hairMatch[2].endsWith('_Teen') });
-    if (/^装备\/[^/]+\/[^/]+\.glb$/.test(file.path)) {
-      handItems.push({ path:file.path, name:file.stem, pack:file.path.split('/')[1], shield:/shield/i.test(file.stem) });
-    } else if (['.fbx', '.glb'].includes(file.extension) && (
-      file.path.startsWith('Medieval Weapons Pack by Quaternius/FBX/') ||
-      file.path.startsWith('Ultimate RPG Items Pack/FBX/') ||
-      file.path.startsWith('Ultimate Gun Pack/FBX/')
-    ) && !file.path.slice(file.pack.length + 1).includes('/Accessories/')) {
-      handItems.push({ path: file.path, name: file.stem, pack: file.pack, shield: /shield/i.test(file.stem) });
-    }
   }
   const axeLibrary = readAxeLibrary(characters, fileMap);
-  for (const variant of axeLibrary?.variants || []) {
-    if (handItems.some(item => item.path === variant.path)) continue;
-    const file = fileMap.get(variant.path);
-    handItems.push({ path: file.path, name: file.stem, pack: file.pack, shield: false });
-  }
   parts.sort((a, b) => a.name.localeCompare(b.name));
   hair.sort((a, b) => a.name.localeCompare(b.name));
-  handItems.sort((a, b) => a.name.localeCompare(b.name));
   return {
     characters, parts, outfits, hair, handItems, gamePreview: hasGamePreview(previewFiles), groundPreview: hasGamePreview(groundFiles), professionPreview: hasGamePreview(professionFiles),
     animationLibrary: readAnimationLibrary(fileMap),
@@ -268,13 +256,14 @@ function handleAsset(req, res, url) {
   const staff = staffLibrary && [...Object.values(staffLibrary.rigs), ...staffLibrary.variants]
     .find(r => r.path === relative);
   const generated = axe || staff;
-  const profession = catalog.summary.config.professionPreview && professionAssets.get(relative);
+  const profession = (catalog.summary.config.professionPreview && professionAssets.get(relative)) ||
+    (catalog.summary.config.equipment && equipmentAssets.get(relative));
   const texture = (catalog.summary.config.gamePreview && gameTextures.get(relative)) ||
     (catalog.summary.config.groundPreview && groundTextures.get(relative));
   const audio = catalog.audio.files.get(relative);
   const thumbnail = catalog.thumbnails.get(relative);
   const file = relative.startsWith('@thumb/') ? thumbnail : relative.startsWith('@audio/') ? audio
-    : profession ? { path: profession, kind: 'model' } : texture ? { path: texture, kind: 'image' } : generated ? { path: generated.file, kind: 'model' }
+    : profession ? { path: profession, kind: profession.endsWith('.webp') ? 'image' : 'model' } : texture ? { path: texture, kind: 'image' } : generated ? { path: generated.file, kind: 'model' }
     : catalog.fileMap.get(relative) || catalog.lowerMap.get(relative.toLowerCase()) || catalog.findTexture(relative);
   if (!file) { res.writeHead(404); res.end('Asset not found'); return true; }
   const fetchSite = req.headers['sec-fetch-site'];

@@ -349,3 +349,31 @@ dialog dt{color:var(--gold)}
   .brand span,.nav-tools .reload{display:none}
   .timeline-actions button{min-width:35px}
 }
+
+.usage-selects{grid-template-columns:1.35fr 1fr}
+.professions .panel h3 small,.loadout small{font-weight:400;letter-spacing:0;color:var(--muted);font-size:12px}
+.professions .body-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.professions :is(.body-grid,.tier-grid,.action-grid) button{font-size:13px;min-height:37px;padding:6px 3px}
+.professions .linked{margin-top:18px}
+.gear-slots,.gear-list{display:grid;gap:6px}
+.gear-slots{grid-template-columns:repeat(2,minmax(0,1fr))}
+.gear-list{margin-top:10px}
+.panel :is(.gear-slots,.gear-list) button{display:flex;justify-content:flex-start;text-align:left;gap:7px;padding:7px;background:#202a26;border-color:var(--line);min-width:0}
+.gear-icon{display:block;width:38px;height:38px;flex:none;background:#141c19 no-repeat;border-radius:6px;box-shadow:inset 0 0 0 1px #4d5951}
+.gear-icon.fine{box-shadow:inset 0 0 0 1px #639e77}
+.gear-icon.rare{box-shadow:inset 0 0 0 1px #6b9cc7}
+.gear-icon.legendary{box-shadow:inset 0 0 0 1px #d7a156;background-color:#31291c}
+.gear-slots .gear-icon{width:28px;height:28px}
+:is(.gear-list,.gear-slots) button>span:last-child{display:grid;min-width:0;gap:2px}
+.gear-slots strong,.gear-list strong{font-size:13px;font-weight:550;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gear-slots strong{font-size:12px}
+.gear-slots small,.gear-list code{font-size:11px;color:var(--muted);line-height:1.25}
+.gear-list code{background:none;padding:0}
+@media(max-width:1060px){.gear-slots{grid-template-columns:repeat(auto-fit,minmax(134px,1fr))}.gear-list{grid-template-columns:repeat(auto-fit,minmax(185px,1fr))}}
+.catalog-options{grid-column:1/-1;display:grid;gap:6px}
+@media(max-width:1060px),(max-height:530px) and (orientation:landscape){
+  .catalog-options{display:flex;gap:3px}
+  .catalog-options .catalog-selects{display:contents}
+  .catalog-options select{flex:1;padding-inline:3px}
+  .catalog-options .usage-selects select:first-child{flex:1.35}
+}

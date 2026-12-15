@@ -1,0 +1,109 @@
+import { AnimationMixer, LoopOnce } from 'three';
+import { clone } from 'three/addons/utils/SkeletonUtils.js';
+import { makeArmor, handModel, mountQuiver, shieldFingers } from './equipmentFit.js';
+import { ProfessionPose } from './professionPose.ts';
+import { skinSeams } from './skinSeams.ts';
+import { skillSeconds } from './professions.js';
+import { gameSideStep } from './gameGait.js';
+
+const preview = file => '@preview/' + file;
+export function modelPaths(body, gear, action) {
+  const paths = new Set([preview(body.file)]);
+  for (const item of Object.values(gear)) paths.add(preview(item.worn?.[body.sex].file || item.file));
+  if (gear.mainHand?.kind === 'bow') paths.add(preview('quiver.glb'));
+  if (action.rig) paths.add(action.rig.path);
+  return [...paths];
+}
+
+function copyMaterials(root, hidden = new Set()) {
+  root.traverse(node => {
+    if (!node.isMesh) return;
+    const copy = material => {
+      const next = material.clone();
+      next.visible = !hidden.has(material.name);
+      if (/^(Skin|Shirt|UpperSleeves|LowerSleeves|Hands|Pants|Boots)$/.test(material.name)) {
+        next.color.setHex(0xeccfb8);
+        next.metalness = 0;
+      }
+      return next;
+    };
+    node.material = Array.isArray(node.material) ? node.material.map(copy) : copy(node.material);
+    if (node.isSkinnedMesh) node.frustumCulled = false;
+  });
+}
+
+// 待全部文件就绪后再替换上一个完整实例。换装时保留源 GLB，实例只拥有自己的骨架和材质。
+export function dressProfession(models, body, gear, action) {
+  const source = file => models.get(preview(file));
+  const human = source(body.file);
+  const root = clone(human.scene);
+  const armor = Object.values(gear).filter(i => i.worn);
+  const hidden = new Set(armor.flatMap(i => i.worn[body.sex].covers));
+  copyMaterials(root,hidden);
+  const seams = skinSeams(root);
+  seams?.update(hidden);
+  const mixer = new AnimationMixer(root);
+  function dispose() {
+    mixer.stopAllAction();
+    mixer.uncacheRoot(root);
+    root.removeFromParent();
+    seams?.dispose();
+    root.traverse(node => {
+      node.skeleton?.dispose();
+      if (node.material) for (const material of [node.material].flat()) material.dispose();
+    });
+  }
+  try {
+    for (const item of armor) root.add(makeArmor(root,source(item.worn[body.sex].file).scene,item,body.sex));
+    const library = action.rig ? models.get(action.rig.path) : human;
+    let bow, hold;
+    for (const item of [gear.mainHand,gear.offHand].filter(Boolean)) {
+      const mount = handModel(source(item.file).scene.clone(),item,body,action.rig?.scale);
+      let socket = root.getObjectByName(item.socket);
+      if (action.rig && item.motion) {
+        const name = item.kind === 'staff' ? 'StaffSocket' : 'AxeSocket';
+        const marker = library.scene.getObjectByName(name);
+        socket = marker.clone(false);
+        root.getObjectByName(marker.parent.name).add(socket);
+      }
+      socket.add(mount);
+      if (item.kind === 'shield') hold = shieldFingers(root,socket.userData.shieldGripPose);
+      if (item.kind === 'bow') {
+        bow = mount;
+        const bag = source('quiver.glb').scene.clone();
+        copyMaterials(bag);
+        mountQuiver(root,bag,body);
+      }
+    }
+    const pose = new ProfessionPose(root);
+    const sequence = action.sequence.map(name => {
+      const clip = library.animations.find(c => c.name === name);
+      if (!clip) throw Error('缺少动作 ' + name);
+      return action.rig ? gameSideStep(clip,body.id) : clip;
+    });
+    const duration = skillSeconds[action.id] || sequence.reduce((sum,c) => sum + c.duration,0);
+    let active;
+    function sample(time) {
+      pose.restore();
+      let index = 0, local = time;
+      while (index < sequence.length - 1 && local >= sequence[index].duration) local -= sequence[index++].duration;
+      const clip = sequence[index];
+      if (active?.getClip() !== clip) {
+        active?.stop();
+        active = mixer.clipAction(clip).reset().setLoop(LoopOnce,1).play();
+        active.clampWhenFinished = true;
+      }
+      active.paused = false;
+      mixer.setTime(Math.max(0,Math.min(local,clip.duration - 1e-6)));
+      if (action.pose || bow) {
+        pose.start(action.pose || '');
+        pose.apply(action.pose ? time : 1,root,bow);
+      }
+      hold?.();
+    }
+    return { root, duration, sample, dispose };
+  } catch (error) {
+    dispose();
+    throw error;
+  }
+}

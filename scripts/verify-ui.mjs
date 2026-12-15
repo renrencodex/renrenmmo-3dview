@@ -80,17 +80,33 @@ try {
   assert.equal(await el('.view-title strong').textContent(),'裂隙追风弓');
   await choose('暂停');
   const count = requests.length;
-  await click('.tier-grid button');
+  await click('.tier-grid button:nth-child(3)');
+  await ready();
+  assert.equal(await el('.gear-slots button[aria-label="胸部"] strong').textContent(),'游侠之风皮甲');
+  await click('[data-item="bow_1"]');
   await ready();
   assert.equal(requests.slice(count).filter(path => /human_|quiver/.test(path)).length,0);
   await choose('箭雨');
   await choose('骑士');
   await ready();
   await choose('神圣壁垒');
+  await ready();
+  await choose('少女');
+  await ready();
+  await choose('暂停');
+  await page.waitForTimeout(170);
+  const knightTime = await time();
+  await choose('副手');
+  await click('[data-item="dragon_shield"]');
+  await ready();
+  assert.ok(Math.abs(await time() - knightTime) < .01);
+  assert.equal(await el('.gear-slots [aria-label="副手"] strong').textContent(),
+    await el('[data-item="dragon_shield"] strong').textContent());
   await choose('战士');
   await ready();
-  assert.equal(await el('.timeline').count(),0);
-  await click('.skill-grid button:nth-child(2)');
+  assert.equal(await el('.timeline strong').textContent(),'持械待机');
+  assert.equal(await el('.view-title strong').textContent(),'巡路短剑');
+  await click('.action-grid button:nth-child(2)');
   await ready();
   await choose('法师');
   await ready();
@@ -100,6 +116,15 @@ try {
   await ready();
   assert.equal(await el('.view-title strong').textContent(),'白蜡短弓');
   assert.equal(await el('.timeline strong').textContent(),'箭雨');
+  await click('[data-item="mage_pistol_2"]');
+  await ready();
+  assert.equal(await el('.timeline strong').textContent(),'持枪待机');
+  assert.equal(await el('.action-grid button:has-text("箭雨")').count(),0);
+  await choose('骑士');
+  await ready();
+  assert.equal(await el('.body-grid [aria-pressed=true]').textContent(),'少女');
+  assert.equal(await el('.timeline strong').textContent(),'神圣壁垒');
+  assert.ok(Math.abs(await time() - knightTime) < .01);
   await size(844,390);
   const replay = await el('[aria-label="重播动作"]').boundingBox();
   assert.ok(replay.y + replay.height <= 390);
@@ -121,6 +146,12 @@ try {
   await el('.search input').fill('青铜剑');
   await el('.asset-card:has-text("青铜剑")').waitFor();
   await ready();
+  await el('.search input').fill('药水');
+  await el('[aria-label="素材用途"]').selectOption('prop');
+  await el('.asset-card').first().waitFor();
+  await page.waitForFunction(() => document.querySelector('.view-title strong')?.textContent.includes('药水'));
+  assert.equal(await el('a[href*="equip="]').count(),0);
+  await el('[aria-label="素材用途"]').selectOption('');
   await el('.search input').fill('Staff_Run');
   await el('.related a:has-text("持杖奔跑")').waitFor();
   await size(390,844);
@@ -141,6 +172,22 @@ try {
   await el('[aria-label="取消静音"]').waitFor();
   assert.equal(await el('.sound-current').getAttribute('data-status'),'idle');
   console.log('移动端音轨选择、版本、原创标记、静音恢复及禁止自动播放通过');
+  // 模拟分享链接在未安装职业包的另一台图鉴上打开，再刷新检查会话恢复。
+  await size(1366,768);
+  await page.route('**/api/summary', async route => {
+    const response = await route.fetch();
+    const json = await response.json();
+    delete json.config.equipment;
+    await route.fulfill({ response, json });
+  });
+  await go('?view=assets&usage=equipment&profession=knight');
+  await el('.asset-card').first().waitFor();
+  assert.equal(await el('[aria-label="适用职业"]').count(),0);
+  assert.equal((await state('catalog')).profession,'');
+  await page.reload();
+  await el('.asset-card').first().waitFor();
+  assert.equal(await el('[aria-label="素材用途"]').inputValue(),'equipment');
+  console.log('缺少职业包时清除旧职业筛选，保留装备用途通过');
   assert.deepEqual(errors,[]);
 } catch (error) {
   console.error(page.url(),errors,await el('body').innerText().then(s => s.slice(-260)));

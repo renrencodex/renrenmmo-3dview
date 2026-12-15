@@ -79,7 +79,8 @@ test('catalog indexes every public material pack and configurator parts', async 
     assert.equal(summary.config.parts.length, 64);
     assert.equal(summary.config.outfits.length, 12);
     assert.equal(summary.config.hair.length, 32);
-    assert.equal(summary.config.handItems.length, 174);
+    if (summary.config.equipment) assert.equal(summary.config.handItems.length, 34);
+    assert.ok(summary.config.handItems.every(item => item.itemId || item.dedicated || item.shield || item.bowTier));
     assert.ok(summary.config.handItems.every(item => item.path.endsWith('.glb')));
   } else {
     assert.ok(summary.total > 8000);
@@ -211,7 +212,7 @@ test('each avatar has an independent read-only preview of the twenty-one axe cli
   assert.deepEqual([jump.takeoffFrame, jump.landingFrame, jump.loop], [10, 28, false]);
   assert.equal(variants.length, 10);
   for (const variant of variants) {
-    assert.ok(config.handItems.some(item => item.path === variant.path));
+    assert.equal(config.handItems.some(item => item.path === variant.path), !variant.path.includes('Pickaxe'));
     assert.ok(variant.radii.r > 0 && variant.radii.l > 0);
   }
   const headers = { 'sec-fetch-site': 'same-origin', 'sec-fetch-dest': 'empty' };
@@ -430,4 +431,51 @@ test('缩略图仅支持已登记的同源预览', async () => {
   assert.equal((await request(url)).status,403);
   assert.equal((await request(url+'?download','GET',headers)).status,403);
   assert.equal((await request(url,'POST',headers)).status,405);
+});
+
+test('职业原件按游戏当前的模型和节点反查，保留跨职业共用部件', async t => {
+  if (!catalog.config.equipment) return t.skip('未安装职业预览包');
+  const query = async (profession, q = '') => JSON.parse((await request('/api/assets?' +
+    new URLSearchParams({ usage:'clothing', profession, q, pageSize:100 }))).body).items;
+  const warrior = await query('adventurer');
+  assert.equal(warrior.length,24);
+  assert.ok(!warrior.some(f => /Wizard_(Body|Legs)|Knight_(Body_Armor|Head_Armet)/.test(f.stem)));
+  const chest = await query('adventurer','pioneer_chest');
+  assert.equal(chest.length,2);
+  assert.ok(chest.every(f => f.stem.endsWith('_Knight_Body_Cloth') && f.names.includes('拓荒者锁甲')));
+  assert.equal((await query('mage','pioneer_chest')).length,0);
+  assert.equal((await query('knight','Knight_Head_Armet')).length,2);
+  for (const role of catalog.config.equipment.classes) {
+    const shared = await query(role.id,'scavenger_hands');
+    assert.equal(shared.length,2);
+    assert.ok(shared.every(f => f.stem.endsWith('_Wizard_Arms')));
+  }
+});
+
+test('装备与道具分开索引，只允许固定的职业预览文件', async t => {
+  const { equipment, handItems } = catalog.config;
+  if (!equipment) return t.skip('未安装职业预览包');
+  const headers = { 'sec-fetch-site':'same-origin', 'sec-fetch-dest':'empty' };
+  const query = async params => JSON.parse((await request('/api/assets?pageSize=100&' + params)).body);
+  assert.equal((await query('usage=weapon')).total,34);
+  assert.equal((await query('usage=clothing')).total,76);
+  assert.equal((await query('usage=equipment')).total,110);
+  assert.equal((await query('usage=prop')).total,364);
+  const props = (await query('usage=prop&q=Potion')).items;
+  assert.ok(props.length && props.every(p => !handItems.some(hand => hand.path === p.path)));
+  assert.ok(handItems.some(hand => hand.name === 'Sword_Bronze'));
+  assert.equal((await query('usage=weapon&profession=archer&q=Bow')).total,6);
+  assert.equal((await query('usage=weapon&profession=knight&q=Bow')).total,0);
+  assert.equal((await query('usage=weapon&profession=knight&q=Shield')).total,5);
+  assert.equal((await query('usage=prop&profession=archer')).total,0);
+  for (const file of ['equipment.json','item_potion.glb','../atlas/manifest.json','human_male_fake.glb']) {
+    assert.equal((await request(assetUrl('@preview/' + file),'GET',headers)).status,404);
+  }
+  for (const file of ['item_blade_1.glb','item_mage_staff_7.glb','female_ranger.glb','pistol_3.webp']) {
+    const url = assetUrl('@preview/' + file);
+    assert.equal((await request(url,'GET',headers)).status,200);
+    assert.equal((await request(url + '?download=1','GET',headers)).status,403);
+    assert.equal((await request(url,'POST',headers)).status,405);
+    assert.equal((await request(url)).status,403);
+  }
 });

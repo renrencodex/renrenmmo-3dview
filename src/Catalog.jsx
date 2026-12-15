@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Grid3X3, Menu, Search } from './icons.jsx';
+import { professionUrl } from './lib/professions.js';
 import { assetRole, assetUrl, displayName, formatSize, KIND_LABELS, PACK_LABELS } from './lib/assets.js';
 import { api, parameters, recent, shareUrl, useKey, useMemory, useScroll } from './lib/workspace.js';
 import { usePlayback } from './usePlayback.js';
 import { Copy, Studio, Thumb } from './Studio.jsx';
 import ViewerStage from './ViewerStage.jsx';
 
-const filters = { scope:'model', q:'', pack:'', format:'', sort:'', page:1, pageSize:30, recent:false };
+const filters = { usage:'', profession:'', scope:'model', q:'', pack:'', format:'', sort:'', page:1, pageSize:30, recent:false };
 const titleOf = file => file?.names?.[0] || displayName(file?.name || '');
 
 function DocumentPreview({ asset }) {
@@ -62,7 +63,8 @@ function AssetInfo({ asset, config, related }) {
     <h3>素材详情</h3>
     <h2>{titleOf(asset)}</h2>
     <p>{KIND_LABELS[asset.kind]} · {formatSize(asset.size)} · {asset.extension}</p>
-    {role && <a className="primary" href={'?equip=' + encodeURIComponent(asset.path)}>加入人物搭配</a>}
+    {role?.value.bowTier ? <a className="primary" href={professionUrl('bow',{tier:role.value.bowTier})}>前往游侠试穿</a>
+      : role && <a className="primary" href={'?equip=' + encodeURIComponent(asset.path)}>加入人物搭配</a>}
     <h3>文件位置</h3><code className="path">{asset.path}</code>
     <div className="actions"><Copy text={asset.name}>复制文件名</Copy><Copy text={asset.path}>复制路径</Copy></div>
     {asset.names?.length > 0 && <><h3>游戏名称</h3><p>{asset.names.join('、')}</p></>}
@@ -75,17 +77,23 @@ function AssetInfo({ asset, config, related }) {
   </div>;
 }
 
-function initial(saved) {
+function initial(saved, config) {
   const query = parameters();
   const state = { ...filters, grid:true, paths:[], path:'', ...saved };
+  if (query.has('usage') || query.has('profession')) Object.assign(state,filters,{path:''});
   if (query.has('q')) Object.assign(state,filters,{ q:query.get('q'), scope:'all', path:'' });
   if (query.has('path')) Object.assign(state,filters,{ path:query.get('path'), scope:'all', q:query.get('path').split('/').at(-1) });
+  for (const key of ['usage','profession']) if (query.has(key)) state[key] = query.get(key);
+  if (state.profession && (!config.equipment?.classes.some(c => c.id === state.profession)
+    || ['character','prop'].includes(state.usage))) {
+    Object.assign(state, { profession:'', page:1, path:'' });
+  }
   return state;
 }
 
 export default function Catalog({ config, summary, reload, busy }) {
-  const [state, set] = useMemory('catalog',initial);
-  const { scope, q, pack, format, sort, page, pageSize, path, paths, grid } = state;
+  const [state, set] = useMemory('catalog',saved => initial(saved,config));
+  const { usage, profession, scope, q, pack, format, sort, page, pageSize, path, paths, grid } = state;
   const [result, setResult] = useState({ items:[], total:0, related:[] });
   const [asset, select] = useState(null);
   const [loading, wait] = useState(true);
@@ -93,7 +101,7 @@ export default function Catalog({ config, summary, reload, busy }) {
   const [attempt, retry] = useState(0);
   const [loop, setLoop] = useMemory('asset.loop',true);
   const playback = usePlayback('asset',loop,setLoop);
-  const params = new URLSearchParams({ scope,q,pack,format,sort,page,pageSize,omitCollision:scope === 'model' ? '1' : '0' });
+  const params = new URLSearchParams({ usage,profession,scope,q,pack,format,sort,page,pageSize,omitCollision:scope === 'model' ? '1' : '0' });
   if (state.recent) for (const path of paths) params.append('recent', path);
   const key = params.toString();
   const pages = Math.max(1,Math.ceil(result.total/pageSize));
@@ -147,21 +155,34 @@ export default function Catalog({ config, summary, reload, busy }) {
         onChange={e => filter({ q:e.target.value })}/></label>
       <div className="chips">
         {Object.entries({ model:'模型', image:'贴图', document:'文档', all:'全部' }).map(([key,label]) =>
-          <button key={key} aria-pressed={!state.recent && scope === key} onClick={() => filter({ scope:key,format:'',pack:'' })}>{label}</button>)}
+          <button key={key} aria-pressed={!state.recent && scope === key} onClick={() => filter({ scope:key,format:'',pack:'',usage:'',profession:'' })}>{label}</button>)}
         <button aria-pressed={state.recent} disabled={!paths.length} onClick={() => filter({ ...filters, scope:'all', recent:true })}>最近</button>
       </div>
-      <div className="catalog-selects">
-        <select aria-label="素材分类" value={pack} onChange={e => filter({ pack:e.target.value })}>
-          <option value="">全部分类</option>
-          {summary.packs.filter(p => scope === 'model' ? p.models : scope === 'image' ? p.images : true)
-            .map(p => <option key={p.name} value={p.name}>{PACK_LABELS[p.name] || p.name}</option>)}
-        </select>
-        <select aria-label="素材格式" value={format} onChange={e => filter({ format:e.target.value })}>
-          <option value="">格式</option>{summary.formats.map(f => <option key={f.name} value={f.name}>{f.name}</option>)}
-        </select>
-        <select aria-label="排序" value={sort} onChange={e => filter({ sort:e.target.value })}>
-          <option value="">默认排序</option><option value="name">名称</option><option value="size">大小 ↓</option>
-        </select>
+      <div className="catalog-options">
+        {['model','all'].includes(scope) && !state.recent && <div className="catalog-selects usage-selects">
+          <select aria-label="素材用途" value={usage} onChange={e => filter({ usage:e.target.value, pack:'',
+            profession:['character','prop'].includes(e.target.value) ? '' : profession })}>
+            <option value="">用途</option><option value="equipment">全部可装备</option><option value="weapon">武器与盾牌</option>
+            <option value="prop">道具</option><option value="character">人物</option><option value="clothing">服装</option>
+          </select>
+          {config.equipment && <select aria-label="适用职业" value={profession} onChange={e => filter({ profession:e.target.value,
+            usage:['character','prop'].includes(usage) ? '' : usage })}>
+            <option value="">职业</option>{config.equipment.classes.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>}
+        </div>}
+        <div className="catalog-selects">
+          <select aria-label="素材分类" value={pack} onChange={e => filter({ pack:e.target.value })}>
+            <option value="">分类</option>
+            {summary.packs.filter(p => scope === 'model' ? p.models : scope === 'image' ? p.images : true)
+              .map(p => <option key={p.name} value={p.name}>{PACK_LABELS[p.name] || p.name}</option>)}
+          </select>
+          <select aria-label="素材格式" value={format} onChange={e => filter({ format:e.target.value })}>
+            <option value="">格式</option>{summary.formats.map(f => <option key={f.name} value={f.name}>{f.name}</option>)}
+          </select>
+          <select aria-label="排序" value={sort} onChange={e => filter({ sort:e.target.value })}>
+            <option value="">排序</option><option value="name">名称</option><option value="size">大小 ↓</option>
+          </select>
+        </div>
       </div>
       <div className="result-heading"><small>{loading ? '查找中…' : heading}</small>
         <button onClick={() => filter(filters)}>重置</button>

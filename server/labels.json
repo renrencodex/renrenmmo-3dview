@@ -3298,7 +3298,184 @@
     "Spell_Double_Shoot_Loop": "双手施法·释放",
     "Spell_Double_Exit": "双手施法·收势"
   },
-  "handProps": [
-    "道具/工具/Sword_Bronze.glb"
-  ]
+  "handSources": [
+    "道具/工具/Sword_Bronze.glb",
+    "装备/中世纪装备/Sword.glb",
+    "装备/中世纪装备/Sword_2.glb",
+    "装备/中世纪装备/Sword_Big.glb",
+    "装备/中世纪装备/Claymore.glb",
+    "装备/中世纪装备/Sword_Golden.glb",
+    "装备/中世纪装备/Axe_Small.glb",
+    "装备/中世纪装备/Axe.glb",
+    "装备/中世纪装备/Axe_Double.glb",
+    "装备/中世纪装备/Hammer_Small.glb",
+    "装备/中世纪装备/Hammer_Double.glb",
+    "装备/现代装备/Pistol_2.glb",
+    "装备/现代装备/Pistol_1.glb",
+    "装备/现代装备/Pistol_3.glb",
+    "装备/现代装备/Pistol_4.glb",
+    "装备/现代装备/Pistol_5.glb",
+    "装备/现代装备/Pistol_6.glb",
+    "装备/中世纪装备/Shield_Round.glb",
+    "装备/中世纪装备/Shield_Heater_2.glb",
+    "装备/中世纪装备/Shield_Celtic_Golden.glb",
+    "装备/中世纪装备/Shield_Round_2.glb",
+    "装备/中世纪装备/Shield_Heater.glb",
+    "装备/冒险物品/Bow_Wooden.glb",
+    "装备/中世纪装备/Bow_Wooden.glb",
+    "装备/中世纪装备/Bow_Wooden2.glb",
+    "装备/冒险物品/Bow_Golden.glb",
+    "装备/中世纪装备/Bow_Evil.glb",
+    "装备/中世纪装备/Bow_Golden.glb"
+  ],
+  "outfitSources": {
+    "服装/部件/女/骑士/Female_Knight_Head_Armet.glb": {
+      "female_knight.glb": "Outfit_head"
+    },
+    "服装/部件/男/骑士/Male_Knight_Head_Armet.glb": {
+      "male_knight.glb": "Outfit_head"
+    },
+    "服装/部件/女/骑士/Female_Knight_Body_Armor.glb": {
+      "female_knight.glb": "Outfit_chest"
+    },
+    "服装/部件/男/骑士/Male_Knight_Body_Armor.glb": {
+      "male_knight.glb": "Outfit_chest"
+    },
+    "服装/部件/女/骑士/Female_Knight_Arms.glb": {
+      "female_knight.glb": "Outfit_hands",
+      "female_mail.glb": "Outfit_hands"
+    },
+    "服装/部件/男/骑士/Male_Knight_Arms.glb": {
+      "male_knight.glb": "Outfit_hands",
+      "male_mail.glb": "Outfit_hands"
+    },
+    "服装/部件/女/骑士/Female_Knight_Legs.glb": {
+      "female_knight.glb": "Outfit_legs",
+      "female_mail.glb": "Outfit_legs"
+    },
+    "服装/部件/男/骑士/Male_Knight_Legs_Armor.glb": {
+      "male_knight.glb": "Outfit_legs",
+      "male_mail.glb": "Outfit_legs"
+    },
+    "服装/部件/女/骑士/Female_Knight_Feet.glb": {
+      "female_knight.glb": "Outfit_feet",
+      "female_mail.glb": "Outfit_feet"
+    },
+    "服装/部件/男/骑士/Male_Knight_Feet_Armor.glb": {
+      "male_knight.glb": "Outfit_feet",
+      "male_mail.glb": "Outfit_feet"
+    },
+    "服装/部件/女/骑士/Female_Knight_Acc_Pauldrons_Round.glb": {
+      "female_knight.glb": "Outfit_shoulders_round",
+      "female_mail.glb": "Outfit_shoulders"
+    },
+    "服装/部件/男/骑士/Male_Knight_Acc_Pauldron_Round.glb": {
+      "male_knight.glb": "Outfit_shoulders_round",
+      "male_mail.glb": "Outfit_shoulders"
+    },
+    "服装/部件/女/骑士/Female_Knight_Acc_Pauldrons_Spike.glb": {
+      "female_knight.glb": "Outfit_shoulders_spike"
+    },
+    "服装/部件/男/骑士/Male_Knight_Acc_Pauldron_Spike.glb": {
+      "male_knight.glb": "Outfit_shoulders_spike"
+    },
+    "服装/部件/女/平民/Female_Peasant_Body.glb": {
+      "female_peasant.glb": "Outfit_chest"
+    },
+    "服装/部件/男/平民/Male_Peasant_Body.glb": {
+      "male_peasant.glb": "Outfit_chest"
+    },
+    "服装/部件/女/平民/Female_Peasant_Arms.glb": {
+      "female_peasant.glb": "Outfit_hands"
+    },
+    "服装/部件/男/平民/Male_Peasant_Arms.glb": {
+      "male_peasant.glb": "Outfit_hands"
+    },
+    "服装/部件/女/平民/Female_Peasant_Legs.glb": {
+      "female_peasant.glb": "Outfit_legs"
+    },
+    "服装/部件/男/平民/Male_Peasant_Legs.glb": {
+      "male_peasant.glb": "Outfit_legs"
+    },
+    "服装/部件/女/平民/Female_Peasant_Feet.glb": {
+      "female_peasant.glb": "Outfit_feet"
+    },
+    "服装/部件/男/平民/Male_Peasant_Feet.glb": {
+      "male_peasant.glb": "Outfit_feet"
+    },
+    "服装/部件/女/游侠/Female_Ranger_Head_Hood.glb": {
+      "female_ranger.glb": "Outfit_head",
+      "female_mail.glb": "Outfit_head"
+    },
+    "服装/部件/男/游侠/Male_Ranger_Head_Hood.glb": {
+      "male_ranger.glb": "Outfit_head",
+      "male_mail.glb": "Outfit_head"
+    },
+    "服装/部件/女/游侠/Female_Ranger_Body.glb": {
+      "female_ranger.glb": "Outfit_chest"
+    },
+    "服装/部件/男/游侠/Male_Ranger_Body.glb": {
+      "male_ranger.glb": "Outfit_chest"
+    },
+    "服装/部件/女/游侠/Female_Ranger_Arms.glb": {
+      "female_ranger.glb": "Outfit_hands"
+    },
+    "服装/部件/男/游侠/Male_Ranger_Arms.glb": {
+      "male_ranger.glb": "Outfit_hands"
+    },
+    "服装/部件/女/游侠/Female_Ranger_Legs.glb": {
+      "female_ranger.glb": "Outfit_legs"
+    },
+    "服装/部件/男/游侠/Male_Ranger_Legs.glb": {
+      "male_ranger.glb": "Outfit_legs"
+    },
+    "服装/部件/女/游侠/Female_Ranger_Feet.glb": {
+      "female_ranger.glb": "Outfit_feet"
+    },
+    "服装/部件/男/游侠/Male_Ranger_Feet_Boots.glb": {
+      "male_ranger.glb": "Outfit_feet"
+    },
+    "服装/部件/女/游侠/Female_Ranger_Acc_Pauldrons.glb": {
+      "female_ranger.glb": "Outfit_shoulders"
+    },
+    "服装/部件/男/游侠/Male_Ranger_Acc_Pauldron.glb": {
+      "male_ranger.glb": "Outfit_shoulders"
+    },
+    "服装/部件/女/法师/Female_Wizard_Body.glb": {
+      "female_wizard.glb": "Outfit_chest"
+    },
+    "服装/部件/男/法师/Male_Wizard_Body.glb": {
+      "male_wizard.glb": "Outfit_chest"
+    },
+    "服装/部件/女/法师/Female_Wizard_Arms.glb": {
+      "female_wizard.glb": "Outfit_hands"
+    },
+    "服装/部件/男/法师/Male_Wizard_Arms.glb": {
+      "male_wizard.glb": "Outfit_hands"
+    },
+    "服装/部件/女/法师/Female_Wizard_Legs.glb": {
+      "female_wizard.glb": "Outfit_legs"
+    },
+    "服装/部件/男/法师/Male_Wizard_Legs.glb": {
+      "male_wizard.glb": "Outfit_legs"
+    },
+    "服装/部件/女/法师/Female_Wizard_Feet.glb": {
+      "female_wizard.glb": "Outfit_feet"
+    },
+    "服装/部件/男/法师/Male_Wizard_Feet.glb": {
+      "male_wizard.glb": "Outfit_feet"
+    },
+    "服装/部件/男/骑士/Male_Knight_Acc_Scarf.glb": {
+      "male_mail.glb": "Outfit_head"
+    },
+    "服装/部件/男/骑士/Male_Knight_Body_Cloth.glb": {
+      "male_mail.glb": "Outfit_chest"
+    },
+    "服装/部件/女/骑士/Female_Knight_Acc_Scarf.glb": {
+      "female_mail.glb": "Outfit_head"
+    },
+    "服装/部件/女/骑士/Female_Knight_Body_Cloth.glb": {
+      "female_mail.glb": "Outfit_chest"
+    }
+  }
 }

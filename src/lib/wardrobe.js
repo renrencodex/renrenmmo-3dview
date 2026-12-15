@@ -41,7 +41,7 @@ export function fitBody(config, look, body) {
   if (previous.hair && !hair) removed.push('发型');
   const hands = {};
   for (const key of ['rightHand','leftHand']) {
-    hands[key] = config.handItems.find(item => item.path === previous[key] && item.shield === (key === 'leftHand'))?.path || '';
+    hands[key] = config.handItems.find(item => item.path === previous[key] && !item.bowTier && !item.dedicated && item.shield === (key === 'leftHand'))?.path || '';
     if (!hands[key] && previous[key]) removed.push('手持物');
   }
   const animation = supports(config,body.id,look.animation) ? look.animation : 'Idle_Loop';
@@ -59,6 +59,8 @@ export function equip(config, look, path) {
   const role = assetRole({ path },config);
   if (!role) return look;
   const { value, type } = role;
+  if (value.bowTier) return look;
+  if (value.dedicated) return { ...look, axePath:path, animation:'Axe_2H_Idle', loop:null };
   const current = config.characters.find(c => c.id === look.id);
   let target = current;
   if (type === 'character') target = value;
@@ -84,7 +86,9 @@ export function equip(config, look, path) {
   }
   if (type === 'hand' || type === 'shield') {
     selection[type === 'shield' ? 'leftHand' : 'rightHand'] = path;
-    if (/^(Staff|Axe)_/.test(result.animation)) return { ...result, selection, animation:'Idle_Loop', loop:null };
+    if (value.itemId && config.equipment?.items.find(i => i.id === value.itemId)?.kind === 'pistol')
+      return { ...result, selection, animation:'Pistol_Idle_Loop', loop:null };
+    if (/^(Staff|Axe|Pistol)_/.test(result.animation)) return { ...result, selection, animation:'Idle_Loop', loop:null };
   }
   return { ...result, selection };
 }

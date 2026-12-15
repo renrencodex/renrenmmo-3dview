@@ -84,8 +84,10 @@ test('按真实骨骼分区，完整穿戴保留头颈，单件换装只遮对�
     const slots = ['Body', 'Arms', 'Legs', 'Feet'];
     const count = parts => {
       geometry.setIndex(all);
-      coverBody(base, id, new Set(parts));
-      return geometry.index.count;
+      const seam = coverBody(base, id, new Set(parts));
+      if (parts.length === 1) assert.ok(seam > 0 && seam < geometry.index.count, '分件边缘保留相邻原面');
+      else assert.equal(seam,0);
+      return geometry.index.count - seam;
     };
     assert.equal(count([]), all.count);
     const hidden = slots.map(slot => all.count - count([slot]));

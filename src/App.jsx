@@ -18,8 +18,7 @@ export default function App() {
     api(scan ? '/api/reindex' : '/api/summary', { signal: controller.signal, method: scan ? 'POST' : 'GET' })
       .then(data => {
         if (controller.signal.aborted) return;
-        const { config } = data;
-        setSummary({ ...data, revision:scan, config:{ ...config, handItems:[...config.handItems, ...(config.handProps || [])] } });
+        setSummary({ ...data, revision:scan });
       }).catch(e => { if (!controller.signal.aborted) setError(e.message); })
       .finally(() => { if (!controller.signal.aborted) setBusy(false); });
     return () => controller.abort();

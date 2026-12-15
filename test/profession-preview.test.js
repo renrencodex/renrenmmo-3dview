@@ -1,0 +1,190 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import test from 'node:test';
+import { AnimationMixer, Vector3 } from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { getMaterialRoot } from '../server/material-paths.js';
+import { validateEquipment } from '../server/equipment.js';
+import { characterIds } from '../server/characters.js';
+import { professionLook, professionState, classIds } from '../src/lib/professions.js';
+import { dressProfession, modelPaths } from '../src/lib/professionModel.js';
+import { bindPose, retargetClip } from '../src/lib/retarget.js';
+import { gameSocket } from '../src/lib/equipmentFit.js';
+
+const directory = 'generated/game-preview/';
+const snapshot = directory + 'equipment.json';
+const available = fs.existsSync(snapshot);
+const preview = (name,fn) => test(name,{ skip:available ? false : '未安装职业装备预览包' },fn);
+const equipment = available && validateEquipment(JSON.parse(fs.readFileSync(snapshot)));
+function library(folder) {
+  const result = JSON.parse(fs.readFileSync('generated/animations/' + folder + '/manifest.json'));
+  for (const rig of Object.values(result.rigs)) rig.path = '@animations/' + folder + '/' + rig.file;
+  return result;
+}
+const config = { equipment, axeLibrary:library('TwoHandAxe'), staffLibrary:library('Staff') };
+
+// 在内存中省略贴图，保留真实的关节、权重、顶点和轨道。贴图另在浏览器验收。
+async function load(file) {
+  const data = fs.readFileSync(file);
+  const end = 20 + data.readUInt32LE(12);
+  const json = JSON.parse(data.toString('utf8',20,end));
+  if (json.images) {
+    json.materials = json.materials.map(({name}) => ({name}));
+    delete json.images;
+    delete json.textures;
+    delete json.extensionsRequired;
+    data.fill(32,20,end);
+    data.write(JSON.stringify(json),20,end-20);
+  }
+  return new GLTFLoader().parseAsync(data.buffer.slice(data.byteOffset,data.byteOffset + data.length),'');
+}
+const models = new Map();
+async function dress(look) {
+  const {body,gear,action} = look;
+  for (const key of modelPaths(body,gear,action)) {
+    if (!models.has(key)) models.set(key,await load(key.replace('@preview/',directory).replace('@animations/','generated/animations/')));
+  }
+  return dressProfession(models,body,gear,action);
+}
+
+preview('从游戏物品 ID 恢复职业搭配，拒绝跨职业装备、道具、路径和失效动作', () => {
+  assert.deepEqual(equipment.classes.map(c => equipment.items.filter(i => i.classes.includes(c.id)).length),[72,72,57,72]);
+  assert.deepEqual(equipment.items.filter(i => i.classes.length > 1).map(i => i.id),
+    ['scavenger_head','scavenger_chest','scavenger_hands','scavenger_legs','scavenger_feet']);
+  const query = new URLSearchParams('kind=bow&sex=female&tier=7&skill=flurry&chest=plate_chest_2&legs=../legs');
+  const legacy = professionLook(config,'bow',professionState({},query).bow);
+  assert.equal(legacy.body.id,'Regular_Female');
+  assert.equal(legacy.gear.mainHand.id,'bow_7');
+  assert.equal(legacy.action.id,'flurry');
+  assert.equal(legacy.ids.chest,'woodland_chest');
+  assert.equal(legacy.ids.legs,'woodland_legs');
+  const invalid = professionLook(config,'staff',{ gear:{ mainHand:'potion', offHand:'shield_1', chest:'', head:'scavenger_head' }, skill:'taunt' });
+  assert.equal(invalid.ids.mainHand,'mage_staff_1');
+  assert.equal(invalid.ids.head,'scavenger_head');
+  assert.equal(invalid.gear.offHand,undefined);
+  assert.equal(invalid.gear.chest,undefined);
+  assert.equal(invalid.action.id,'Staff_Idle');
+  const pistol = professionLook(config,'bow',{ gear:{mainHand:'mage_pistol_7'}, skill:'arrowRain' });
+  assert.equal(pistol.action.id,'Pistol_Idle_Loop');
+  assert.ok(pistol.actions.some(a=>a.id === 'Pistol_Reload'));
+  assert.ok(!pistol.actions.some(a=>a.id === 'arrowRain'));
+  assert.throws(() => validateEquipment({...equipment,items:[{...equipment.items[0],file:'../other.glb'},...equipment.items.slice(1)]}));
+});
+
+preview('四职业六体型、完整套装和全部技能能往返定位，蒙皮直接引用当前人物骨骼', async () => {
+  let combinations = 0;
+  for (const kind of Object.keys(classIds)) for (const body of characterIds) {
+    const look = professionLook(config,kind,{body});
+    assert.equal(look.body.id,body);
+    assert.deepEqual(Object.values(look.ids).filter(id=>look.role.start.includes(id)),look.role.start);
+    assert.ok(Object.values(look.role.sets[0].items).every(id => Object.values(look.ids).includes(id)));
+    combinations++;
+    for (const action of look.actions) {
+      const instance = await dress({...look,action});
+      const {root,duration} = instance;
+      const at = time => {
+        instance.sample(time);
+        root.updateMatrixWorld(true);
+        return root.getObjectByName(look.ids.mainHand).getWorldPosition(new Vector3());
+      };
+      const first = at(duration*.45);
+      assert.ok(Number.isFinite(at(duration*.9).length()),action.id);
+      assert.ok(first.distanceTo(at(duration*.45)) < 1e-5,body + ' ' + action.id);
+      for (const item of Object.values(look.gear)) {
+        const part = root.getObjectByName(item.id);
+        assert.ok(part, item.id);
+        if (!item.worn) continue;
+        part.traverse(mesh => {
+          if (!mesh.isSkinnedMesh) return;
+          assert.ok(mesh.skeleton.bones.every(b => root.getObjectByName(b.name) === b));
+          assert.ok(Number.isFinite(mesh.getVertexPosition(0,new Vector3()).length()));
+        });
+      }
+      instance.dispose();
+    }
+  }
+  assert.equal(combinations,24);
+});
+
+preview('逐件装配 258 件装备，核对男女部件、图标、挂点及共用外观的独立物品', async () => {
+  const seen = new Set(), grips = new Map();
+  for (const kind of Object.keys(classIds)) {
+    const initial = professionLook(config,kind);
+    for (const set of initial.role.sets) {
+      const look = professionLook(config,kind,{gear:set.items});
+      for (const [slot,id] of Object.entries(set.items)) assert.equal(look.ids[slot],id);
+    }
+    for (const item of initial.items) {
+      assert.ok(fs.statSync(directory + item.icon.file).size > 0);
+      if (item.held) {
+        if (grips.has(item.file)) assert.deepEqual(item.held,grips.get(item.file),item.id);
+        grips.set(item.file,item.held);
+      }
+      for (const body of ['Teen_Female','Superhero_Male']) {
+        const look = professionLook(config,kind,{ body, gear:{ [item.slot]:item.id } });
+        assert.equal(look.gear[item.slot],item);
+        const instance = await dress(look);
+        instance.sample(instance.duration / 2);
+        const node = instance.root.getObjectByName(item.id);
+        assert.ok(node,item.id);
+        if (item.worn) assert.ok(node.children.length >= item.worn[look.body.sex].parts.length);
+        else assert.equal(node.parent.name,item.motion ? item.kind === 'staff' ? 'StaffSocket' : 'AxeSocket' : item.socket);
+        instance.dispose();
+      }
+      seen.add(item.id);
+    }
+  }
+  assert.equal(seen.size,258);
+});
+
+preview('重定向保留骨长，六种体型通用动作的三处挂点偏差均小于 1 毫米', async t => {
+  const raw = getMaterialRoot();
+  const library = await load(path.join(raw,'动作/UAL1.glb'));
+  const source = bindPose(library.scene);
+  let max = 0;
+  for (const body of equipment.bodies) {
+    const {scene} = await load(path.join(raw,'人物/体型/',body.id + '_FullBody.glb'));
+    const reference = await load(directory + body.file);
+    const target = bindPose(scene);
+    for (const name of Object.keys(body.sockets)) gameSocket(scene,body,name);
+    for (const name of ['Idle_Loop','Sword_Attack','Jog_Fwd_Loop','Pistol_Shoot']) {
+      const a = retargetClip(library.animations.find(c => c.name === name),source,target);
+      const b = reference.animations.find(c => c.name === name);
+      assert.ok(a.tracks.every(t => t.name.endsWith('.quaternion') || /^(root|pelvis)\.position$/.test(t.name)));
+      const mixer = new AnimationMixer(scene), game = new AnimationMixer(reference.scene);
+      mixer.clipAction(a).play();
+      game.clipAction(b).play();
+      for (const time of [0,.15,.36,.48,.6]) {
+        mixer.setTime(time);
+        game.setTime(time);
+        for (const socket of Object.keys(body.sockets)) {
+          const point = root => root.getObjectByName(socket).getWorldPosition(new Vector3());
+          const error = point(scene).distanceTo(point(reference.scene));
+          max = Math.max(max,error);
+          assert.ok(error < .001,[body.id, name, time, socket, error].join(' '));
+        }
+      }
+      mixer.stopAllAction();
+      game.stopAllAction();
+    }
+  }
+  t.diagnostic('最大挂点误差 ' + (max * 1000).toFixed(4) + ' 毫米');
+});
+
+preview('六种体型卸下鞋靴后，裤脚与小腿之间保留膝盖以下的原面', async () => {
+  for (const body of characterIds) {
+    const look = professionLook(config,'shield',{body,gear:{feet:'',hands:''}});
+    const model = await dress(look);
+    const layers = {};
+    model.root.traverse(node => { if (node.isSkinnedMesh) layers[node.material.name] = node; });
+    const {Skin,Pants,Boots,UpperSleeves} = layers;
+    assert.ok(!Pants.material.visible && Boots.material.visible && UpperSleeves.material.visible);
+    const knee = model.root.getObjectByName('calf_l').getWorldPosition(new Vector3()).y;
+    const points = Pants.geometry.attributes.position;
+    const visible = new Set(Skin.geometry.index.array);
+    const midCalf = [...Pants.geometry.index.array].filter(i => points.getY(i) < knee * .85);
+    assert.ok(midCalf.length && midCalf.every(i => visible.has(i)),body);
+    model.dispose();
+  }
+});

@@ -60,3 +60,15 @@ test('健壮体型试穿衣服、部件和发型时保留骨架，跨性别试�
     assert.equal(equip(data,look,other.gender + '/Knight').id,other.id);
   }
 });
+
+test('旧搭配过滤背包物品、矿镐、仅限职业预览的弓和仅限持物动作的装备', () => {
+  const data = { ...config, handItems:[...config.handItems,{path:'bow',bowTier:3,shield:false},{path:'axe',dedicated:true,shield:false}] };
+  for (const path of ['potion','道具/工具/Pickaxe_Bronze.glb','bow','axe']) {
+    const look = newLook(data);
+    look.selection.rightHand = path;
+    assert.equal(fitBody(data,look,male).look.selection.rightHand,'');
+  }
+  const original = newLook(data);
+  assert.equal(equip(data,original,'potion'),original);
+  assert.equal(equip(data,original,'axe').animation,'Axe_2H_Idle');
+});

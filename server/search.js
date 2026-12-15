@@ -1,4 +1,4 @@
-import { bowNames, professions, professionUrl, skills } from '../src/lib/professions.js';
+import { bowNames, classIds, professions, professionUrl, skills } from '../src/lib/professions.js';
 
 export function buildLinks(config, tracks) {
   const links = [];
@@ -10,6 +10,12 @@ export function buildLinks(config, tracks) {
     }
   }
   bowNames.forEach((name, i) => add(name, 'bow_' + (i+1), '游侠装备', professionUrl('bow', { tier: i+1 })));
+  for (const item of config.equipment?.items || []) {
+    if (/^bow_[1-7]$/.test(item.id)) continue;
+    for (const [kind,role] of Object.entries(classIds)) {
+      if (item.classes.includes(role)) add(item.name,item.id,professions[kind] + '装备',professionUrl(kind,{[item.slot]:item.id}));
+    }
+  }
   for (const action of [...(config.axeLibrary?.clips || []), ...(config.staffLibrary?.actions || []),
     ...(config.animationLibrary?.clips || []).map(name => ({ name, label: config.animationLibrary.labels[name] }))]) {
     add(action.label || action.name, action.name, '人物动作', '?' + new URLSearchParams({ motion: action.name }));
@@ -23,12 +29,16 @@ export function searchCatalog({ files, links }, params) {
   const scope = params.get('scope') || 'model';
   const pack = params.get('pack');
   const format = params.get('format');
+  const usage = params.get('usage');
+  const profession = params.get('profession');
   const path = params.get('path');
   const terms = (params.get('q') || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
   const match = text => terms.every(term => text.toLowerCase().includes(term) ||
     (normalize(term) && normalize(text).includes(normalize(term))));
   const recent = params.getAll('recent').slice(0, 20);
   const filtered = files.filter(file => {
+    if (usage && (usage === 'equipment' ? !['weapon','clothing'].includes(file.usage) : file.usage !== usage)) return false;
+    if (profession && !file.professions?.includes(profession)) return false;
     if (path) return file.path === path;
     if (recent.length && !recent.includes(file.path)) return false;
     if (scope !== 'all' && file.kind !== scope) return false;
@@ -44,6 +54,6 @@ export function searchCatalog({ files, links }, params) {
   const pageSize = Math.min(100, Math.max(1, parseInt(params.get('pageSize')) || 36));
   const page = Math.max(1, parseInt(params.get('page')) || 1);
   const start = (page - 1) * pageSize;
-  const related = terms.length ? links.filter(link => match([link.label,link.id,link.group].join(' '))) : [];
+  const related = terms.length && !usage && !profession ? links.filter(link => match([link.label,link.id,link.group].join(' '))).slice(0,24) : [];
   return { total: filtered.length, page, pageSize, items: filtered.slice(start, start + pageSize), related };
 }

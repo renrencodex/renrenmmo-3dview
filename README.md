@@ -107,13 +107,15 @@ npm run materials:verify
 
 当前参考素材库有 12 个分类、1,904 个公开文件。其中有 1,457 个 GLB、431 张图片和 16 份文档。GLB 中有 72 个自带动画。人物搭配支持标准男性、标准女性、少年、少女、健壮男性、健壮女性六种体型，以及骑士、游侠、法师、贵族、平民五个套系。完整配置下可选 **147 个动作**，其中包含 120 个通用动作、13 个双手动作、8 个单手持斧动作和 6 个法师动作。实际可用内容由素材索引和已生成的动作库决定。
 
-六种体型都使用各自的骨架。健壮体型和分件换装使用全身模型，只隐藏已穿戴部件覆盖的区域。清空服装后切换体型可直接对比身体细节。在左手选择中世纪装备的五款盾牌时，查看器会把盾背握把对准左手掌心，并同步手套和五指共 15 个关节。预览双手持物或法师施法时会临时收起原有装备。
+「人物搭配」支持跨职业混搭。普通手持装备使用游戏成品和当前体型的挂点，弓会打开对应阶位的游侠预览。用「素材浏览 → 用途」区分可装配的原件与道具。药水、金币、材料等道具只能单独预览，矿镐只在持物动作里临时显示。旧链接里的无效穿戴路径会自动清除。
+
+六种体型都使用各自的骨架。通用动作按绑定姿势重定向，除根骨和骨盆外保留身体的原始骨长。衣服、手套、鞋靴和配饰沿用各自的逆绑定矩阵，共同使用人物的骨骼。健壮体型和分件换装使用全身模型，只隐藏已穿戴部件覆盖的区域。清空服装后切换体型可直接对比身体细节。在左手选择中世纪装备的五款盾牌时，查看器会把盾背握把对准左手掌心，并同步手套和五指共 15 个关节。预览双手持物或法师施法时会临时收起原有装备。
 
 原库有 5,165 个可独立读取的模型和 Blender 源文件。6 个 ZIP 中另有 1,086 个模型，其中 478 个与已收录的模型及依赖内容重复。整理前的 5,773 个 GLB 包括同一素材的多种格式和平台导出版本。压缩包内还有 47 个缺少模型描述且内容未重复的二进制文件。它们和引擎专有工程数据保留在原始压缩包中。
 
 ### 搜索索引与缩略图
 
-- 游戏名、物品 ID 和动作中文名来自 `server/labels.json`。编辑对照表或维护职业映射后运行 `npm run generate:labels`，提交更新后的索引。用 `npm run generate:labels -- --check` 检查是否同步。搜索服务无需连接游戏仓库。
+- 原件名称、模型与服装节点的对应关系和动作中文名来自 `server/labels.json`。安装职业包后，图鉴按游戏当前穿戴的模型和节点反查防具名称、物品 ID 和职业。未安装时忽略链接和会话中保存的职业筛选，保留用途筛选。编辑对照表或维护职业映射后运行 `npm run generate:labels`，提交更新后的索引。用 `npm run generate:labels -- --check` 检查是否同步。搜索服务无需连接游戏仓库。
 - 缩略图是可选的本机缓存。安装开发依赖后，在目标素材目录可用的机器上执行以下命令，完成后重新扫描目录。首次生成会逐个渲染模型，后续按路径、大小、修改时间增量生成。更换素材根目录需重新生成。
 
 ```bash
@@ -143,7 +145,7 @@ npm run generate:thumbnails
 | 高清 | 1024 基础色和 512 法线、粗糙度与环境遮蔽细节，遮蔽强度 0.55 | 1024 基础色、法线和 ORM |
 | 流畅 | 1024 基础色 | 从游戏服装中提取的 512 基础色、法线和 ORM，关闭主光投影 |
 
-在查看器根目录运行以下命令。参数指向游戏仓库，省略时默认使用 `../renrenmmo`。同步前请确认游戏已按下方说明生成地表清单。
+在查看器根目录运行以下命令。参数指向游戏仓库，省略时默认使用 `../renrenmmo`。同步前请确认游戏已生成地表清单，并按[四职业预览](#四职业预览)导出当前装备表。
 
 ```bash
 npm run generate:preview -- /root/workspace/default
@@ -199,9 +201,10 @@ npm start
 
 | 方法与路径 | 用途 |
 | --- | --- |
-| [`GET /api/summary`](http://localhost:4173/api/summary) | 返回素材包、格式统计和 `config`。`gamePreview` 表示游戏贴图是否齐全。`animationLibrary`、`axeLibrary`、`staffLibrary` 分别对应三类动作。`materialMaps` 以小写的 BaseColor 贴图相对请求路径为键，提供配套的 `normal`、`orm` 或 `roughness` 贴图原始相对路径。 |
-| [`GET /api/assets`](http://localhost:4173/api/assets?scope=model&format=.glb&page=1&pageSize=30) | 按 `scope`、`pack`、`format`、`q` 筛选。默认 `scope=model`，`scope=all` 可查全部。格式带点，如 `.glb`。页码 `page` 从 1 开始，`pageSize` 默认 36，上限 100。支持 `path` 精确定位、`sort=name` 或 `sort=size` 排序、`omitCollision=1` 隐藏默认列表碰撞体。`related` 提供匹配的跨工作区链接。 |
+| [`GET /api/summary`](http://localhost:4173/api/summary) | 返回素材包、格式统计和 `config`。`gamePreview` 表示游戏贴图是否齐全。完整职业包提供 `config.equipment`，包含职业、套装、物品、体型和挂点。`animationLibrary`、`axeLibrary`、`staffLibrary` 分别对应三类动作。`materialMaps` 以小写的 BaseColor 贴图相对请求路径为键，提供配套的 `normal`、`orm` 或 `roughness` 贴图原始相对路径。 |
+| [`GET /api/assets`](http://localhost:4173/api/assets?scope=model&format=.glb&page=1&pageSize=30) | 按 `scope`、`pack`、`format`、`q` 筛选。`usage` 可选 `equipment`（武器与服装）、`weapon`、`clothing`、`character`、`prop`。`profession` 使用游戏职业 ID。默认 `scope=model`，`scope=all` 可查全部。格式带点，如 `.glb`。页码 `page` 从 1 开始，`pageSize` 默认 36，上限 100。支持 `path` 精确定位、`sort=name` 或 `sort=size` 排序、`omitCollision=1` 隐藏默认列表碰撞体。`related` 提供匹配的跨工作区链接。 |
 | [`GET /api/audio`](http://localhost:4173/api/audio) | 返回试听音轨、分类、游戏引用、波形和各版本的采样帧区间。试听包缺失或校验失败时返回空的 `tracks` 和中文提示。 |
+| `GET /asset/@preview/<文件名>`、`HEAD /asset/@preview/<文件名>` | 仅开放已安装包的固定 GLB 和 WebP 文件，装配表和游戏仓库目录不对外开放。 |
 | `GET /asset/@thumb/<索引名>`、`HEAD /asset/@thumb/<索引名>` | 只提供当前目录索引已匹配的 WebP 预览，需满足同源预览限制。 |
 | `GET /asset/@audio/<文件名>`、`HEAD /asset/@audio/<文件名>` | 仅允许同源播放器读取已通过校验的 MP3 和 WAV，支持单个字节范围请求。 |
 | `POST /api/reindex` | 重新扫描素材、动作和试听清单，更新内存索引并返回新摘要。原始文件保持不变。 |
@@ -349,7 +352,7 @@ python scripts/audio/preview.py
 | --- | --- |
 | 音乐、环境与动作音效 | 按[七桥之声](#七桥之声)重建和试听，在游戏侧核对文件、分段和场景切换 |
 | 素材库修改模型、骨骼或动作 | 更新源数据或生成规则、对应的 GLB、清单和预览，再在游戏仓库重建受影响的资源。双手持物和施法动作的生成顺序见[游戏效果预览](#游戏效果预览) |
-| 游戏修改皮肤、服装贴图、盾牌握点或手型 | 在查看器根目录运行 `npm run generate:preview -- /游戏仓库绝对路径`，导入游戏当前发布文件中的数据。核对 `generated/shield-grips.json` 和本地贴图，更新「游戏效果」预览 |
+| 游戏修改皮肤、服装贴图、装备挂点或手型 | 按[四职业预览](#四职业预览)导出游戏装备快照，再在图鉴根目录运行 `npm run generate:preview -- /游戏仓库绝对路径`。核对 `generated/shield-grips.json`、职业预览包和本地贴图，检查「游戏效果」预览 |
 | 人物步频、横移和斜跑 | 修改 `src/lib/runGaits.json`、`src/lib/stridePose.ts` 或 `scripts/bake-gaits.mjs`，运行 `npm run generate:gaits` 和 `npm run generate:gaits -- --check`。在游戏运行 `node tools/models/build.mjs --complete --bodies-only`，比对两边的步频表、斜跑姿势代码与六种体型的落脚 |
 | 地表和脚印 | 按[地表和脚印预览](#地表和脚印预览)重建并核对游戏产物和预览包。检查裸足、着靴、湿岸和石板，切回原始素材时恢复展台 |
 | 游戏修改其他素材或改变生成参数 | 把可复用的修正同步到本库的制作规则或导入流程，补齐预览和测试，再重建游戏资源。移除或替换素材时同步清理旧引用 |
@@ -371,7 +374,7 @@ python scripts/audio/preview.py
 | `npm run verify:ui` | 需要完整预览包和 Playwright Chromium。在运行中的 4173 服务上检查搭配、动作、职业切换、手机布局、音频和控制台。可用 `npm run verify:ui -- http://127.0.0.1:4187/` 指定测试服务。 |
 | `npm run generate:staff` | 根据六种体型的骨架、施法关键帧和法杖几何，生成 [Staff](generated/animations/Staff/) 下的六份动作 GLB、三款法杖和清单。 |
 | `npm run generate:axe` | 读取六种体型和素材库中的配套道具，生成 [TwoHandAxe](generated/animations/TwoHandAxe/) 下的六份动作 GLB 和清单。 |
-| `npm run generate:preview -- /游戏仓库绝对路径` | 从《人人大陆》的发布模型和材质同步持盾手型、握点和本地预览贴图。 |
+| `npm run generate:preview -- /游戏仓库绝对路径` | 从游戏导入职业装配表、成品模型、图标、挂点和预览贴图。导出顺序见[四职业预览](#四职业预览)。 |
 | `npm test` | 检查索引、搜索、预览权限、GLB 合规性、握持与落脚、服装同步、动作衔接和特效时机。 |
 | `npm run build` | 构建浏览器端应用，输出到 `dist/`。 |
 
@@ -379,16 +382,35 @@ python scripts/audio/preview.py
 
 ## 四职业预览
 
-在[职业装备](http://localhost:4173/?view=professions)中切换游侠、骑士、战士、法师，各职业分别保留性别、选择与视角。游侠提供七阶弓、箭袋和四个动作，例如[女游侠使用裂隙追风弓连射](http://localhost:4173/?view=professions&kind=bow&sex=female&tier=7&skill=flurry)。骑士使用一阶橡木圆盾，可查看盾击、群体嘲讽和神圣壁垒。战士的男女锁甲使用静态装配姿态，单手和双手动作使用通用人物。法师复用持杖动作库。关联音效打开后需手动试听。
+[职业装备](http://localhost:4173/?view=professions)按职业独立记住体型、装备、动作、播放进度与视角。首次进入会穿好一阶套装并拿上初始装备。选择套装只改变五件防具，主手和副手单独更换。右侧「换装」按物品 ID 展示图标、名称、品质、阶位和等级要求。图鉴允许预览所有等级。选择其他武器后，动作列表会随之更新。
 
-设置 `GAME` 为游戏仓库的绝对路径。在图鉴根目录执行下列步骤。新环境须先按音频章节完成首次构建并安装 Python 依赖。
+| 职业 | 游戏 ID | 初始搭配 | 可试穿 |
+| --- | --- | --- | ---: |
+| [战士](http://localhost:4173/?view=professions&kind=mail) | `adventurer` | 拓荒者锁甲、巡路短剑 | 72 |
+| [骑士](http://localhost:4173/?view=professions&kind=shield) | `knight` | 见习骑士板甲、见习佩剑、橡木圆盾 | 72 |
+| [法师](http://localhost:4173/?view=professions&kind=staff) | `mage` | 初星布甲、初星法杖 | 57 |
+| [游侠](http://localhost:4173/?view=professions&kind=bow) | `archer` | 林地猎人皮甲、白蜡短弓、箭袋 | 72 |
+
+各职业都有六套防具和六种体型。五件拾荒者防具共用，去重后共 258 件。复制的链接包含当前职业、体型、动作和各槽位的物品 ID。原有的性别、弓阶位和技能参数仍可用，例如[女游侠使用裂隙追风弓连射](http://localhost:4173/?view=professions&kind=bow&sex=female&tier=7&skill=flurry)。旧版战士持物示例对应游戏同类装备，原始动作道具仍在人物搭配里预览。关联音效打开后需手动试听。
+
+游戏离线导出使用已安装的 pnpm 工作区依赖和 `tools/models` 依赖。装备快照由游戏的物品、职业、套装、图标和穿戴逻辑生成。图鉴核对发布文件摘要，按固定白名单把 63 个模型、34 张图标和 `equipment.json` 写入本机 `generated/game-preview/`。预览服务不挂载游戏目录。缺少完整包时仍可自由搭配原始人物与服装，普通手持只提供有挂点数据的装备。
+
+设置 `GAME` 为游戏仓库的绝对路径。在图鉴根目录执行下列步骤。更新模型或接缝时先重建职业素材，仅更新游戏物品表时可从导出装备快照开始。
 
 ```bash
 VIEWER="$PWD"
 (cd "$GAME" && MATERIAL_VIEWER="$VIEWER" node tools/models/build-professions.mjs)
 (cd "$GAME" && MATERIAL_VIEWER="$VIEWER" node tools/models/build-professions.mjs --check)
+(cd "$GAME" && pnpm --filter @mmo/server exec tsx ../../tools/models/export-atlas.mts)
+(cd "$GAME" && pnpm --filter @mmo/server exec tsx ../../tools/models/export-atlas.mts --check)
 npm run generate:preview -- "$GAME"
 npm run generate:preview -- "$GAME" --check
+node --test test/profession-preview.test.js test/material-api.test.js test/character-fit.test.js
+```
+
+若还更新了音效，请按音频章节准备首次构建和 Python 依赖，再执行以下命令。
+
+```bash
 python3 scripts/audio/build.py --foley
 (cd "$GAME" && node tools/models/build-audio.mjs)
 python3 scripts/audio/verify.py

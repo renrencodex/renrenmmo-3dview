@@ -12,6 +12,9 @@ import { LoaderCircle, ScanFace } from './icons.jsx';
 import { StageTools, Timeline, rememberCamera, restoreCamera } from './StageTools.jsx';
 import { read, save, useMemory } from './lib/workspace.js';
 import { assetUrl, displayName, modelUrl } from './lib/assets.js';
+import { bindPose, retargetClip } from './lib/retarget.js';
+import { bindClothing, gameSocket, handModel, shieldFingers } from './lib/equipmentFit.js';
+import grips from '../generated/shield-grips.json';
 import { coverBody, mountShield } from './lib/characterFit.js';
 import { mountedShoes, showGround } from './lib/groundPreview.js';
 import { gameMaterials, showGameMaterials } from './lib/gamePreview.js';
@@ -25,7 +28,7 @@ import { loadOpponent } from './lib/combat.js';
 const gltfLoader = new GLTFLoader();
 THREE.Cache.enabled = true;
 const characterAnimationCache = new Map();
-const scaledAnimationCache = new WeakMap();
+const sourcePoses = new WeakMap();
 const sharedTextures = new WeakMap();
 const textureOwners = new WeakMap();
 
@@ -72,6 +75,10 @@ function shareModelTextures(root) {
 function getCharacterAnimations(assetPath) {
   if (!characterAnimationCache.has(assetPath)) {
     const request = loadModel(assetPath).then(result => {
+      if (!assetPath.startsWith('@animations/')) {
+        const source = bindPose(result.object);
+        for (const clip of result.animations) sourcePoses.set(clip, source);
+      }
       disposeRoot(result.object);
       return result.animations;
     }).catch(error => {
@@ -81,25 +88,6 @@ function getCharacterAnimations(assetPath) {
     characterAnimationCache.set(assetPath, request);
   }
   return characterAnimationCache.get(assetPath);
-}
-
-function clipForScale(clip, scale) {
-  if (scale === 1) return clip;
-  let variants = scaledAnimationCache.get(clip);
-  if (!variants) {
-    variants = new Map();
-    scaledAnimationCache.set(clip, variants);
-  }
-  const key = scale.toFixed(3);
-  if (!variants.has(key)) {
-    const scaled = clip.clone();
-    for (const track of scaled.tracks) {
-      if (!track.name.endsWith('.position')) continue;
-      for (let index = 0; index < track.values.length; index++) track.values[index] *= scale;
-    }
-    variants.set(key, scaled);
-  }
-  return variants.get(key);
 }
 
 function sampleTime(context) {
@@ -121,15 +109,15 @@ function seekTime(context, time) {
 function playCharacterClip(context, clipName, time = 0) {
   const clip = context.characterClips?.find(item => item.name === clipName);
   if (!clip) return;
-  context.mixers = [];
+  for (const previous of context.mixers) previous.stopAllAction();
+  const { actor } = context;
+  if (!actor.clips.has(clip)) actor.clips.set(clip,retargetClip(clip,sourcePoses.get(clip),actor.rest));
+  const mixer = new THREE.AnimationMixer(actor.root);
+  mixer.clipAction(gameSideStep(actor.clips.get(clip), context.gameBody)).play();
+  mixer.setTime(time);
+  context.mixers = [mixer];
   context.duration = clip.duration;
   context.ended = false;
-  for (const root of context.animatedRoots || []) {
-    const mixer = new THREE.AnimationMixer(root.object);
-    mixer.clipAction(gameSideStep(clipForScale(clip, root.positionScale), context.gameBody)).play();
-    mixer.setTime(time);
-    context.mixers.push(mixer);
-  }
   context.holdShield?.();
 }
 
@@ -222,54 +210,6 @@ function positionCharacter(root) {
   }
 }
 
-function propLength(name, shield) {
-  if (shield) return 0.85;
-  if (/dagger|pistol|revolver|potion|key|ring/i.test(name)) return 0.48;
-  if (/spear|staff|scythe|bow|claymore/i.test(name)) return 1.25;
-  if (/gun|rifle|shotgun/i.test(name)) return 0.92;
-  return 0.95;
-}
-
-function attachHandItem(characterRoot, loaded, handName, label, shield = false) {
-  const bone = characterRoot.getObjectByName(handName);
-  if (!bone) {
-    characterRoot.add(loaded.object);
-    return;
-  }
-  characterRoot.updateMatrixWorld(true);
-  const handPosition = bone.getWorldPosition(new THREE.Vector3());
-  const item = loaded.object;
-  const orient = new THREE.Group();
-  orient.add(item);
-  orient.updateMatrixWorld(true);
-  let box = new THREE.Box3().setFromObject(orient);
-  const size = box.getSize(new THREE.Vector3());
-  if (!shield) {
-    if (size.x > size.y && size.x > size.z) item.rotation.z = Math.PI / 2;
-    else if (size.z > size.y && size.z > size.x) item.rotation.x = -Math.PI / 2;
-  } else if (size.z > size.x && size.z > size.y) {
-    item.rotation.y = Math.PI / 2;
-  }
-  orient.updateMatrixWorld(true);
-  box = new THREE.Box3().setFromObject(orient);
-  const dimension = box.getSize(new THREE.Vector3());
-  const longest = Math.max(dimension.x, dimension.y, dimension.z) || 1;
-  orient.scale.setScalar(propLength(label, shield) / longest);
-  orient.updateMatrixWorld(true);
-  box = new THREE.Box3().setFromObject(orient);
-  const center = box.getCenter(new THREE.Vector3());
-  orient.position.set(-center.x, shield ? -center.y : -box.min.y - 0.12, -center.z);
-  const pivot = new THREE.Group();
-  pivot.position.copy(characterRoot.worldToLocal(handPosition.clone()));
-  pivot.position.y += shield ? -0.17 : -0.10;
-  pivot.position.z += shield ? 0.14 : 0.01;
-  pivot.rotation.z = handName === 'hand_r' ? -0.26 : 0.26;
-  pivot.add(orient);
-  characterRoot.add(pivot);
-  characterRoot.updateMatrixWorld(true);
-  bone.attach(pivot);
-}
-
 function frameTwoHanded(context, jump, reset) {
   const { camera, controls, rigScale: scale } = context;
   const distance = airborne => Math.max(airborne ? 4.8 : 4.08, 3.96 / camera.aspect) * scale;
@@ -334,7 +274,7 @@ function staffViewFor(clip) {
   return clip.target ? 'target' : 'solo';
 }
 
-export default function ViewerStage({ mode, gameView, groundPreview, asset, character, selection, animationLibrary, materialMaps, motion = {}, playback, cameraKey = mode }) {
+export default function ViewerStage({ mode, gameView, groundPreview, asset, character, equipment, handItems, selection, animationLibrary, materialMaps, motion = {}, playback, cameraKey = mode }) {
   const { animation: characterAnimation, paused: animationPaused, speed: animationSpeed } = playback;
   const customMotion = mode === 'character' && !!motion.clip;
   const staff = customMotion && motion.kind === 'staff';
@@ -405,7 +345,7 @@ export default function ViewerStage({ mode, gameView, groundPreview, asset, char
     const root = new THREE.Group();
     scene.add(root);
 
-    const context = { renderer, scene, lighting, camera, controls, root, grid, floor, mixers: [], animatedRoots: [], characterClips: null, animations: [], animationPaused, playbackSpeed: animationSpeed, frame: null };
+    const context = { renderer, scene, lighting, camera, controls, root, grid, floor, mixers: [], actor: null, characterClips: null, animations: [], animationPaused, playbackSpeed: animationSpeed, frame: null };
     contextRef.current = context;
     controls.addEventListener('end', () => rememberCamera(context));
     const observer = new ResizeObserver(() => resizePreview(context, host));
@@ -514,7 +454,7 @@ export default function ViewerStage({ mode, gameView, groundPreview, asset, char
     setFinishLabel('');
     if (!modelVisible) {
       context.mixers = [];
-      context.animatedRoots = [];
+      context.actor = null;
       context.characterClips = null;
       disposeRoot(context.root);
       context.root.clear();
@@ -540,7 +480,16 @@ export default function ViewerStage({ mode, gameView, groundPreview, asset, char
     let onlyHead = mode === 'character' && character.head && bodySlots.every(slot => selection.slots[slot]);
     if (mode === 'character') paths.unshift(onlyHead ? character.head : character.full);
 
-    const requests = paths.map(path => loadModel(path, materialMaps));
+    const body = equipment?.bodies.find(b => b.id === character?.id);
+    const held = new Map();
+    if (body && !customMotion) {
+      for (const path of hands) {
+        const id = handItems.find(item => item.path === path)?.itemId;
+        const item = equipment.items.find(item => item.id === id);
+        if (item) held.set(path,item);
+      }
+    }
+    const requests = paths.map(path => loadModel(held.has(path) ? '@preview/' + held.get(path).file : path, materialMaps));
     if (customMotion) requests.push(getCharacterAnimations(motion.rig.path));
     Promise.allSettled(requests).then(async results => {
       const rigClips = customMotion && results.pop();
@@ -576,22 +525,21 @@ export default function ViewerStage({ mode, gameView, groundPreview, asset, char
         context.mixers = [];
         context.animations = [];
         context.characterClips = null;
-        context.animatedRoots = [];
+        context.actor = null;
         const base = valid[0];
-        const teenPositionScale = character?.teen ? (character.gender === 'Female' ? 0.86 : 0.85) : 1;
         if (!base) {
           valid.forEach(item => disposeRoot(item?.object));
           setLoading(false);
           setError('人物模型加载失败，请重新选择体型。');
           return;
         }
-        let shield;
+        const parts = [], mounts = [];
         if (!onlyHead) {
           const covered = Object.entries(selection.slots).filter(([, file]) => valid[paths.indexOf(file)]).map(([key]) => key);
           coverBody(base.object, character.id, new Set(covered));
         }
         staged.add(base.object);
-        context.animatedRoots.push({ object: base.object, positionScale: teenPositionScale });
+        context.actor = { root:base.object, rest:bindPose(base.object), clips:new Map() };
         const handStart = paths.length - hands.length;
         const props = new Map();
         for (let index = 1; index < valid.length; index++) {
@@ -600,34 +548,30 @@ export default function ViewerStage({ mode, gameView, groundPreview, asset, char
           const itemPath = paths[index];
           if (customMotion && index >= handStart) {
             props.set(itemPath, staff ? item.object : fitAxe(item.object, motion.variant, motion.rig.scale));
-          } else if (itemPath === selection.rightHand && index >= handStart && base) {
-            attachHandItem(base.object, item, 'hand_r', itemPath.split('/').pop());
-          } else if (itemPath === selection.leftHand && index >= handStart && base) {
-            shield = item;
+          } else if (index >= handStart) {
+            mounts.push([itemPath,item.object]);
           } else {
-            const adultOutfitPart = itemPath.startsWith('服装/') || itemPath.startsWith('Modular Character Outfits - Fantasy[Source]/');
-            if (character?.teen && base && adultOutfitPart) {
-              const baseHand = base.object.getObjectByName('hand_r');
-              const partHand = item.object.getObjectByName('hand_r');
-              if (baseHand && partHand) {
-                const baseHeight = baseHand.getWorldPosition(new THREE.Vector3()).y;
-                const partHeight = partHand.getWorldPosition(new THREE.Vector3()).y;
-                if (partHeight > 0) item.object.scale.multiplyScalar(THREE.MathUtils.clamp(baseHeight / partHeight, 0.7, 1));
-              }
-            }
+            // 与游戏一致，保留每个部件自己的逆绑定矩阵，所有蒙皮引用人物的同一组骨骼。
+            item.object.traverse(mesh => { if (mesh.isSkinnedMesh) bindClothing(base.object,mesh); });
             staged.add(item.object);
-            if (item.object.getObjectByName('root')) context.animatedRoots.push({ object: item.object, positionScale: adultOutfitPart ? 1 : teenPositionScale });
+            parts.push(item.object);
           }
         }
         shoes = mountedShoes(staged, paths, valid, selection.slots);
-        const parts = context.animatedRoots.slice(1).map(part => part.object);
-        context.strides = context.animatedRoots.map(({ object }) => StridePose.fromModel(object)).filter(Boolean);
-        if (shield) {
-          context.holdShield = mountShield(base.object, shield.object, selection.leftHand, character.id, parts);
-          if (!context.holdShield) attachHandItem(base.object, shield, 'hand_l', selection.leftHand.split('/').pop(), true);
-        }
+        context.strides = [StridePose.fromModel(base.object)].filter(Boolean);
         setEntries(gameMaterials(base.object, parts, character.id));
         positionCharacter(staged);
+        for (const [path, object] of mounts) {
+          const item = held.get(path);
+          if (item) {
+            const socket = gameSocket(base.object,body,item.socket);
+            socket.add(handModel(object,item,body,null,false));
+            if (item.kind === 'shield') context.holdShield = shieldFingers(base.object,grips.characters[character.id].fingers);
+          } else if (path === selection.leftHand) {
+            context.holdShield = mountShield(base.object,object,path,character.id,[]);
+            if (!context.holdShield) disposeRoot(object);
+          } else disposeRoot(object);
+        }
         context.holdShield?.();
         if (customMotion) {
           context.rigScale = motion.rig.scale;
@@ -637,10 +581,10 @@ export default function ViewerStage({ mode, gameView, groundPreview, asset, char
           const complete = next => setFinishLabel(next === 'Axe_1H_Rest' ? '休息中' : '已完成 · 待机');
           if (staff) {
             staged.position.z -= 1.12 * motion.rig.scale;
-            context.motionPlayer = createStaffPlayer(base.object, parts, props, rigClips.value,
+            context.motionPlayer = createStaffPlayer(base.object, [], props, rigClips.value,
               motion.rig, createMagic(motion.library.particles), complete, setPhase);
           } else {
-            context.motionPlayer = createAxePlayer(base.object, parts, props, rigClips.value, complete);
+            context.motionPlayer = createAxePlayer(base.object, [], props, rigClips.value, complete);
             context.motionPlayer.setGameBody(context.gameBody);
           }
           context.motionPlayer.play({ ...motionRef.current, variant: motion.variant });
@@ -714,7 +658,7 @@ export default function ViewerStage({ mode, gameView, groundPreview, asset, char
       }
       setError(failures.length ? `${failures.length} 个部件加载失败，已显示其余模型。` : '');
       setLoading(false);
-      if (mode === 'character' && !customMotion && animationLibrary?.path && context.animatedRoots.length) {
+      if (mode === 'character' && !customMotion && animationLibrary?.path && context.actor) {
         setAnimationLoading(true);
         getCharacterAnimations(animationLibrary.path).then(animationClips => {
           if (loadIdRef.current !== token) return;
@@ -729,6 +673,11 @@ export default function ViewerStage({ mode, gameView, groundPreview, asset, char
           setAnimationLoading(false);
         });
       }
+    }).catch(error => {
+      if (!staged.parent) disposeRoot(staged);
+      if (loadIdRef.current !== token) return;
+      setLoading(false);
+      setError('模型装配失败 · ' + error.message);
     });
     return () => { loadIdRef.current++; };
   }, [loadKey, modelVisible, animationLibrary?.path, customMotion, materialMaps, retry]);

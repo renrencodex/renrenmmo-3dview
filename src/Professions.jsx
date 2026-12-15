@@ -1,98 +1,87 @@
 import { Studio } from './Studio.jsx';
-import { CharacterStage, MotionOptions } from './Character.jsx';
 import { usePlayback } from './usePlayback.js';
 import ProfessionStage from './ProfessionStage.jsx';
-import { currentMotion, newLook } from './lib/wardrobe.js';
-import { bowNames, professions, skills, sounds } from './lib/professions.js';
+import { assetUrl } from './lib/assets.js';
+import { classIds, professions, professionLook, professionState, qualities, slots, sounds } from './lib/professions.js';
 import { parameters, shareUrl, useMemory } from './lib/workspace.js';
 
-function initial(saved) {
-  const query = parameters();
-  const requested = query.get('kind') || saved.kind;
-  const kind = Object.hasOwn(professions,requested) ? requested : 'bow';
-  return { ...saved, kind, [kind]:{ ...saved[kind], ...Object.fromEntries(
-    ['sex','tier','skill','prop'].filter(key => query.has(key)).map(key => [key,query.get(key)])) } };
+function Icon({ item }) {
+  const { file, index } = item.icon;
+  const sheet = Number.isInteger(index);
+  return <span className={'gear-icon ' + item.quality} aria-hidden="true" style={{
+    backgroundImage:'url("' + assetUrl('@preview/' + file) + '")',
+    backgroundSize:sheet ? '600% 500%' : 'contain',
+    backgroundPosition:sheet ? ((index % 6) * 20) + '% ' + (Math.floor(index / 6) * 25) + '%' : 'center',
+  }}/>;
 }
 
 function Workspace({ config, kind, state, update, choose, ...props }) {
-  const sex = state.sex === 'female' ? 'female' : 'male';
-  const tier = bowNames[Number(state.tier)-1] ? Number(state.tier) : 1;
-  const character = config.characters.find(c => c.id === (sex === 'female' ? 'Regular_Female' : 'Regular_Male'));
-  const staff = kind === 'staff', warrior = kind === 'mail';
-  const library = staff ? config.staffLibrary : config.axeLibrary;
-  const available = library?.rigs[character?.id];
-  const actions = skills[kind] || Object.fromEntries([
-    ...(warrior ? [['mail','静态锁甲']] : []),
-    ...(available ? (staff ? library.actions : library.clips).map(c => [c.name,c.label]) : []),
-  ]);
-  const skill = Object.hasOwn(actions,state.skill) ? state.skill : Object.keys(actions)[0];
-  const still = skill === 'mail';
-  const custom = staff || (warrior && !still);
-  const look = custom && available && {
-    ...newLook(config,character,staff ? 'Wizard' : 'Knight'), ...state.options,
-    animation:skill, staffPath:staff ? state.prop : '', axePath:warrior ? state.prop : '', loop:state.loop ?? true,
-  };
-  const motion = look && currentMotion(config,look);
-  const playback = usePlayback('profession.' + kind,state.loop ?? true,loop => update({ loop }));
-  function play(skill) { update({ skill }); playback.replay(); }
-  playback.label = actions[skill];
-  const ids = Object.keys(actions).filter(id => id !== 'mail');
-  playback.next = delta => play(ids[(ids.indexOf(skill) + delta + ids.length)%ids.length]);
-  const bow = kind === 'bow';
-  const title = bow ? bowNames[tier-1] : kind === 'shield' ? '橡木圆盾' : still ? '战士锁甲' : actions[skill] || '法师施法';
-  const source = bow ? title : kind === 'shield' ? 'shield_1' : still ? '战士锁甲' : motion?.variant.path;
-  const related = sounds[kind];
+  const { role, body, gear, ids, items, actions, action, slot } = professionLook(config,kind,state);
+  const set = role.sets.find(s => Object.entries(s.items).every(([key,id]) => ids[key] === id));
+  const playback = usePlayback('profession.' + kind,state.loop ?? true,loop => change({ loop }));
+  function change(patch) {
+    update({ body:body.id, gear:ids, skill:action.id, slot, loop:playback.loop, ...patch });
+  }
+  function play(skill) { change({ skill }); playback.replay(); }
+  playback.label = action.label;
+  playback.next = delta => play(actions[(actions.indexOf(action) + delta + actions.length)%actions.length].id);
+  const candidates = items.filter(i => i.slot === slot).sort((a,b) => a.tier - b.tier || a.requiredLevel - b.requiredLevel);
   const left = <>
-    <div className="panel-tabs">{Object.entries(professions).map(([id,label]) =>
-      <button key={id} aria-pressed={id === kind} onClick={() => choose(id)}>{label}</button>)}</div>
-    <div className="panel-scroll" key={kind}>
-      <div className="choices">{['male','female'].map(id => <button key={id} aria-pressed={sex === id} onClick={() => update({ sex:id })}>
-        {id === 'male' ? '男性' : '女性'}</button>)}</div>
-      {bow && <><h3>长弓与箭袋</h3><div className="tier-grid">{bowNames.map((name,i) =>
-        <button key={name} aria-pressed={tier === i+1} onClick={() => update({ tier:i+1 })}><small>{i+1} 阶</small>{name}</button>)}</div></>}
-      {kind === 'shield' && <p>持盾预览使用一阶橡木圆盾。</p>}
-      {warrior && <p>锁甲可单独查看。动作预览使用通用人物与持物装备。</p>}
-      {staff && <p>使用持杖动作库与三款预览法杖。</p>}
-      <h3>{warrior ? '锁甲与持物动作' : '选择动作'}</h3>
-      <div className="skill-grid">{Object.entries(actions).map(([id,name]) =>
-        <button key={id} aria-pressed={id === skill} title={id} onClick={() => play(id)}>
-          {warrior && id !== 'mail' && <small>{id.startsWith('Axe_1H') ? '单手' : '双手'}</small>}{name}</button>)}</div>
+    <div className="panel-tabs">{Object.keys(classIds).map(id =>
+      <button key={id} aria-pressed={id === kind} onClick={() => choose(id)}>{professions[id]}</button>)}</div>
+    <div className="panel-scroll">
+      <h3>体型 <small>{role.name} · {items.length} 件装备</small></h3>
+      <div className="skill-grid body-grid">{config.characters.map(c => <button key={c.id}
+        aria-pressed={body.id === c.id} onClick={() => change({ body:c.id })}>{c.label}</button>)}</div>
+      <h3>职业套装 <small>更换五件防具</small></h3>
+      <div className="tier-grid">{role.sets.map((s,i) => <button key={s.id} aria-pressed={s === set}
+        onClick={() => change({ gear:{ ...ids, ...s.items } })}><small>{i+1} 阶</small> {s.name}</button>)}</div>
+      <h3>动作 <small>{actions.length} 个</small></h3>
+      <div className="skill-grid action-grid">{actions.map(a => <button key={a.id} title={a.id}
+        aria-pressed={a === action} onClick={() => play(a.id)}>{a.label}</button>)}</div>
+      <div className="linked">
+        {action.rig && <a href={'?motion=' + action.id}>在人物搭配中试用动作 ↗</a>}
+        <a href={'?view=assets&usage=equipment&profession=' + role.id}>查看职业原件 ↗</a>
+        <a href={'?view=audio&track=' + sounds[kind][0] + '&job=' + kind}>{kind === 'bow' ? '弓弦回响' : '关联音效'} · 前往试听 ↗</a>
+      </div>
     </div>
   </>;
-  const right = <div className="panel-scroll">
-    <h3>预览说明</h3>
-    <p>{bow ? '拖动观察左手握弓、右手拉弦和背部箭袋。切换阶位可对比尺寸、造型与颜色。'
-      : kind === 'shield' ? '逐帧检查盾牌握把、手腕朝向与上身姿态。' : still ?
-        '通过视角设置聚焦锁甲，查看锁环、护肩与护腿。' : '切换道具时保留动作进度，暂停后可检查握持位置。'}</p>
-    {motion && <MotionOptions motion={motion} change={patch => update({
-      options:{ ...state.options, ...patch }, prop:patch.staffPath || patch.axePath || motion.variant.path,
-    })}/>}
-    {skill && !still && <><h3>动作 ID</h3><code>{skill}</code></>}
-    <h3>关联素材</h3>
-    <div className="linked">
-      {custom && skill && <a href={'?motion=' + skill}>在人物搭配中试用 ↗</a>}
-      {source && !staff && <a href={'?view=assets&' + new URLSearchParams(custom ? { path:source } : { q:source })}>查看原始素材 ↗</a>}
-      {bow && <a href="?view=assets&q=Arrow">查看箭矢 ↗</a>}
-      <a href={'?view=audio&track=' + related[0] + '&job=' + kind}>{bow ? '弓弦回响' : '关联音效'} · 前往试听 ↗</a>
-    </div>
+  const right = <div className="panel-scroll loadout">
+    <h3>当前装备 <button onClick={() => update({ body:body.id, loop:playback.loop })}>恢复初始装备</button></h3>
+    <div className="gear-slots">{Object.keys(ids).map(key => <button key={key} aria-pressed={key === slot}
+      onClick={() => change({ slot:key })} aria-label={slots[key]} title={gear[key]?.name}>
+      {gear[key] ? <Icon item={gear[key]}/> : <span className="gear-icon"/>}
+      <span><small>{slots[key]}</small><strong>{gear[key]?.name || '未装备'}</strong></span>
+    </button>)}</div>
+    <h3>{slots[slot]} · {candidates.length} 件 <button disabled={!gear[slot]}
+      onClick={() => change({ gear:{ ...ids,[slot]:'' } })}>卸下{slots[slot]}</button></h3>
+    <small>所有阶位均可试穿，等级仅供参考。</small>
+    <div className="gear-list" key={slot}>{candidates.map(item =>
+      <button key={item.id} title={item.id} aria-pressed={gear[slot] === item} data-item={item.id}
+        onClick={() => change({ gear:{ ...ids,[slot]:item.id } })}>
+        <Icon item={item}/><span><strong>{item.name}</strong>
+          <small>{qualities[item.quality]} · {item.tier} 阶 · 需要 {item.requiredLevel} 级</small>
+          <code>{item.id}</code></span>
+      </button>)}</div>
   </div>;
-  return <Studio {...props} {...{ title,left,right }} leftTitle="职业" rightTitle="关联"
-    subtitle={professions[kind] + (still ? ' · 静态展示' : bow ? ' · 第 ' + tier + ' 阶' : '')}
-    link={shareUrl({ view:'professions',kind,sex,...(bow ? { tier } : {}),...(skill ? { skill } : {}),...(motion ? { prop:motion.variant.path } : {}) })}>
-    {custom ? (look ? <CharacterStage {...{ look,config,motion,playback }} gameView={config.gamePreview} cameraKey={'profession.' + kind}/>
-      : <div className="status">当前人物缺少专用动作文件，请检查动作库。</div>)
-      : config.professionPreview ? <ProfessionStage key={sex} {...{ kind,sex,tier,playback }} skill={still ? null : skill}/>
-      : <div className="status">尚未同步职业模型。请安装职业预览包后重新扫描。</div>}
+  const main = gear.mainHand;
+  return <Studio {...props} {...{ left,right }} title={main?.name || gear.offHand?.name || role.name}
+    leftTitle="职业" rightTitle="换装" subtitle={role.name + ' · ' + (set ? set.name + '套装' : '分件搭配')}
+    link={shareUrl({ view:'professions',kind,body:body.id,skill:action.id,...ids })}>
+    <ProfessionStage {...{ body,gear,action,kind,playback }}/>
   </Studio>;
 }
 
-export default function Professions(props) {
-  const [state, set] = useMemory('professions', initial);
+export default function Professions({ config, ...props }) {
+  const [state,set] = useMemory('professions', saved => professionState(saved,parameters()));
   const { kind } = state;
-  function update(changes) {
-    set(prev => ({ ...prev, [kind]:{ ...prev[kind], ...changes } }));
+  function save(patch) {
+    set(previous => ({ ...previous,...patch }));
     history.replaceState(null,'','?view=professions');
   }
-  return <Workspace {...props} key={kind} kind={kind} state={state[kind] || {}} update={update}
-    choose={next => { set({ ...state, kind:next }); history.replaceState(null,'','?view=professions'); }}/>;
+  if (!config.equipment) return <Studio {...props} title="职业装备" link={shareUrl({view:'professions',kind})}>
+    <div className="status">尚未同步完整的职业装备包，请导入后重新扫描。<a href="?">前往人物搭配</a></div>
+  </Studio>;
+  return <Workspace {...props} key={kind} {...{ kind,config }} state={state[kind] || {}}
+    update={next => save({ [kind]:next })} choose={kind => save({ kind })}/>;
 }

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Check, Search, X } from './icons.jsx';
+import { professionUrl } from './lib/professions.js';
 import { SLOT_LABELS, STYLE_LABELS } from './lib/assets.js';
 import { actionList, currentMotion, equip, fitBody, itemName, newLook } from './lib/wardrobe.js';
 import { parameters, recent, shareUrl, useKey, useMemory, useScroll } from './lib/workspace.js';
@@ -50,7 +51,7 @@ export function MotionOptions({ motion, change }) {
 export function CharacterStage({ config, look, motion, playback, gameView, cameraKey }) {
   const character = config.characters.find(c => c.id === look.id);
   return <ViewerStage mode="character" {...{ gameView, character, cameraKey }}
-    selection={look.selection} animationLibrary={config.animationLibrary} materialMaps={config.materialMaps}
+    equipment={config.equipment} handItems={config.handItems} selection={look.selection} animationLibrary={config.animationLibrary} materialMaps={config.materialMaps}
     groundPreview={config.groundPreview} motion={{ ...motion, replay:playback.replayId, finish:playback.finishId }}
     playback={{ ...playback, animation:look.animation, finish:motion.clip?.hold ? playback.release : null }}/>;
 }
@@ -75,7 +76,9 @@ export default function Character({ config, reload, busy }) {
   const playback = usePlayback('character',motion.loop,loop => change({ loop }));
   useScroll('choices', [tab,slot,hand,group,search].join('.'));
   useEffect(() => {
-    if (query.size) window.history.replaceState(null,'',location.pathname);
+    const bow = config.handItems.find(item => item.path === query.get('equip') && item.bowTier);
+    if (bow) location.replace(professionUrl('bow',{ tier:bow.bowTier, body:id }));
+    else if (query.size) window.history.replaceState(null,'',location.pathname);
   }, []);
   function change(patch, undoable = false) {
     const updated = { ...look, ...patch };
@@ -110,6 +113,10 @@ export default function Character({ config, reload, busy }) {
   };
   function updateSelection(patch) { change({ selection:{ ...selection,...patch } }, true); }
   function wear(item) {
+    if (item.bowTier) {
+      location.assign(professionUrl('bow', { tier:item.bowTier, body:id }));
+      return;
+    }
     if (item.id && item.full) {
       if (item.id === id) return;
       const result = fitBody(config,look,item);
@@ -134,8 +141,8 @@ export default function Character({ config, reload, busy }) {
   const items = [...config.parts,...config.hair,...config.handItems];
   const female = item => item.gender === character.gender;
   const outfits = config.outfits.filter(female).map(item => ({ ...item, label:STYLE_LABELS[item.style] + (item.variant ? ' · 布甲' : '') }));
-  const hands = hand === '法杖' ? motion.staffLibrary?.variants : hand === '持斧' ? motion.axeLibrary?.variants :
-    config.handItems.filter(item => item.shield === (hand === '左手'));
+  const hands = hand === '法杖' ? motion.staffLibrary?.variants : hand === '持斧' ? motion.axeLibrary?.variants.filter(v => !/\/Pickaxe_/.test(v.path)) :
+    config.handItems.filter(item => !item.dedicated && item.shield === (hand === '左手'));
   const grid = choices => <div className="choices-grid">
     {choices.map(item => {
       const path = item.full || item.path;
@@ -147,7 +154,7 @@ export default function Character({ config, reload, busy }) {
         <button className={item.full ? 'character-choice' : ''} title={name + ' · ' + path}
           aria-pressed={!!active} onClick={() => wear(item)}>
           <Thumb item={item.thumbnail ? item : items.find(i => i.path === path) || item}/>
-          <span>{name}</span>{active && <Check size={13}/>}
+          <span>{name}{item.bowTier ? ' · 游侠 ↗' : ''}</span>{active && <Check size={13}/>}
         </button>
         {!path.startsWith('@') && <a className="standalone" aria-label={'单独预览' + name} title="单独预览"
           href={'?view=assets&path=' + encodeURIComponent(path)}>↗</a>}

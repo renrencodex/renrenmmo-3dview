@@ -31,7 +31,7 @@ for (const [id, name] of Object.entries(groups)) {
     for (const [direction, label] of Object.entries(directions)) motions[id + '_' + direction + '_Loop'] = name + ' · ' + label;
   }
 }
-const assets = {}, ids = {}, paths = {}, handProps = [];
+const assets = {}, ids = {}, paths = {}, handSources = new Set();
 function rows(heading) {
   const section = source.split('## ' + heading + '\n')[1]?.split('\n## ')[0];
   if (!section) throw Error('缺少对照表章节 ' + heading);
@@ -48,19 +48,28 @@ for (const table of ['主手与盾牌','背包道具','防具']) {
   for (const [name, id,,,, path] of rows(table)) {
     ids[name] = id;
     if (table !== '防具') {
-      if (table === '主手与盾牌' && path?.startsWith('道具/')) handProps.push(path);
+      if (table === '主手与盾牌' && /^(装备|道具)\/.+\.glb$/.test(path)) handSources.add(path);
       paths[id] = path;
       add(path, [name], [id]);
     }
   }
 }
-for (const [name,,,,,path] of rows('服装部件')) add(path, [name]);
+// 同一个原件能同时参与多套游戏成品。保留模型与节点的配对，供当前物品表反查。
+const outfitSources = {};
+function addOutfit(path, file, node) {
+  (outfitSources[path] ??= {})[file] = node;
+}
+for (const [name,,model,node,,path] of rows('服装部件')) {
+  add(path, [name]);
+  addOutfit(path, model.split('/').at(-1), node);
+}
 for (const [, path, node, model, labels] of rows('素材反查')) {
   const names = labels.split(/、(?![^（）]*）)/);
   add(path, names, [node, model, ...names.map(name => ids[name])]);
 }
 for (const [name, id] of rows('通用动作')) if (id && !id.includes(' ')) motions[id] = name;
 for (const [i, [path]] of bows.entries()) {
+  handSources.add('装备/' + path + '.glb');
   add('装备/' + path + '.glb', [bowNames[i]], ['游侠', 'bow_' + (i + 1), 'item_bow_' + (i + 1) + '.glb']);
 }
 // 游戏 equipmentModels 对骑士同阶装备去除 knight_ 前缀后复用近战模型。
@@ -72,10 +81,13 @@ for (const [i, prefix] of ['见习','白银','铁壁','圣堂','黎明','龙誓'
   }
 }
 for (const female of [false,true]) {
-  for (const path of Object.values(mailParts(female)).flat()) add(path, [], ['战士锁甲']);
+  for (const [slot, parts] of Object.entries(mailParts(female))) for (const path of parts) {
+    add(path, [], ['战士锁甲']);
+    addOutfit(path, (female ? 'female' : 'male') + '_mail.glb', 'Outfit_' + slot);
+  }
 }
 const output = new URL('../server/labels.json', import.meta.url);
-const data = JSON.stringify({ assets, motions, handProps }, null, 2) + '\n';
+const data = JSON.stringify({ assets, motions, handSources:[...handSources], outfitSources }, null, 2) + '\n';
 if (process.argv.includes('--check')) {
   if (fs.readFileSync(output, 'utf8') !== data) throw Error('请执行 npm run generate:labels');
 } else fs.writeFileSync(output, data);
