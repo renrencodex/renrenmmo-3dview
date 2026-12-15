@@ -39,6 +39,11 @@ export function readAudioCatalog(directory = listen) {
       const stat = fs.lstatSync(file);
       if (!stat.isFile() || fs.realpathSync(file) !== file || stat.size !== track.bytes || !stat.size ||
           createHash('sha256').update(fs.readFileSync(file)).digest('hex') !== track.sha256) throw Error();
+      // 兼容旧试听清单，原创说明曾写在第三方采样字段里。
+      if (track.id === 'bowString' && track.credit === '原创合成') {
+        track.source = '人人大陆 · 原创合成';
+        track.credit = '';
+      }
       ids.add(track.id);
       files.set('@audio/' + track.file, { path: track.file, directory, kind: 'audio', ctime: stat.ctimeMs });
     }

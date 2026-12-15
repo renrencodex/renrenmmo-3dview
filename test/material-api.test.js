@@ -396,3 +396,38 @@ test('optional audio previews use an isolated, read-only index and allow same-or
     }
   }
 });
+
+test('图鉴可用中文、ID 和多关键词查找文件及关联工作区', { skip:!clean }, async () => {
+  assert.equal(catalog.apiVersion,2);
+  const search = async q => JSON.parse((await request('/api/assets?' + new URLSearchParams({ q }))).body);
+  assert.equal((await search('青铜剑 sword')).items[0].path,'道具/工具/Sword_Bronze.glb');
+  assert.equal((await search('灰脊狼')).items[0].path,'动物/Wolf.glb');
+  assert.equal((await search('knight_blade_1')).items[0].names.includes('见习佩剑'),true);
+  assert.equal((await search('Staff_Run')).related[0].href,'?motion=Staff_Run');
+  assert.ok((await search('神圣壁垒')).related.some(link => link.href.includes('skill=bastion')));
+  assert.ok((await search('裂隙追风弓')).related.some(link => link.href.includes('tier=7')));
+  const visible = JSON.parse((await request('/api/assets?omitCollision=1')).body);
+  assert.equal(visible.total,catalog.models - catalog.packs.find(p => p.name === '碰撞体').models);
+  assert.ok((await search('碰撞体')).total > 0);
+  assert.equal(JSON.parse((await request('/api/assets?path=..%2Fpackage.json')).body).total,0);
+  const { animationLibrary } = catalog.config;
+  for (const clip of animationLibrary.clips) {
+    assert.ok(animationLibrary.labels[clip],clip);
+    assert.ok(animationLibrary.durations[clip] > 0,clip);
+  }
+});
+
+test('缩略图仅支持已登记的同源预览', async () => {
+  const headers = { 'sec-fetch-site':'same-origin','sec-fetch-dest':'image' };
+  assert.equal((await request('/asset/%40thumb/not-indexed.webp','GET',headers)).status,404);
+  assert.equal((await request('/.material-work/thumbnails/test.webp')).status,403);
+  const thumbnail = catalog.config.characters.find(item => item.thumbnail)?.thumbnail;
+  if (!thumbnail) return; // 可选缓存缺失时客户端显示占位图标
+  const url = assetUrl(thumbnail);
+  const head = await request(url,'HEAD',headers);
+  assert.equal(head.status,200);
+  assert.equal(head.headers['Content-Type'],'image/webp');
+  assert.equal((await request(url)).status,403);
+  assert.equal((await request(url+'?download','GET',headers)).status,403);
+  assert.equal((await request(url,'POST',headers)).status,405);
+});

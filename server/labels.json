@@ -1,0 +1,3304 @@
+{
+  "assets": {
+    "道具/工具/Sword_Bronze.glb": {
+      "names": [
+        "青铜剑"
+      ],
+      "keys": [
+        "sword",
+        "item_sword.glb"
+      ]
+    },
+    "装备/中世纪装备/Sword.glb": {
+      "names": [
+        "巡路短剑",
+        "见习佩剑"
+      ],
+      "keys": [
+        "blade_1",
+        "item_blade_1.glb",
+        "骑士",
+        "knight_blade_1"
+      ]
+    },
+    "装备/中世纪装备/Sword_2.glb": {
+      "names": [
+        "细钢佩剑",
+        "白银佩剑"
+      ],
+      "keys": [
+        "blade_2",
+        "item_blade_2.glb",
+        "骑士",
+        "knight_blade_2"
+      ]
+    },
+    "装备/中世纪装备/Sword_Big.glb": {
+      "names": [
+        "碧纹长剑",
+        "守桥长剑",
+        "铁壁佩剑",
+        "龙誓佩剑"
+      ],
+      "keys": [
+        "blade_3",
+        "blade_6",
+        "item_blade_3.glb、item_blade_6.glb",
+        "骑士",
+        "knight_blade_3",
+        "knight_blade_6"
+      ]
+    },
+    "装备/中世纪装备/Claymore.glb": {
+      "names": [
+        "赤焰军刀",
+        "裂隙誓刃",
+        "圣堂佩剑",
+        "王庭佩剑"
+      ],
+      "keys": [
+        "blade_4",
+        "blade_7",
+        "item_blade_4.glb、item_blade_7.glb",
+        "骑士",
+        "knight_blade_4",
+        "knight_blade_7"
+      ]
+    },
+    "装备/中世纪装备/Sword_Golden.glb": {
+      "names": [
+        "霜星之刃",
+        "烬冠誓刃",
+        "黎明佩剑"
+      ],
+      "keys": [
+        "blade_5",
+        "dragon_blade",
+        "item_blade_5.glb",
+        "骑士",
+        "knight_blade_5"
+      ]
+    },
+    "装备/中世纪装备/Axe_Small.glb": {
+      "names": [
+        "林卫手斧"
+      ],
+      "keys": [
+        "axe_1",
+        "item_axe_1.glb"
+      ]
+    },
+    "装备/中世纪装备/Axe.glb": {
+      "names": [
+        "镶铁战斧"
+      ],
+      "keys": [
+        "axe_2",
+        "item_axe_2.glb"
+      ]
+    },
+    "装备/中世纪装备/Axe_Double.glb": {
+      "names": [
+        "荒牙月斧",
+        "烬锋裂斧",
+        "苍狼之牙",
+        "裂痕战斧",
+        "余烬战斧",
+        "断翼龙斧"
+      ],
+      "keys": [
+        "axe_3",
+        "axe_4",
+        "axe_5",
+        "axe_6",
+        "axe_7",
+        "dragon_axe",
+        "item_axe_3.glb、item_axe_4.glb、item_axe_5.glb、item_axe_6.glb、item_axe_7.glb"
+      ]
+    },
+    "装备/中世纪装备/Hammer_Small.glb": {
+      "names": [
+        "矿卫战镐",
+        "见习权锤"
+      ],
+      "keys": [
+        "hammer_1",
+        "item_hammer_1.glb",
+        "骑士",
+        "knight_hammer_1"
+      ]
+    },
+    "装备/中世纪装备/Hammer_Double.glb": {
+      "names": [
+        "铸铁方锤",
+        "山脊战锤",
+        "熔心重锤",
+        "雷鸣之誓",
+        "哨站重锤",
+        "裂隙战锤",
+        "封印雷锤",
+        "白银权锤",
+        "铁壁权锤",
+        "圣堂权锤",
+        "黎明权锤",
+        "龙誓权锤",
+        "王庭权锤"
+      ],
+      "keys": [
+        "hammer_2",
+        "hammer_3",
+        "hammer_4",
+        "hammer_5",
+        "hammer_6",
+        "hammer_7",
+        "dragon_hammer",
+        "item_hammer_2.glb、item_hammer_3.glb、item_hammer_4.glb、item_hammer_5.glb、item_hammer_6.glb、item_hammer_7.glb",
+        "骑士",
+        "knight_hammer_2",
+        "knight_hammer_3",
+        "knight_hammer_4",
+        "knight_hammer_5",
+        "knight_hammer_6",
+        "knight_hammer_7"
+      ]
+    },
+    "装备/现代装备/Pistol_2.glb": {
+      "names": [
+        "工坊手枪",
+        "初星魔铳"
+      ],
+      "keys": [
+        "pistol_1",
+        "apprentice_pistol",
+        "item_pistol_1.glb"
+      ]
+    },
+    "装备/现代装备/Pistol_1.glb": {
+      "names": [
+        "巡路手枪",
+        "霜语魔铳"
+      ],
+      "keys": [
+        "pistol_2",
+        "mage_pistol_2",
+        "item_pistol_2.glb"
+      ]
+    },
+    "装备/现代装备/Pistol_3.glb": {
+      "names": [
+        "护卫手枪",
+        "哨卫短铳",
+        "流萤魔铳",
+        "裂界魔铳"
+      ],
+      "keys": [
+        "pistol_3",
+        "pistol_4",
+        "mage_pistol_3",
+        "mage_pistol_4",
+        "item_pistol_3.glb、item_pistol_4.glb"
+      ]
+    },
+    "装备/现代装备/Pistol_4.glb": {
+      "names": [
+        "守誓手铳",
+        "月幕魔铳"
+      ],
+      "keys": [
+        "pistol_5",
+        "mage_pistol_5",
+        "item_pistol_5.glb"
+      ]
+    },
+    "装备/现代装备/Pistol_5.glb": {
+      "names": [
+        "斥候快铳",
+        "曜龙魔铳"
+      ],
+      "keys": [
+        "pistol_6",
+        "mage_pistol_6",
+        "item_pistol_6.glb"
+      ]
+    },
+    "装备/现代装备/Pistol_6.glb": {
+      "names": [
+        "裂隙重铳",
+        "龙息手铳",
+        "终焰魔铳"
+      ],
+      "keys": [
+        "pistol_7",
+        "dragon_pistol",
+        "mage_pistol_7",
+        "item_pistol_7.glb"
+      ]
+    },
+    "装备/中世纪装备/Shield_Round.glb": {
+      "names": [
+        "橡木圆盾"
+      ],
+      "keys": [
+        "shield_1",
+        "item_shield_1.glb"
+      ]
+    },
+    "装备/中世纪装备/Shield_Heater_2.glb": {
+      "names": [
+        "铁箍鸢盾"
+      ],
+      "keys": [
+        "shield_2",
+        "item_shield_2.glb"
+      ]
+    },
+    "装备/中世纪装备/Shield_Celtic_Golden.glb": {
+      "names": [
+        "黎明塔盾",
+        "南境守护之盾"
+      ],
+      "keys": [
+        "shield_3",
+        "dragon_shield",
+        "item_shield_3.glb"
+      ]
+    },
+    "装备/中世纪装备/Shield_Round_2.glb": {
+      "names": [
+        "守桥鸢盾"
+      ],
+      "keys": [
+        "shield_4",
+        "item_shield_4.glb"
+      ]
+    },
+    "装备/中世纪装备/Shield_Heater.glb": {
+      "names": [
+        "遗迹塔盾"
+      ],
+      "keys": [
+        "shield_5",
+        "item_shield_5.glb"
+      ]
+    },
+    "道具/杂物/Coin_Pile.glb": {
+      "names": [
+        "金币"
+      ],
+      "keys": [
+        "gold",
+        "item_gold.glb"
+      ]
+    },
+    "道具/书卷与药剂/Potion_2.glb": {
+      "names": [
+        "治疗药水"
+      ],
+      "keys": [
+        "potion",
+        "item_potion.glb"
+      ]
+    },
+    "道具/杂物/Coin.glb": {
+      "names": [
+        "战技徽记"
+      ],
+      "keys": [
+        "battle_sigil",
+        "item_battle_sigil.glb"
+      ]
+    },
+    "装备/冒险物品/Potion2_Filled.glb": {
+      "names": [
+        "法力药水"
+      ],
+      "keys": [
+        "mana_potion",
+        "item_mana_potion.glb"
+      ]
+    },
+    "装备/冒险物品/Potion8_Filled.glb": {
+      "names": [
+        "强效法力药水"
+      ],
+      "keys": [
+        "greater_mana_potion",
+        "item_greater_mana_potion.glb"
+      ]
+    },
+    "道具/书卷与药剂/Scroll_1.glb": {
+      "names": [
+        "亚麻绷带",
+        "手抄卷轴",
+        "巡逻记录"
+      ],
+      "keys": [
+        "bandage",
+        "scroll",
+        "item_scroll.glb"
+      ]
+    },
+    "道具/书卷与药剂/Potion_4.glb": {
+      "names": [
+        "强效治疗药水"
+      ],
+      "keys": [
+        "greater_potion",
+        "item_greater_potion.glb"
+      ]
+    },
+    "装备/冒险物品/ChickenLeg.glb": {
+      "names": [
+        "行军口粮"
+      ],
+      "keys": [
+        "rations",
+        "item_rations.glb"
+      ]
+    },
+    "装备/冒险物品/Potion4_Filled.glb": {
+      "names": [
+        "浓缩治疗药"
+      ],
+      "keys": [
+        "concentrated_potion",
+        "item_concentrated_potion.glb"
+      ]
+    },
+    "装备/冒险物品/Scroll.glb": {
+      "names": [
+        "寻宝卷轴"
+      ],
+      "keys": [
+        "treasure_scroll",
+        "item_treasure_scroll.glb"
+      ]
+    },
+    "装备/冒险物品/Potion9_Filled.glb": {
+      "names": [
+        "抗灼药剂"
+      ],
+      "keys": [
+        "fire_resist_potion",
+        "item_fire_resist_potion.glb"
+      ]
+    },
+    "装备/冒险物品/Mineral.glb": {
+      "names": [
+        "精铁矿"
+      ],
+      "keys": [
+        "refined_iron",
+        "item_refined_iron.glb"
+      ]
+    },
+    "装备/冒险物品/Bone.glb": {
+      "names": [
+        "守军骨片"
+      ],
+      "keys": [
+        "guard_bone",
+        "item_guard_bone.glb"
+      ]
+    },
+    "装备/冒险物品/Crystal3.glb": {
+      "names": [
+        "裂隙结晶"
+      ],
+      "keys": [
+        "rift_crystal",
+        "item_rift_crystal.glb"
+      ]
+    },
+    "装备/冒险物品/Crystal5.glb": {
+      "names": [
+        "龙心余烬"
+      ],
+      "keys": [
+        "dragon_ember",
+        "item_dragon_ember.glb"
+      ]
+    },
+    "道具/杂物/Carrot.glb": {
+      "names": [
+        "田园胡萝卜"
+      ],
+      "keys": [
+        "carrot",
+        "item_carrot.glb"
+      ]
+    },
+    "道具/杂物/Key_Metal.glb": {
+      "names": [
+        "旧铁钥匙"
+      ],
+      "keys": [
+        "iron_key",
+        "item_iron_key.glb"
+      ]
+    },
+    "道具/书卷与药剂/Book_5.glb": {
+      "names": [
+        "旧旅行笔记"
+      ],
+      "keys": [
+        "old_book",
+        "item_old_book.glb"
+      ]
+    },
+    "道具/容器/Bottle_1.glb": {
+      "names": [
+        "旧玻璃瓶",
+        "浑浊水样"
+      ],
+      "keys": [
+        "bottle",
+        "item_bottle.glb"
+      ]
+    },
+    "道具/容器/Pouch_Large.glb": {
+      "names": [
+        "旅人皮袋"
+      ],
+      "keys": [
+        "pouch",
+        "item_pouch.glb"
+      ]
+    },
+    "道具/杂物/Rope_1.glb": {
+      "names": [
+        "麻绳卷",
+        "绳卷"
+      ],
+      "keys": [
+        "rope",
+        "item_rope.glb",
+        "Rope_1",
+        "props/camp.glb"
+      ]
+    },
+    "道具/工具/Whetstone.glb": {
+      "names": [
+        "磨刀石"
+      ],
+      "keys": [
+        "whetstone",
+        "item_whetstone.glb"
+      ]
+    },
+    "道具/照明与炉火/CandleStick.glb": {
+      "names": [
+        "黄铜烛台"
+      ],
+      "keys": [
+        "candle",
+        "item_candle.glb"
+      ]
+    },
+    "道具/容器/Bucket_Wooden_1.glb": {
+      "names": [
+        "箍木水桶",
+        "浑浊水样"
+      ],
+      "keys": [
+        "wooden_bucket",
+        "item_wooden_bucket.glb"
+      ]
+    },
+    "道具/容器/Mug.glb": {
+      "names": [
+        "旧木杯"
+      ],
+      "keys": [
+        "mug",
+        "item_mug.glb"
+      ]
+    },
+    "道具/家具/Table_Knife.glb": {
+      "names": [
+        "旧餐刀"
+      ],
+      "keys": [
+        "cutlery",
+        "item_cutlery.glb"
+      ]
+    },
+    "道具/容器/Bag.glb": {
+      "names": [
+        "旅行背囊"
+      ],
+      "keys": [
+        "adventurer_bag",
+        "item_adventurer_bag.glb"
+      ]
+    },
+    "道具/杂物/Coin_Pile_2.glb": {
+      "names": [
+        "古币小堆"
+      ],
+      "keys": [
+        "coin_relic",
+        "item_coin_relic.glb"
+      ]
+    },
+    "道具/杂物/Key_Gold.glb": {
+      "names": [
+        "镀金秘钥"
+      ],
+      "keys": [
+        "gold_key",
+        "item_gold_key.glb"
+      ]
+    },
+    "道具/杂物/Chalice.glb": {
+      "names": [
+        "白银圣杯"
+      ],
+      "keys": [
+        "chalice",
+        "item_chalice.glb"
+      ]
+    },
+    "道具/书卷与药剂/Book_7.glb": {
+      "names": [
+        "铜扣秘典"
+      ],
+      "keys": [
+        "spellbook",
+        "item_spellbook.glb"
+      ]
+    },
+    "道具/容器/SmallBottles_1.glb": {
+      "names": [
+        "炼金瓶组"
+      ],
+      "keys": [
+        "small_bottles",
+        "item_small_bottles.glb"
+      ]
+    },
+    "道具/杂物/Chain_Coil.glb": {
+      "names": [
+        "锻造铁链"
+      ],
+      "keys": [
+        "chain",
+        "item_chain.glb"
+      ]
+    },
+    "道具/照明与炉火/Torch_Metal.glb": {
+      "names": [
+        "卫队火把"
+      ],
+      "keys": [
+        "torch",
+        "item_torch.glb"
+      ]
+    },
+    "道具/容器/Bucket_Metal.glb": {
+      "names": [
+        "铸铁水桶"
+      ],
+      "keys": [
+        "metal_bucket",
+        "item_metal_bucket.glb"
+      ]
+    },
+    "道具/容器/Pot_1.glb": {
+      "names": [
+        "炼金铁釜"
+      ],
+      "keys": [
+        "iron_pot",
+        "item_iron_pot.glb"
+      ]
+    },
+    "道具/容器/Vase_2.glb": {
+      "names": [
+        "铜纹花瓶"
+      ],
+      "keys": [
+        "bronze_vase",
+        "item_bronze_vase.glb"
+      ]
+    },
+    "道具/书卷与药剂/Scroll_2.glb": {
+      "names": [
+        "封印卷轴"
+      ],
+      "keys": [
+        "sealed_scroll",
+        "item_sealed_scroll.glb"
+      ]
+    },
+    "道具/容器/Vase_4.glb": {
+      "names": [
+        "王庭彩釉瓶"
+      ],
+      "keys": [
+        "royal_vase",
+        "item_royal_vase.glb"
+      ]
+    },
+    "服装/部件/女/骑士/Female_Knight_Head_Armet.glb": {
+      "names": [
+        "骑士头盔",
+        "铁卫战盔",
+        "狮心战盔",
+        "守桥战盔",
+        "守备军战盔",
+        "破军者战盔",
+        "守誓者头盔",
+        "龙裔头盔"
+      ],
+      "keys": [
+        "Outfit_head",
+        "outfits-v2/female_knight.glb",
+        "plate_head_1",
+        "plate_head_2",
+        "plate_head_3",
+        "garrison_head",
+        "breaker_head",
+        "oathkeeper_head",
+        "dragonspawn_head"
+      ]
+    },
+    "服装/部件/男/骑士/Male_Knight_Head_Armet.glb": {
+      "names": [
+        "骑士头盔",
+        "铁卫战盔",
+        "狮心战盔",
+        "守桥战盔",
+        "守备军战盔",
+        "破军者战盔",
+        "守誓者头盔",
+        "龙裔头盔"
+      ],
+      "keys": [
+        "Outfit_head",
+        "outfits-v2/male_knight.glb",
+        "plate_head_1",
+        "plate_head_2",
+        "plate_head_3",
+        "garrison_head",
+        "breaker_head",
+        "oathkeeper_head",
+        "dragonspawn_head"
+      ]
+    },
+    "服装/部件/女/骑士/Female_Knight_Body_Armor.glb": {
+      "names": [
+        "骑士胸甲",
+        "铁卫胸铠",
+        "狮心胸铠",
+        "裂隙胸铠",
+        "守备军胸铠",
+        "破军者胸铠",
+        "守誓者胸甲",
+        "龙裔胸甲",
+        "余烬龙鳞胸铠"
+      ],
+      "keys": [
+        "Outfit_chest",
+        "outfits-v2/female_knight.glb",
+        "plate_chest_1",
+        "plate_chest_2",
+        "plate_chest_4",
+        "garrison_chest",
+        "breaker_chest",
+        "oathkeeper_chest",
+        "dragonspawn_chest",
+        "dragon_plate"
+      ]
+    },
+    "服装/部件/男/骑士/Male_Knight_Body_Armor.glb": {
+      "names": [
+        "骑士胸甲",
+        "铁卫胸铠",
+        "狮心胸铠",
+        "裂隙胸铠",
+        "守备军胸铠",
+        "破军者胸铠",
+        "守誓者胸甲",
+        "龙裔胸甲",
+        "余烬龙鳞胸铠"
+      ],
+      "keys": [
+        "Outfit_chest",
+        "outfits-v2/male_knight.glb",
+        "plate_chest_1",
+        "plate_chest_2",
+        "plate_chest_4",
+        "garrison_chest",
+        "breaker_chest",
+        "oathkeeper_chest",
+        "dragonspawn_chest",
+        "dragon_plate"
+      ]
+    },
+    "服装/部件/女/骑士/Female_Knight_Arms.glb": {
+      "names": [
+        "骑士手臂",
+        "铁卫护手",
+        "狮心护手",
+        "守备军护手",
+        "破军者护手",
+        "守誓者护手",
+        "龙裔护手"
+      ],
+      "keys": [
+        "Outfit_hands",
+        "outfits-v2/female_knight.glb",
+        "plate_hands_1",
+        "plate_hands_2",
+        "garrison_hands",
+        "breaker_hands",
+        "oathkeeper_hands",
+        "dragonspawn_hands",
+        "战士锁甲"
+      ]
+    },
+    "服装/部件/男/骑士/Male_Knight_Arms.glb": {
+      "names": [
+        "骑士手臂",
+        "铁卫护手",
+        "狮心护手",
+        "守备军护手",
+        "破军者护手",
+        "守誓者护手",
+        "龙裔护手"
+      ],
+      "keys": [
+        "Outfit_hands",
+        "outfits-v2/male_knight.glb",
+        "plate_hands_1",
+        "plate_hands_2",
+        "garrison_hands",
+        "breaker_hands",
+        "oathkeeper_hands",
+        "dragonspawn_hands",
+        "战士锁甲"
+      ]
+    },
+    "服装/部件/女/骑士/Female_Knight_Legs.glb": {
+      "names": [
+        "骑士裤装",
+        "铁卫腿铠",
+        "狮心腿铠",
+        "守备军腿铠",
+        "破军者腿铠",
+        "守誓者腿甲",
+        "龙裔腿甲"
+      ],
+      "keys": [
+        "Outfit_legs",
+        "outfits-v2/female_knight.glb",
+        "plate_legs_1",
+        "plate_legs_2",
+        "garrison_legs",
+        "breaker_legs",
+        "oathkeeper_legs",
+        "dragonspawn_legs",
+        "战士锁甲"
+      ]
+    },
+    "服装/部件/男/骑士/Male_Knight_Legs_Armor.glb": {
+      "names": [
+        "骑士裤装",
+        "铁卫腿铠",
+        "狮心腿铠",
+        "守备军腿铠",
+        "破军者腿铠",
+        "守誓者腿甲",
+        "龙裔腿甲"
+      ],
+      "keys": [
+        "Outfit_legs",
+        "outfits-v2/male_knight.glb",
+        "plate_legs_1",
+        "plate_legs_2",
+        "garrison_legs",
+        "breaker_legs",
+        "oathkeeper_legs",
+        "dragonspawn_legs",
+        "战士锁甲"
+      ]
+    },
+    "服装/部件/女/骑士/Female_Knight_Feet.glb": {
+      "names": [
+        "骑士鞋靴",
+        "铁卫战靴",
+        "狮心战靴",
+        "守备军战靴",
+        "破军者战靴",
+        "守誓者战靴",
+        "龙裔战靴"
+      ],
+      "keys": [
+        "Outfit_feet",
+        "outfits-v2/female_knight.glb",
+        "plate_feet_1",
+        "plate_feet_2",
+        "garrison_feet",
+        "breaker_feet",
+        "oathkeeper_feet",
+        "dragonspawn_feet",
+        "战士锁甲"
+      ]
+    },
+    "服装/部件/男/骑士/Male_Knight_Feet_Armor.glb": {
+      "names": [
+        "骑士鞋靴",
+        "铁卫战靴",
+        "狮心战靴",
+        "守备军战靴",
+        "破军者战靴",
+        "守誓者战靴",
+        "龙裔战靴"
+      ],
+      "keys": [
+        "Outfit_feet",
+        "outfits-v2/male_knight.glb",
+        "plate_feet_1",
+        "plate_feet_2",
+        "garrison_feet",
+        "breaker_feet",
+        "oathkeeper_feet",
+        "dragonspawn_feet",
+        "战士锁甲"
+      ]
+    },
+    "服装/部件/女/骑士/Female_Knight_Acc_Pauldrons_Round.glb": {
+      "names": [
+        "骑士圆肩甲",
+        "铁卫胸铠"
+      ],
+      "keys": [
+        "Outfit_shoulders_round",
+        "outfits-v2/female_knight.glb",
+        "plate_chest_1",
+        "战士锁甲"
+      ]
+    },
+    "服装/部件/男/骑士/Male_Knight_Acc_Pauldron_Round.glb": {
+      "names": [
+        "骑士圆肩甲",
+        "铁卫胸铠"
+      ],
+      "keys": [
+        "Outfit_shoulders_round",
+        "outfits-v2/male_knight.glb",
+        "plate_chest_1",
+        "战士锁甲"
+      ]
+    },
+    "服装/部件/女/骑士/Female_Knight_Acc_Pauldrons_Spike.glb": {
+      "names": [
+        "骑士尖肩甲",
+        "狮心胸铠",
+        "裂隙胸铠",
+        "守备军胸铠",
+        "破军者胸铠",
+        "守誓者胸甲",
+        "龙裔胸甲",
+        "余烬龙鳞胸铠"
+      ],
+      "keys": [
+        "Outfit_shoulders_spike",
+        "outfits-v2/female_knight.glb",
+        "plate_chest_2",
+        "plate_chest_4",
+        "garrison_chest",
+        "breaker_chest",
+        "oathkeeper_chest",
+        "dragonspawn_chest",
+        "dragon_plate"
+      ]
+    },
+    "服装/部件/男/骑士/Male_Knight_Acc_Pauldron_Spike.glb": {
+      "names": [
+        "骑士尖肩甲",
+        "狮心胸铠",
+        "裂隙胸铠",
+        "守备军胸铠",
+        "破军者胸铠",
+        "守誓者胸甲",
+        "龙裔胸甲",
+        "余烬龙鳞胸铠"
+      ],
+      "keys": [
+        "Outfit_shoulders_spike",
+        "outfits-v2/male_knight.glb",
+        "plate_chest_2",
+        "plate_chest_4",
+        "garrison_chest",
+        "breaker_chest",
+        "oathkeeper_chest",
+        "dragonspawn_chest",
+        "dragon_plate"
+      ]
+    },
+    "服装/部件/女/平民/Female_Peasant_Body.glb": {
+      "names": [
+        "农夫上衣",
+        "女款农夫服（仅打包）"
+      ],
+      "keys": [
+        "Outfit_chest",
+        "outfits-v2/female_peasant.glb"
+      ]
+    },
+    "服装/部件/男/平民/Male_Peasant_Body.glb": {
+      "names": [
+        "农夫上衣",
+        "商人",
+        "仓库管理员",
+        "战团导师",
+        "悬赏官"
+      ],
+      "keys": [
+        "Outfit_chest",
+        "outfits-v2/male_peasant.glb"
+      ]
+    },
+    "服装/部件/女/平民/Female_Peasant_Arms.glb": {
+      "names": [
+        "农夫手臂",
+        "女款农夫服（仅打包）"
+      ],
+      "keys": [
+        "Outfit_hands",
+        "outfits-v2/female_peasant.glb"
+      ]
+    },
+    "服装/部件/男/平民/Male_Peasant_Arms.glb": {
+      "names": [
+        "农夫手臂",
+        "商人",
+        "仓库管理员",
+        "战团导师",
+        "悬赏官"
+      ],
+      "keys": [
+        "Outfit_hands",
+        "outfits-v2/male_peasant.glb"
+      ]
+    },
+    "服装/部件/女/平民/Female_Peasant_Legs.glb": {
+      "names": [
+        "农夫裤装",
+        "女款农夫服（仅打包）"
+      ],
+      "keys": [
+        "Outfit_legs",
+        "outfits-v2/female_peasant.glb"
+      ]
+    },
+    "服装/部件/男/平民/Male_Peasant_Legs.glb": {
+      "names": [
+        "农夫裤装",
+        "商人",
+        "仓库管理员",
+        "战团导师",
+        "悬赏官"
+      ],
+      "keys": [
+        "Outfit_legs",
+        "outfits-v2/male_peasant.glb"
+      ]
+    },
+    "服装/部件/女/平民/Female_Peasant_Feet.glb": {
+      "names": [
+        "农夫鞋靴",
+        "女款农夫服（仅打包）"
+      ],
+      "keys": [
+        "Outfit_feet",
+        "outfits-v2/female_peasant.glb"
+      ]
+    },
+    "服装/部件/男/平民/Male_Peasant_Feet.glb": {
+      "names": [
+        "农夫鞋靴",
+        "商人",
+        "仓库管理员",
+        "战团导师",
+        "悬赏官"
+      ],
+      "keys": [
+        "Outfit_feet",
+        "outfits-v2/male_peasant.glb"
+      ]
+    },
+    "服装/部件/女/游侠/Female_Ranger_Head_Hood.glb": {
+      "names": [
+        "游侠兜帽",
+        "旅法兜帽",
+        "星纹兜帽",
+        "斥候皮帽",
+        "苍隼皮帽",
+        "拾荒者布帽",
+        "拓荒者兜帽",
+        "猎风者皮帽",
+        "初星兜帽",
+        "霜语头冠",
+        "流萤兜帽",
+        "裂界面纱",
+        "月幕头纱",
+        "曜龙头冠"
+      ],
+      "keys": [
+        "Outfit_head",
+        "outfits-v2/female_ranger.glb",
+        "cloth_head_1",
+        "cloth_head_2",
+        "leather_head_1",
+        "leather_head_2",
+        "scavenger_head",
+        "pioneer_head",
+        "windstalker_head",
+        "firststar_head",
+        "frostwhisper_head",
+        "firefly_head",
+        "riftweaver_head",
+        "moonveil_head",
+        "sundrake_head",
+        "战士锁甲"
+      ]
+    },
+    "服装/部件/男/游侠/Male_Ranger_Head_Hood.glb": {
+      "names": [
+        "游侠兜帽",
+        "旅法兜帽",
+        "星纹兜帽",
+        "斥候皮帽",
+        "苍隼皮帽",
+        "拾荒者布帽",
+        "拓荒者兜帽",
+        "猎风者皮帽",
+        "初星兜帽",
+        "霜语头冠",
+        "流萤兜帽",
+        "裂界面纱",
+        "月幕头纱",
+        "曜龙头冠"
+      ],
+      "keys": [
+        "Outfit_head",
+        "outfits-v2/male_ranger.glb",
+        "cloth_head_1",
+        "cloth_head_2",
+        "leather_head_1",
+        "leather_head_2",
+        "scavenger_head",
+        "pioneer_head",
+        "windstalker_head",
+        "firststar_head",
+        "frostwhisper_head",
+        "firefly_head",
+        "riftweaver_head",
+        "moonveil_head",
+        "sundrake_head",
+        "战士锁甲"
+      ]
+    },
+    "服装/部件/女/游侠/Female_Ranger_Body.glb": {
+      "names": [
+        "游侠上衣",
+        "斥候皮甲",
+        "苍隼皮甲",
+        "影痕皮甲",
+        "拾荒者皮甲",
+        "猎风者皮甲"
+      ],
+      "keys": [
+        "Outfit_chest",
+        "outfits-v2/female_ranger.glb",
+        "leather_chest_1",
+        "leather_chest_2",
+        "leather_chest_4",
+        "scavenger_chest",
+        "windstalker_chest"
+      ]
+    },
+    "服装/部件/男/游侠/Male_Ranger_Body.glb": {
+      "names": [
+        "游侠上衣",
+        "斥候皮甲",
+        "苍隼皮甲",
+        "影痕皮甲",
+        "拾荒者皮甲",
+        "猎风者皮甲"
+      ],
+      "keys": [
+        "Outfit_chest",
+        "outfits-v2/male_ranger.glb",
+        "leather_chest_1",
+        "leather_chest_2",
+        "leather_chest_4",
+        "scavenger_chest",
+        "windstalker_chest"
+      ]
+    },
+    "服装/部件/女/游侠/Female_Ranger_Arms.glb": {
+      "names": [
+        "游侠手臂",
+        "斥候手套",
+        "苍隼手套",
+        "猎风者手套"
+      ],
+      "keys": [
+        "Outfit_hands",
+        "outfits-v2/female_ranger.glb",
+        "leather_hands_1",
+        "leather_hands_2",
+        "windstalker_hands"
+      ]
+    },
+    "服装/部件/男/游侠/Male_Ranger_Arms.glb": {
+      "names": [
+        "游侠手臂",
+        "斥候手套",
+        "苍隼手套",
+        "猎风者手套"
+      ],
+      "keys": [
+        "Outfit_hands",
+        "outfits-v2/male_ranger.glb",
+        "leather_hands_1",
+        "leather_hands_2",
+        "windstalker_hands"
+      ]
+    },
+    "服装/部件/女/游侠/Female_Ranger_Legs.glb": {
+      "names": [
+        "游侠裤装",
+        "斥候护腿",
+        "苍隼护腿",
+        "拾荒者皮裤",
+        "猎风者护腿"
+      ],
+      "keys": [
+        "Outfit_legs",
+        "outfits-v2/female_ranger.glb",
+        "leather_legs_1",
+        "leather_legs_2",
+        "scavenger_legs",
+        "windstalker_legs"
+      ]
+    },
+    "服装/部件/男/游侠/Male_Ranger_Legs.glb": {
+      "names": [
+        "游侠裤装",
+        "斥候护腿",
+        "苍隼护腿",
+        "拾荒者皮裤",
+        "猎风者护腿"
+      ],
+      "keys": [
+        "Outfit_legs",
+        "outfits-v2/male_ranger.glb",
+        "leather_legs_1",
+        "leather_legs_2",
+        "scavenger_legs",
+        "windstalker_legs"
+      ]
+    },
+    "服装/部件/女/游侠/Female_Ranger_Feet.glb": {
+      "names": [
+        "游侠鞋靴",
+        "斥候猎靴",
+        "苍隼猎靴",
+        "裂纹猎靴",
+        "猎风者猎靴"
+      ],
+      "keys": [
+        "Outfit_feet",
+        "outfits-v2/female_ranger.glb",
+        "leather_feet_1",
+        "leather_feet_2",
+        "leather_feet_3",
+        "windstalker_feet"
+      ]
+    },
+    "服装/部件/男/游侠/Male_Ranger_Feet_Boots.glb": {
+      "names": [
+        "游侠鞋靴",
+        "斥候猎靴",
+        "苍隼猎靴",
+        "裂纹猎靴",
+        "猎风者猎靴"
+      ],
+      "keys": [
+        "Outfit_feet",
+        "outfits-v2/male_ranger.glb",
+        "leather_feet_1",
+        "leather_feet_2",
+        "leather_feet_3",
+        "windstalker_feet"
+      ]
+    },
+    "服装/部件/女/游侠/Female_Ranger_Acc_Pauldrons.glb": {
+      "names": [
+        "游侠肩甲",
+        "苍隼皮甲",
+        "影痕皮甲",
+        "拾荒者皮甲",
+        "猎风者皮甲"
+      ],
+      "keys": [
+        "Outfit_shoulders",
+        "outfits-v2/female_ranger.glb",
+        "leather_chest_2",
+        "leather_chest_4",
+        "scavenger_chest",
+        "windstalker_chest"
+      ]
+    },
+    "服装/部件/男/游侠/Male_Ranger_Acc_Pauldron.glb": {
+      "names": [
+        "游侠肩甲",
+        "苍隼皮甲",
+        "影痕皮甲",
+        "拾荒者皮甲",
+        "猎风者皮甲"
+      ],
+      "keys": [
+        "Outfit_shoulders",
+        "outfits-v2/male_ranger.glb",
+        "leather_chest_2",
+        "leather_chest_4",
+        "scavenger_chest",
+        "windstalker_chest"
+      ]
+    },
+    "服装/部件/女/法师/Female_Wizard_Body.glb": {
+      "names": [
+        "法师上衣",
+        "旅法法衣",
+        "星纹法衣",
+        "余烬法袍",
+        "拓荒者旅装",
+        "初星法衣",
+        "霜语法衣",
+        "流萤法袍",
+        "裂界法袍",
+        "月幕法衣",
+        "曜龙法袍"
+      ],
+      "keys": [
+        "Outfit_chest",
+        "outfits-v2/female_wizard.glb",
+        "cloth_chest_1",
+        "cloth_chest_2",
+        "cloth_chest_4",
+        "pioneer_chest",
+        "firststar_chest",
+        "frostwhisper_chest",
+        "firefly_chest",
+        "riftweaver_chest",
+        "moonveil_chest",
+        "sundrake_chest"
+      ]
+    },
+    "服装/部件/男/法师/Male_Wizard_Body.glb": {
+      "names": [
+        "法师上衣",
+        "旅法法衣",
+        "星纹法衣",
+        "余烬法袍",
+        "拓荒者旅装",
+        "初星法衣",
+        "霜语法衣",
+        "流萤法袍",
+        "裂界法袍",
+        "月幕法衣",
+        "曜龙法袍"
+      ],
+      "keys": [
+        "Outfit_chest",
+        "outfits-v2/male_wizard.glb",
+        "cloth_chest_1",
+        "cloth_chest_2",
+        "cloth_chest_4",
+        "pioneer_chest",
+        "firststar_chest",
+        "frostwhisper_chest",
+        "firefly_chest",
+        "riftweaver_chest",
+        "moonveil_chest",
+        "sundrake_chest"
+      ]
+    },
+    "服装/部件/女/法师/Female_Wizard_Arms.glb": {
+      "names": [
+        "法师手臂",
+        "旅法护腕",
+        "星纹护腕",
+        "灰烬法护腕",
+        "拾荒者布腕",
+        "拓荒者护手",
+        "初星护腕",
+        "霜语护腕",
+        "流萤手套",
+        "裂界护手",
+        "月幕护手",
+        "曜龙护手"
+      ],
+      "keys": [
+        "Outfit_hands",
+        "outfits-v2/female_wizard.glb",
+        "cloth_hands_1",
+        "cloth_hands_2",
+        "cloth_hands_3",
+        "scavenger_hands",
+        "pioneer_hands",
+        "firststar_hands",
+        "frostwhisper_hands",
+        "firefly_hands",
+        "riftweaver_hands",
+        "moonveil_hands",
+        "sundrake_hands"
+      ]
+    },
+    "服装/部件/男/法师/Male_Wizard_Arms.glb": {
+      "names": [
+        "法师手臂",
+        "旅法护腕",
+        "星纹护腕",
+        "灰烬法护腕",
+        "拾荒者布腕",
+        "拓荒者护手",
+        "初星护腕",
+        "霜语护腕",
+        "流萤手套",
+        "裂界护手",
+        "月幕护手",
+        "曜龙护手"
+      ],
+      "keys": [
+        "Outfit_hands",
+        "outfits-v2/male_wizard.glb",
+        "cloth_hands_1",
+        "cloth_hands_2",
+        "cloth_hands_3",
+        "scavenger_hands",
+        "pioneer_hands",
+        "firststar_hands",
+        "frostwhisper_hands",
+        "firefly_hands",
+        "riftweaver_hands",
+        "moonveil_hands",
+        "sundrake_hands"
+      ]
+    },
+    "服装/部件/女/法师/Female_Wizard_Legs.glb": {
+      "names": [
+        "法师裤装",
+        "旅法长裤",
+        "星纹长裤",
+        "拓荒者长裤",
+        "初星长裤",
+        "霜语长裤",
+        "流萤护腿",
+        "裂界腿衣",
+        "月幕长裤",
+        "曜龙腿衣"
+      ],
+      "keys": [
+        "Outfit_legs",
+        "outfits-v2/female_wizard.glb",
+        "cloth_legs_1",
+        "cloth_legs_2",
+        "pioneer_legs",
+        "firststar_legs",
+        "frostwhisper_legs",
+        "firefly_legs",
+        "riftweaver_legs",
+        "moonveil_legs",
+        "sundrake_legs"
+      ]
+    },
+    "服装/部件/男/法师/Male_Wizard_Legs.glb": {
+      "names": [
+        "法师裤装",
+        "旅法长裤",
+        "星纹长裤",
+        "拓荒者长裤",
+        "初星长裤",
+        "霜语长裤",
+        "流萤护腿",
+        "裂界腿衣",
+        "月幕长裤",
+        "曜龙腿衣"
+      ],
+      "keys": [
+        "Outfit_legs",
+        "outfits-v2/male_wizard.glb",
+        "cloth_legs_1",
+        "cloth_legs_2",
+        "pioneer_legs",
+        "firststar_legs",
+        "frostwhisper_legs",
+        "firefly_legs",
+        "riftweaver_legs",
+        "moonveil_legs",
+        "sundrake_legs"
+      ]
+    },
+    "服装/部件/女/法师/Female_Wizard_Feet.glb": {
+      "names": [
+        "法师鞋靴",
+        "旅法软靴",
+        "星纹软靴",
+        "拾荒者布靴",
+        "拓荒者软靴",
+        "初星软靴",
+        "霜语软靴",
+        "流萤步履",
+        "裂界行靴",
+        "月幕软靴",
+        "曜龙软靴"
+      ],
+      "keys": [
+        "Outfit_feet",
+        "outfits-v2/female_wizard.glb",
+        "cloth_feet_1",
+        "cloth_feet_2",
+        "scavenger_feet",
+        "pioneer_feet",
+        "firststar_feet",
+        "frostwhisper_feet",
+        "firefly_feet",
+        "riftweaver_feet",
+        "moonveil_feet",
+        "sundrake_feet"
+      ]
+    },
+    "服装/部件/男/法师/Male_Wizard_Feet.glb": {
+      "names": [
+        "法师鞋靴",
+        "旅法软靴",
+        "星纹软靴",
+        "拾荒者布靴",
+        "拓荒者软靴",
+        "初星软靴",
+        "霜语软靴",
+        "流萤步履",
+        "裂界行靴",
+        "月幕软靴",
+        "曜龙软靴"
+      ],
+      "keys": [
+        "Outfit_feet",
+        "outfits-v2/male_wizard.glb",
+        "cloth_feet_1",
+        "cloth_feet_2",
+        "scavenger_feet",
+        "pioneer_feet",
+        "firststar_feet",
+        "frostwhisper_feet",
+        "firefly_feet",
+        "riftweaver_feet",
+        "moonveil_feet",
+        "sundrake_feet"
+      ]
+    },
+    "人物/发型/男/Hair_Balding.glb": {
+      "names": [
+        "秃顶（男·健壮、常规）"
+      ],
+      "keys": [
+        "hair/balding.glb"
+      ]
+    },
+    "人物/发型/男/Hair_Balding_Teen.glb": {
+      "names": [
+        "秃顶（男·少年）"
+      ],
+      "keys": [
+        "hair/balding-teen.glb"
+      ]
+    },
+    "人物/发型/男/Hair_Beard.glb": {
+      "names": [
+        "络腮胡（男·健壮、常规）"
+      ],
+      "keys": [
+        "hair/beard.glb"
+      ]
+    },
+    "人物/发型/男/Hair_Beard_Teen.glb": {
+      "names": [
+        "络腮胡（男·少年）"
+      ],
+      "keys": [
+        "hair/beard-teen.glb"
+      ]
+    },
+    "人物/发型/女/Hair_Bob.glb": {
+      "names": [
+        "波波头（女·健壮、常规）"
+      ],
+      "keys": [
+        "hair/bob.glb"
+      ]
+    },
+    "人物/发型/女/Hair_Bob_Teen.glb": {
+      "names": [
+        "波波头（女·少年）"
+      ],
+      "keys": [
+        "hair/bob-teen.glb"
+      ]
+    },
+    "人物/发型/女/Hair_Buns.glb": {
+      "names": [
+        "双丸子头（女·健壮、常规）"
+      ],
+      "keys": [
+        "hair/buns.glb"
+      ]
+    },
+    "人物/发型/女/Hair_Buns_Teen.glb": {
+      "names": [
+        "双丸子头（女·少年）"
+      ],
+      "keys": [
+        "hair/buns-teen.glb"
+      ]
+    },
+    "人物/发型/男/Hair_Buzzed.glb": {
+      "names": [
+        "寸头（男·健壮、常规）"
+      ],
+      "keys": [
+        "hair/buzzed.glb"
+      ]
+    },
+    "人物/发型/男/Hair_Buzzed_Teen.glb": {
+      "names": [
+        "寸头（男·少年）"
+      ],
+      "keys": [
+        "hair/buzzed-teen.glb"
+      ]
+    },
+    "人物/发型/女/Hair_BuzzedFemale.glb": {
+      "names": [
+        "短寸（女·健壮、常规）"
+      ],
+      "keys": [
+        "hair/buzzed-female.glb"
+      ]
+    },
+    "人物/发型/女/Hair_BuzzedFemale_Teen.glb": {
+      "names": [
+        "短寸（女·少年）"
+      ],
+      "keys": [
+        "hair/buzzed-female-teen.glb"
+      ]
+    },
+    "人物/发型/男/Hair_Dreads.glb": {
+      "names": [
+        "脏辫（男·健壮、常规）"
+      ],
+      "keys": [
+        "hair/dreads.glb"
+      ]
+    },
+    "人物/发型/男/Hair_Dreads_Teen.glb": {
+      "names": [
+        "脏辫（男·少年）"
+      ],
+      "keys": [
+        "hair/dreads-teen.glb"
+      ]
+    },
+    "人物/发型/女/Hair_Long.glb": {
+      "names": [
+        "披肩长发（女·健壮、常规）"
+      ],
+      "keys": [
+        "hair/long.glb"
+      ]
+    },
+    "人物/发型/女/Hair_Long_Teen.glb": {
+      "names": [
+        "披肩长发（女·少年）"
+      ],
+      "keys": [
+        "hair/long-teen.glb"
+      ]
+    },
+    "人物/发型/女/Hair_LongDreads.glb": {
+      "names": [
+        "长脏辫（女·健壮、常规）"
+      ],
+      "keys": [
+        "hair/long-dreads.glb"
+      ]
+    },
+    "人物/发型/女/Hair_LongDreads_Teen.glb": {
+      "names": [
+        "长脏辫（女·少年）"
+      ],
+      "keys": [
+        "hair/long-dreads-teen.glb"
+      ]
+    },
+    "人物/发型/男/Hair_Mohawk.glb": {
+      "names": [
+        "莫西干（男·健壮、常规）"
+      ],
+      "keys": [
+        "hair/mohawk.glb"
+      ]
+    },
+    "人物/发型/男/Hair_Mohawk_Teen.glb": {
+      "names": [
+        "莫西干（男·少年）"
+      ],
+      "keys": [
+        "hair/mohawk-teen.glb"
+      ]
+    },
+    "人物/发型/男/Hair_Moustache.glb": {
+      "names": [
+        "小胡子（男·健壮、常规）"
+      ],
+      "keys": [
+        "hair/moustache.glb"
+      ]
+    },
+    "人物/发型/男/Hair_Moustache_Teen.glb": {
+      "names": [
+        "小胡子（男·少年）"
+      ],
+      "keys": [
+        "hair/moustache-teen.glb"
+      ]
+    },
+    "人物/发型/男/Hair_MuttonChops.glb": {
+      "names": [
+        "络腮鬓角（男·健壮、常规）"
+      ],
+      "keys": [
+        "hair/mutton-chops.glb"
+      ]
+    },
+    "人物/发型/男/Hair_MuttonChops_Teen.glb": {
+      "names": [
+        "络腮鬓角（男·少年）"
+      ],
+      "keys": [
+        "hair/mutton-chops-teen.glb"
+      ]
+    },
+    "人物/发型/男/Hair_Ponytail.glb": {
+      "names": [
+        "马尾（男·健壮、常规）"
+      ],
+      "keys": [
+        "hair/ponytail.glb"
+      ]
+    },
+    "人物/发型/女/Hair_Ponytail_2.glb": {
+      "names": [
+        "高马尾（女·健壮、常规）"
+      ],
+      "keys": [
+        "hair/ponytail-2.glb"
+      ]
+    },
+    "人物/发型/女/Hair_Ponytail_2_Teen.glb": {
+      "names": [
+        "高马尾（女·少年）"
+      ],
+      "keys": [
+        "hair/ponytail-2-teen.glb"
+      ]
+    },
+    "人物/发型/男/Hair_Ponytail_Teen.glb": {
+      "names": [
+        "马尾（男·少年）"
+      ],
+      "keys": [
+        "hair/ponytail-teen.glb"
+      ]
+    },
+    "人物/发型/男/Hair_SimpleParted.glb": {
+      "names": [
+        "侧分短发（男·健壮、常规）",
+        "商人",
+        "仓库管理员",
+        "战团导师",
+        "悬赏官"
+      ],
+      "keys": [
+        "hair/simple-parted.glb"
+      ]
+    },
+    "人物/发型/男/Hair_SimpleParted_Teen.glb": {
+      "names": [
+        "侧分短发（男·少年）"
+      ],
+      "keys": [
+        "hair/simple-parted-teen.glb"
+      ]
+    },
+    "人物/发型/男/Hair_SlickBack.glb": {
+      "names": [
+        "背头（男·健壮、常规）"
+      ],
+      "keys": [
+        "hair/slick-back.glb"
+      ]
+    },
+    "人物/发型/男/Hair_SlickBack_Teen.glb": {
+      "names": [
+        "背头（男·少年）"
+      ],
+      "keys": [
+        "hair/slick-back-teen.glb"
+      ]
+    },
+    "人物/体型/Regular_Female_FullBody.glb": {
+      "names": [
+        "女性·常规"
+      ],
+      "keys": [
+        "characters-v2/human_female_regular.glb"
+      ]
+    },
+    "人物/体型/Regular_Male_FullBody.glb": {
+      "names": [
+        "男性·常规"
+      ],
+      "keys": [
+        "characters-v2/human_male_regular.glb"
+      ]
+    },
+    "人物/体型/Superhero_Female_FullBody.glb": {
+      "names": [
+        "女性·健壮"
+      ],
+      "keys": [
+        "characters-v2/human_female.glb"
+      ]
+    },
+    "人物/体型/Superhero_Male_FullBody.glb": {
+      "names": [
+        "男性·健壮",
+        "商人",
+        "仓库管理员",
+        "战团导师",
+        "悬赏官"
+      ],
+      "keys": [
+        "characters-v2/human_male.glb"
+      ]
+    },
+    "人物/体型/Teen_Female_FullBody.glb": {
+      "names": [
+        "女性·少年"
+      ],
+      "keys": [
+        "characters-v2/human_female_teen.glb"
+      ]
+    },
+    "人物/体型/Teen_Male_FullBody.glb": {
+      "names": [
+        "男性·少年"
+      ],
+      "keys": [
+        "characters-v2/human_male_teen.glb"
+      ]
+    },
+    "动作/UAL1.glb": {
+      "names": [
+        "倒地死亡 1",
+        "倒地死亡 2",
+        "饮用药水",
+        "跪姿修理（仅打包）",
+        "坐下",
+        "起身",
+        "坐地休息",
+        "胸部受击",
+        "头部受击",
+        "左肩受击",
+        "右肩受击",
+        "腹部受击",
+        "环顾四周",
+        "待机",
+        "交谈",
+        "疲惫待机",
+        "交互",
+        "后退跑",
+        "前跑左转",
+        "前跑右转",
+        "普通奔跑",
+        "向左横移",
+        "向右横移",
+        "跳跃·落地",
+        "跳跃·腾空",
+        "跳跃·起跳",
+        "震退",
+        "向下瞄准",
+        "平视瞄准",
+        "向上瞄准",
+        "持枪待机",
+        "换弹",
+        "开枪",
+        "徒手交叉拳",
+        "徒手刺拳",
+        "闪避翻滚",
+        "双手施法·起手（仅打包）",
+        "双手施法·收势（仅打包）",
+        "双手施法·蓄力",
+        "双手施法·释放（仅打包）",
+        "单手施法·起手（仅打包）",
+        "单手施法·收势（仅打包）",
+        "单手施法·蓄力（仅打包）",
+        "单手施法·释放",
+        "近战挥击",
+        "持械戒备"
+      ],
+      "keys": [
+        "Death01",
+        "characters-v2/human_*.glb",
+        "Death02",
+        "Drink",
+        "Fixing_Kneeling",
+        "GroundSit_Enter",
+        "GroundSit_Exit",
+        "GroundSit_Idle_Loop",
+        "Hit_Chest",
+        "Hit_Head",
+        "Hit_Shoulder_L",
+        "Hit_Shoulder_R",
+        "Hit_Stomach",
+        "Idle_LookAround_Loop",
+        "Idle_Loop",
+        "Idle_Talking_Loop",
+        "Idle_Tired_Loop",
+        "Interact",
+        "Jog_Bwd_Loop",
+        "Jog_Fwd_LeanL_Loop",
+        "Jog_Fwd_LeanR_Loop",
+        "Jog_Fwd_Loop",
+        "Jog_Left_Loop",
+        "Jog_Right_Loop",
+        "Jump_Land",
+        "Jump_Loop",
+        "Jump_Start",
+        "Kick",
+        "Pistol_Aim_Down",
+        "Pistol_Aim_Neutral",
+        "Pistol_Aim_Up",
+        "Pistol_Idle_Loop",
+        "Pistol_Reload",
+        "Pistol_Shoot",
+        "Punch_Cross",
+        "Punch_Jab",
+        "Roll",
+        "Spell_Double_Enter",
+        "mage/human_*.glb",
+        "Spell_Double_Exit",
+        "Spell_Double_Idle_Loop",
+        "Spell_Double_Shoot_Loop",
+        "Spell_Simple_Enter",
+        "Spell_Simple_Exit",
+        "Spell_Simple_Idle_Loop",
+        "Spell_Simple_Shoot",
+        "Sword_Attack",
+        "Sword_Idle"
+      ]
+    },
+    "动物/Bull.glb": {
+      "names": [
+        "荒原蛮牛"
+      ],
+      "keys": [
+        "monster_bull.glb"
+      ]
+    },
+    "动物/Wolf.glb": {
+      "names": [
+        "灰脊狼"
+      ],
+      "keys": [
+        "monster_wolf.glb"
+      ]
+    },
+    "怪物/大型/BlueDemon.glb": {
+      "names": [
+        "裂隙恶魔",
+        "精锐·裂隙恶魔"
+      ],
+      "keys": [
+        "monster_demonAzure.glb"
+      ]
+    },
+    "怪物/大型/Demon.glb": {
+      "names": [
+        "裂隙恶魔",
+        "精锐·裂隙恶魔"
+      ],
+      "keys": [
+        "monster_demon.glb"
+      ]
+    },
+    "怪物/飞行/Dragon.glb": {
+      "names": [
+        "远古巨龙"
+      ],
+      "keys": [
+        "monster_dragonYoung.glb"
+      ]
+    },
+    "怪物/飞行/Dragon_Evolved.glb": {
+      "names": [
+        "远古巨龙"
+      ],
+      "keys": [
+        "monster_ancientDragon.glb"
+      ]
+    },
+    "怪物/飞行/Ghost.glb": {
+      "names": [
+        "游荡幽魂",
+        "精锐·游荡幽魂"
+      ],
+      "keys": [
+        "monster_ghost.glb"
+      ]
+    },
+    "怪物/飞行/Ghost_Skull.glb": {
+      "names": [
+        "骷髅幽魂",
+        "精锐·骷髅幽魂",
+        "北二桥遗迹守卫"
+      ],
+      "keys": [
+        "monster_skullGhost.glb"
+      ]
+    },
+    "怪物/团状/GreenBlob.glb": {
+      "names": [
+        "沼泽软泥"
+      ],
+      "keys": [
+        "monster_slime.glb"
+      ]
+    },
+    "怪物/团状/GreenSpikyBlob.glb": {
+      "names": [
+        "沼泽软泥"
+      ],
+      "keys": [
+        "monster_slimeThorn.glb"
+      ]
+    },
+    "怪物/团状/Mushnub.glb": {
+      "names": [
+        "孢子菇怪"
+      ],
+      "keys": [
+        "monster_mushroom.glb"
+      ]
+    },
+    "怪物/团状/Mushnub_Evolved.glb": {
+      "names": [
+        "孢子菇怪"
+      ],
+      "keys": [
+        "monster_mushroomBloom.glb"
+      ]
+    },
+    "怪物/大型/MushroomKing.glb": {
+      "names": [
+        "孢子菇怪"
+      ],
+      "keys": [
+        "monster_mushroomKing.glb"
+      ]
+    },
+    "怪物/团状/PinkBlob.glb": {
+      "names": [
+        "沼泽软泥"
+      ],
+      "keys": [
+        "monster_slimeRose.glb"
+      ]
+    },
+    "村庄/墙面与转角/Corner_Exterior_Brick.glb": {
+      "names": [
+        "砖砌外墙角"
+      ],
+      "keys": [
+        "details",
+        "village/exteriors.glb"
+      ]
+    },
+    "村庄/墙面与转角/Corner_Exterior_Wood.glb": {
+      "names": [
+        "木质外墙角"
+      ],
+      "keys": [
+        "details",
+        "village/exteriors.glb"
+      ]
+    },
+    "村庄/门窗/Door_1_Flat.glb": {
+      "names": [
+        "门扇"
+      ],
+      "keys": [
+        "wall_*",
+        "village/exteriors.glb"
+      ]
+    },
+    "村庄/门窗/DoorFrame_Flat_Brick.glb": {
+      "names": [
+        "砖门框"
+      ],
+      "keys": [
+        "wall_*",
+        "village/exteriors.glb"
+      ]
+    },
+    "村庄/门窗/DoorFrame_Flat_WoodDark.glb": {
+      "names": [
+        "深木门框"
+      ],
+      "keys": [
+        "wall_*",
+        "village/exteriors.glb"
+      ]
+    },
+    "村庄/门窗/DoorFrame_Flat_WoodLight.glb": {
+      "names": [
+        "浅木门框"
+      ],
+      "keys": [
+        "wall_*",
+        "village/exteriors.glb"
+      ]
+    },
+    "村庄/建筑装饰/Prop_Chimney.glb": {
+      "names": [
+        "烟囱"
+      ],
+      "keys": [
+        "roof",
+        "village/exteriors.glb"
+      ]
+    },
+    "村庄/建筑装饰/Prop_ExteriorBorder_Straight1.glb": {
+      "names": [
+        "外沿饰条"
+      ],
+      "keys": [
+        "details",
+        "village/exteriors.glb"
+      ]
+    },
+    "村庄/屋顶/Roof_Dormer_FlatTile.glb": {
+      "names": [
+        "平瓦老虎窗"
+      ],
+      "keys": [
+        "roof",
+        "village/exteriors.glb"
+      ]
+    },
+    "村庄/屋顶/Roof_Dormer_RoundTile.glb": {
+      "names": [
+        "圆瓦老虎窗"
+      ],
+      "keys": [
+        "roof",
+        "village/exteriors.glb"
+      ]
+    },
+    "村庄/屋顶/Roof_FlatTiles_6x4.glb": {
+      "names": [
+        "平瓦顶 6x4"
+      ],
+      "keys": [
+        "roof",
+        "village/exteriors.glb"
+      ]
+    },
+    "村庄/屋顶/Roof_FlatTiles_6x6.glb": {
+      "names": [
+        "平瓦顶 6x6"
+      ],
+      "keys": [
+        "roof",
+        "village/exteriors.glb"
+      ]
+    },
+    "村庄/屋顶/Roof_RoundTiles_4x4.glb": {
+      "names": [
+        "圆瓦顶 4x4"
+      ],
+      "keys": [
+        "roof",
+        "village/exteriors.glb"
+      ]
+    },
+    "村庄/屋顶/Roof_RoundTiles_6x4.glb": {
+      "names": [
+        "圆瓦顶 6x4"
+      ],
+      "keys": [
+        "roof",
+        "village/exteriors.glb"
+      ]
+    },
+    "村庄/屋顶/Roof_RoundTiles_6x6.glb": {
+      "names": [
+        "圆瓦顶 6x6"
+      ],
+      "keys": [
+        "roof",
+        "village/exteriors.glb"
+      ]
+    },
+    "村庄/墙面与转角/Wall_Plaster_Straight.glb": {
+      "names": [
+        "灰泥墙·直墙"
+      ],
+      "keys": [
+        "wall_*",
+        "village/exteriors.glb"
+      ]
+    },
+    "村庄/墙面与转角/Wall_Plaster_Window_Wide_Flat.glb": {
+      "names": [
+        "灰泥墙·宽窗"
+      ],
+      "keys": [
+        "wall_*",
+        "village/exteriors.glb"
+      ]
+    },
+    "村庄/墙面与转角/Wall_UnevenBrick_Straight.glb": {
+      "names": [
+        "石砖墙·直墙"
+      ],
+      "keys": [
+        "wall_*",
+        "village/exteriors.glb"
+      ]
+    },
+    "村庄/墙面与转角/Wall_UnevenBrick_Window_Wide_Flat.glb": {
+      "names": [
+        "石砖墙·宽窗"
+      ],
+      "keys": [
+        "wall_*",
+        "village/exteriors.glb"
+      ]
+    },
+    "村庄/墙面与转角/Wall_WoodBrick_Straight.glb": {
+      "names": [
+        "木砖墙·直墙"
+      ],
+      "keys": [
+        "wall_*",
+        "village/exteriors.glb"
+      ]
+    },
+    "村庄/墙面与转角/Wall_WoodBrick_Window_Wide_Flat.glb": {
+      "names": [
+        "木砖墙·宽窗"
+      ],
+      "keys": [
+        "wall_*",
+        "village/exteriors.glb"
+      ]
+    },
+    "村庄/门窗/WindowShutters_Wide_Flat_Closed.glb": {
+      "names": [
+        "闭合宽窗板"
+      ],
+      "keys": [
+        "wall_*",
+        "village/exteriors.glb"
+      ]
+    },
+    "自然/树木/Birch_3.glb": {
+      "names": [
+        "桦树 3"
+      ],
+      "keys": [
+        "Birch_3",
+        "nature/trees.glb"
+      ]
+    },
+    "自然/树木/Birch_4.glb": {
+      "names": [
+        "桦树 4"
+      ],
+      "keys": [
+        "Birch_4",
+        "nature/trees.glb"
+      ]
+    },
+    "自然/树木/Birch_5.glb": {
+      "names": [
+        "桦树 5"
+      ],
+      "keys": [
+        "Birch_5",
+        "nature/trees.glb"
+      ]
+    },
+    "自然/花草与灌木/Bush_Common.glb": {
+      "names": [
+        "普通灌木"
+      ],
+      "keys": [
+        "Bush_Common",
+        "nature/plants.glb"
+      ]
+    },
+    "自然/花草与灌木/Bush_Common_Flowers.glb": {
+      "names": [
+        "开花灌木"
+      ],
+      "keys": [
+        "Bush_Common_Flowers",
+        "nature/plants.glb"
+      ]
+    },
+    "自然/花草与灌木/Bush_Large.glb": {
+      "names": [
+        "大型灌木"
+      ],
+      "keys": [
+        "Bush_Large",
+        "nature/plants.glb"
+      ]
+    },
+    "自然/花草与灌木/Bush_Large_Flowers.glb": {
+      "names": [
+        "大型开花灌木"
+      ],
+      "keys": [
+        "Bush_Large_Flowers",
+        "nature/plants.glb"
+      ]
+    },
+    "自然/花草与灌木/Bush_Long_1.glb": {
+      "names": [
+        "长形灌木 1"
+      ],
+      "keys": [
+        "Bush_Long_1",
+        "nature/plants.glb"
+      ]
+    },
+    "自然/树木/CherryBlossom_4.glb": {
+      "names": [
+        "樱花树 4"
+      ],
+      "keys": [
+        "CherryBlossom_4",
+        "nature/trees.glb"
+      ]
+    },
+    "自然/树木/CommonTree_3.glb": {
+      "names": [
+        "普通树 3"
+      ],
+      "keys": [
+        "CommonTree_3",
+        "nature/trees.glb"
+      ]
+    },
+    "自然/树木/CommonTree_4.glb": {
+      "names": [
+        "普通树 4"
+      ],
+      "keys": [
+        "CommonTree_4",
+        "nature/trees.glb"
+      ]
+    },
+    "自然/树木/CommonTree_5.glb": {
+      "names": [
+        "普通树 5"
+      ],
+      "keys": [
+        "CommonTree_5",
+        "nature/trees.glb"
+      ]
+    },
+    "自然/树木/DeadTree_3.glb": {
+      "names": [
+        "枯树 3"
+      ],
+      "keys": [
+        "DeadTree_3",
+        "nature/trees.glb"
+      ]
+    },
+    "自然/树木/DeadTree_4.glb": {
+      "names": [
+        "枯树 4"
+      ],
+      "keys": [
+        "DeadTree_4",
+        "nature/trees.glb"
+      ]
+    },
+    "自然/树木/DeadTree_5.glb": {
+      "names": [
+        "枯树 5"
+      ],
+      "keys": [
+        "DeadTree_5",
+        "nature/trees.glb"
+      ]
+    },
+    "自然/花草与灌木/Fern_1.glb": {
+      "names": [
+        "蕨类 1"
+      ],
+      "keys": [
+        "Fern_1",
+        "nature/plants.glb"
+      ]
+    },
+    "自然/花草与灌木/Fern_2.glb": {
+      "names": [
+        "蕨类 2"
+      ],
+      "keys": [
+        "Fern_2",
+        "nature/plants.glb"
+      ]
+    },
+    "自然/花草与灌木/Flower_1_Single.glb": {
+      "names": [
+        "花卉 1（单株）"
+      ],
+      "keys": [
+        "Flower_1_Single",
+        "nature/plants.glb"
+      ]
+    },
+    "自然/花草与灌木/Flower_2_Single.glb": {
+      "names": [
+        "花卉 2（单株）"
+      ],
+      "keys": [
+        "Flower_2_Single",
+        "nature/plants.glb"
+      ]
+    },
+    "自然/花草与灌木/Flower_3_Single.glb": {
+      "names": [
+        "花卉 3（单株）"
+      ],
+      "keys": [
+        "Flower_3_Single",
+        "nature/plants.glb"
+      ]
+    },
+    "自然/花草与灌木/Flower_4_Single.glb": {
+      "names": [
+        "花卉 4（单株）"
+      ],
+      "keys": [
+        "Flower_4_Single",
+        "nature/plants.glb"
+      ]
+    },
+    "自然/花草与灌木/Flower_6.glb": {
+      "names": [
+        "花卉 6"
+      ],
+      "keys": [
+        "Flower_6",
+        "nature/plants.glb"
+      ]
+    },
+    "自然/花草与灌木/Flower_6_2.glb": {
+      "names": [
+        "花卉 6-2"
+      ],
+      "keys": [
+        "Flower_6_2",
+        "nature/plants.glb"
+      ]
+    },
+    "自然/花草与灌木/Flower_7_Single.glb": {
+      "names": [
+        "花卉 7（单株）"
+      ],
+      "keys": [
+        "Flower_7_Single",
+        "nature/plants.glb"
+      ]
+    },
+    "自然/树木/GiantPine_4.glb": {
+      "names": [
+        "巨松 4"
+      ],
+      "keys": [
+        "GiantPine_4",
+        "nature/trees.glb"
+      ]
+    },
+    "自然/花草与灌木/Grass_Common_Short.glb": {
+      "names": [
+        "矮草"
+      ],
+      "keys": [
+        "Grass_Common_Short",
+        "nature/plants.glb"
+      ]
+    },
+    "自然/花草与灌木/Grass_Common_Tall.glb": {
+      "names": [
+        "高草"
+      ],
+      "keys": [
+        "Grass_Common_Tall",
+        "nature/plants.glb"
+      ]
+    },
+    "自然/花草与灌木/Grass_Wide_Short.glb": {
+      "names": [
+        "宽叶矮草"
+      ],
+      "keys": [
+        "Grass_Wide_Short",
+        "nature/plants.glb"
+      ]
+    },
+    "自然/花草与灌木/Grass_Wispy_Short.glb": {
+      "names": [
+        "细叶矮草"
+      ],
+      "keys": [
+        "Grass_Wispy_Short",
+        "nature/plants.glb"
+      ]
+    },
+    "自然/花草与灌木/Mushroom_Common.glb": {
+      "names": [
+        "普通蘑菇"
+      ],
+      "keys": [
+        "Mushroom_Common",
+        "nature/plants.glb"
+      ]
+    },
+    "自然/花草与灌木/Mushroom_Laetiporus.glb": {
+      "names": [
+        "硫磺菌"
+      ],
+      "keys": [
+        "Mushroom_Laetiporus",
+        "nature/plants.glb"
+      ]
+    },
+    "自然/花草与灌木/Mushroom_Oyster.glb": {
+      "names": [
+        "平菇"
+      ],
+      "keys": [
+        "Mushroom_Oyster",
+        "nature/plants.glb"
+      ]
+    },
+    "自然/花草与灌木/Mushroom_RedCap.glb": {
+      "names": [
+        "红帽菇"
+      ],
+      "keys": [
+        "Mushroom_RedCap",
+        "nature/plants.glb"
+      ]
+    },
+    "自然/岩石与石径/Pebble_Round_1.glb": {
+      "names": [
+        "圆卵石 1"
+      ],
+      "keys": [
+        "Pebble_Round_1",
+        "nature/rocks.glb"
+      ]
+    },
+    "自然/岩石与石径/Pebble_Round_2.glb": {
+      "names": [
+        "圆卵石 2"
+      ],
+      "keys": [
+        "Pebble_Round_2",
+        "nature/rocks.glb"
+      ]
+    },
+    "自然/岩石与石径/Pebble_Round_3.glb": {
+      "names": [
+        "圆卵石 3"
+      ],
+      "keys": [
+        "Pebble_Round_3",
+        "nature/rocks.glb"
+      ]
+    },
+    "自然/岩石与石径/Pebble_Square_1.glb": {
+      "names": [
+        "方形碎石 1"
+      ],
+      "keys": [
+        "Pebble_Square_1",
+        "nature/rocks.glb"
+      ]
+    },
+    "自然/岩石与石径/Pebble_Square_2.glb": {
+      "names": [
+        "方形碎石 2"
+      ],
+      "keys": [
+        "Pebble_Square_2",
+        "nature/rocks.glb"
+      ]
+    },
+    "自然/岩石与石径/Pebble_Square_3.glb": {
+      "names": [
+        "方形碎石 3"
+      ],
+      "keys": [
+        "Pebble_Square_3",
+        "nature/rocks.glb"
+      ]
+    },
+    "自然/树木/Pine_4.glb": {
+      "names": [
+        "松树 4"
+      ],
+      "keys": [
+        "Pine_4",
+        "nature/trees.glb"
+      ]
+    },
+    "自然/树木/Pine_5.glb": {
+      "names": [
+        "松树 5"
+      ],
+      "keys": [
+        "Pine_5",
+        "nature/trees.glb"
+      ]
+    },
+    "自然/花草与灌木/Plant_1.glb": {
+      "names": [
+        "草本植物 1"
+      ],
+      "keys": [
+        "Plant_1",
+        "nature/plants.glb"
+      ]
+    },
+    "自然/花草与灌木/Plant_2.glb": {
+      "names": [
+        "草本植物 2"
+      ],
+      "keys": [
+        "Plant_2",
+        "nature/plants.glb"
+      ]
+    },
+    "自然/花草与灌木/Plant_3.glb": {
+      "names": [
+        "草本植物 3"
+      ],
+      "keys": [
+        "Plant_3",
+        "nature/plants.glb"
+      ]
+    },
+    "自然/花草与灌木/Plant_4.glb": {
+      "names": [
+        "草本植物 4"
+      ],
+      "keys": [
+        "Plant_4",
+        "nature/plants.glb"
+      ]
+    },
+    "自然/花草与灌木/Plant_5.glb": {
+      "names": [
+        "草本植物 5"
+      ],
+      "keys": [
+        "Plant_5",
+        "nature/plants.glb"
+      ]
+    },
+    "自然/花草与灌木/Plant_6.glb": {
+      "names": [
+        "草本植物 6"
+      ],
+      "keys": [
+        "Plant_6",
+        "nature/plants.glb"
+      ]
+    },
+    "自然/花草与灌木/Plant_7.glb": {
+      "names": [
+        "草本植物 7"
+      ],
+      "keys": [
+        "Plant_7",
+        "nature/plants.glb"
+      ]
+    },
+    "自然/岩石与石径/Rock_Big_1.glb": {
+      "names": [
+        "大型岩石 1"
+      ],
+      "keys": [
+        "Rock_Big_1",
+        "nature/rocks.glb"
+      ]
+    },
+    "自然/岩石与石径/Rock_Big_2.glb": {
+      "names": [
+        "大型岩石 2"
+      ],
+      "keys": [
+        "Rock_Big_2",
+        "nature/rocks.glb"
+      ]
+    },
+    "自然/岩石与石径/Rock_Medium_1.glb": {
+      "names": [
+        "中型岩石 1"
+      ],
+      "keys": [
+        "Rock_Medium_1",
+        "nature/rocks.glb"
+      ]
+    },
+    "自然/岩石与石径/Rock_Medium_2.glb": {
+      "names": [
+        "中型岩石 2"
+      ],
+      "keys": [
+        "Rock_Medium_2",
+        "nature/rocks.glb"
+      ]
+    },
+    "自然/岩石与石径/Rock_Medium_3.glb": {
+      "names": [
+        "中型岩石 3"
+      ],
+      "keys": [
+        "Rock_Medium_3",
+        "nature/rocks.glb"
+      ]
+    },
+    "自然/岩石与石径/Rock_Medium_4.glb": {
+      "names": [
+        "中型岩石 4"
+      ],
+      "keys": [
+        "Rock_Medium_4",
+        "nature/rocks.glb"
+      ]
+    },
+    "自然/树木/TallThick_2.glb": {
+      "names": [
+        "高大粗树 2"
+      ],
+      "keys": [
+        "TallThick_2",
+        "nature/trees.glb"
+      ]
+    },
+    "自然/树木/TwistedTree_2.glb": {
+      "names": [
+        "扭曲树 2"
+      ],
+      "keys": [
+        "TwistedTree_2",
+        "nature/trees.glb"
+      ]
+    },
+    "道具/工具/Anvil_Log.glb": {
+      "names": [
+        "铁砧",
+        "村庄铁匠"
+      ],
+      "keys": [
+        "Anvil_Log",
+        "props/core.glb"
+      ]
+    },
+    "道具/工具/Axe_Steel.glb": {
+      "names": [
+        "钢斧"
+      ],
+      "keys": [
+        "Axe_Steel",
+        "props/smith.glb"
+      ]
+    },
+    "道具/容器/Bag_2.glb": {
+      "names": [
+        "大袋",
+        "封印物资"
+      ],
+      "keys": [
+        "Bag_2",
+        "props/market.glb"
+      ]
+    },
+    "道具/容器/Barrel_Apples.glb": {
+      "names": [
+        "苹果桶"
+      ],
+      "keys": [
+        "Barrel_Apples",
+        "props/market.glb"
+      ]
+    },
+    "道具/容器/Barrel_Dark.glb": {
+      "names": [
+        "深色木桶"
+      ],
+      "keys": [
+        "Barrel_Dark",
+        "props/camp.glb"
+      ]
+    },
+    "道具/家具/Bed_Bunk.glb": {
+      "names": [
+        "双层床"
+      ],
+      "keys": [
+        "furniture",
+        "village/interiors.glb"
+      ]
+    },
+    "道具/家具/Bed_Twin1.glb": {
+      "names": [
+        "单人床"
+      ],
+      "keys": [
+        "furniture",
+        "village/interiors.glb"
+      ]
+    },
+    "道具/工具/Bellows.glb": {
+      "names": [
+        "风箱"
+      ],
+      "keys": [
+        "Bellows",
+        "props/smith.glb"
+      ]
+    },
+    "道具/家具/Bench.glb": {
+      "names": [
+        "长凳"
+      ],
+      "keys": [
+        "Bench",
+        "props/camp.glb"
+      ]
+    },
+    "道具/书卷与药剂/BookStand.glb": {
+      "names": [
+        "冒险者告示牌"
+      ],
+      "keys": [
+        "quest_contract_stand.glb"
+      ]
+    },
+    "道具/照明与炉火/CampfireTripod.glb": {
+      "names": [
+        "炊事三脚架"
+      ],
+      "keys": [
+        "CampfireTripod",
+        "props/camp.glb"
+      ]
+    },
+    "道具/家具/Chair_1.glb": {
+      "names": [
+        "椅子"
+      ],
+      "keys": [
+        "furniture",
+        "village/interiors.glb"
+      ]
+    },
+    "道具/容器/Chest_Legendary.glb": {
+      "names": [
+        "华丽宝箱",
+        "珍藏箱",
+        "珍藏箱·合箱",
+        "珍藏箱·关闭状态",
+        "珍藏箱·开箱",
+        "珍藏箱·开启状态"
+      ],
+      "keys": [
+        "Chest_Legendary",
+        "props/core.glb",
+        "Close → Chest_Legendary:Close",
+        "Closed → Chest_Legendary:Closed",
+        "Open → Chest_Legendary:Open",
+        "Opened → Chest_Legendary:Opened"
+      ]
+    },
+    "道具/容器/Chest_Wood.glb": {
+      "names": [
+        "补给箱·合箱",
+        "铁锁箱·合箱",
+        "补给箱·关闭状态",
+        "铁锁箱·关闭状态",
+        "补给箱·开箱",
+        "铁锁箱·开箱",
+        "补给箱·开启状态",
+        "铁锁箱·开启状态",
+        "木质宝箱",
+        "补给箱",
+        "铁锁箱"
+      ],
+      "keys": [
+        "Chest_Close → Chest_Wood:Close",
+        "props/core.glb",
+        "Chest_Closed → Chest_Wood:Closed",
+        "Chest_Open → Chest_Wood:Open",
+        "Chest_Opened → Chest_Wood:Opened",
+        "Chest_Wood"
+      ]
+    },
+    "道具/容器/Crate_Wooden.glb": {
+      "names": [
+        "木箱",
+        "北二桥物资箱",
+        "封印物资"
+      ],
+      "keys": [
+        "Crate_Wooden",
+        "props/camp.glb"
+      ]
+    },
+    "道具/容器/FarmCrate_GreenApples.glb": {
+      "names": [
+        "青苹果箱"
+      ],
+      "keys": [
+        "FarmCrate_GreenApples",
+        "props/market.glb"
+      ]
+    },
+    "道具/容器/FarmCrate_Oranges.glb": {
+      "names": [
+        "橙子箱"
+      ],
+      "keys": [
+        "FarmCrate_Oranges",
+        "props/market.glb"
+      ]
+    },
+    "道具/照明与炉火/FirePit.glb": {
+      "names": [
+        "火塘",
+        "营火休息处"
+      ],
+      "keys": [
+        "FirePit",
+        "props/core.glb"
+      ]
+    },
+    "道具/工具/Hammer_Large_Steel.glb": {
+      "names": [
+        "钢制大锤"
+      ],
+      "keys": [
+        "Hammer_Large_Steel",
+        "props/smith.glb"
+      ]
+    },
+    "道具/工具/Hammer_Rack.glb": {
+      "names": [
+        "锤架"
+      ],
+      "keys": [
+        "Hammer_Rack",
+        "props/smith.glb"
+      ]
+    },
+    "道具/照明与炉火/Lantern_Wall.glb": {
+      "names": [
+        "壁灯"
+      ],
+      "keys": [
+        "Lantern_Wall",
+        "props/market.glb",
+        "decor",
+        "village/interiors.glb"
+      ]
+    },
+    "道具/容器/Pot_2.glb": {
+      "names": [
+        "煮锅"
+      ],
+      "keys": [
+        "Pot_2",
+        "props/camp.glb"
+      ]
+    },
+    "道具/容器/Pouch_Small.glb": {
+      "names": [
+        "小皮袋"
+      ],
+      "keys": [
+        "Pouch_Small",
+        "props/market.glb"
+      ]
+    },
+    "道具/家具/Shelf_Small_Bottles.glb": {
+      "names": [
+        "小瓶架"
+      ],
+      "keys": [
+        "decor",
+        "village/interiors.glb"
+      ]
+    },
+    "道具/工具/Shield_Metal.glb": {
+      "names": [
+        "金属盾"
+      ],
+      "keys": [
+        "Shield_Metal",
+        "props/smith.glb"
+      ]
+    },
+    "道具/集市/Sign_Blacksmith.glb": {
+      "names": [
+        "铁匠招牌"
+      ],
+      "keys": [
+        "Sign_Blacksmith",
+        "props/smith.glb"
+      ]
+    },
+    "道具/集市/Sign_Food.glb": {
+      "names": [
+        "食物招牌"
+      ],
+      "keys": [
+        "Sign_Food",
+        "props/market.glb"
+      ]
+    },
+    "道具/集市/Sign_Potions.glb": {
+      "names": [
+        "药水招牌"
+      ],
+      "keys": [
+        "Sign_Potions",
+        "props/market.glb"
+      ]
+    },
+    "道具/集市/Stall_Blacksmith.glb": {
+      "names": [
+        "铁匠摊"
+      ],
+      "keys": [
+        "Stall_Blacksmith",
+        "props/smith.glb"
+      ]
+    },
+    "道具/集市/Stall_Potions.glb": {
+      "names": [
+        "药水摊"
+      ],
+      "keys": [
+        "Stall_Potions",
+        "props/market.glb"
+      ]
+    },
+    "道具/集市/Stall_Vegetables_Full.glb": {
+      "names": [
+        "蔬菜摊"
+      ],
+      "keys": [
+        "Stall_Vegetables_Full",
+        "props/market.glb"
+      ]
+    },
+    "道具/工具/Sword_Steel.glb": {
+      "names": [
+        "钢剑"
+      ],
+      "keys": [
+        "Sword_Steel",
+        "props/smith.glb"
+      ]
+    },
+    "道具/家具/Table_Large.glb": {
+      "names": [
+        "大桌"
+      ],
+      "keys": [
+        "furniture",
+        "village/interiors.glb"
+      ]
+    },
+    "道具/集市/Wagon.glb": {
+      "names": [
+        "货车"
+      ],
+      "keys": [
+        "Wagon",
+        "props/camp.glb"
+      ]
+    },
+    "道具/工具/WeaponStand.glb": {
+      "names": [
+        "武器架"
+      ],
+      "keys": [
+        "WeaponStand",
+        "props/smith.glb"
+      ]
+    },
+    "道具/工具/Workbench_Vice.glb": {
+      "names": [
+        "台钳工作台"
+      ],
+      "keys": [
+        "Workbench_Vice",
+        "props/smith.glb"
+      ]
+    },
+    "装备/冒险物品/Bow_Wooden.glb": {
+      "names": [
+        "白蜡短弓"
+      ],
+      "keys": [
+        "游侠",
+        "bow_1",
+        "item_bow_1.glb"
+      ]
+    },
+    "装备/中世纪装备/Bow_Wooden.glb": {
+      "names": [
+        "绿荫猎弓"
+      ],
+      "keys": [
+        "游侠",
+        "bow_2",
+        "item_bow_2.glb"
+      ]
+    },
+    "装备/中世纪装备/Bow_Wooden2.glb": {
+      "names": [
+        "风语长弓",
+        "龙牙战弓"
+      ],
+      "keys": [
+        "游侠",
+        "bow_3",
+        "item_bow_3.glb",
+        "bow_6",
+        "item_bow_6.glb"
+      ]
+    },
+    "装备/冒险物品/Bow_Golden.glb": {
+      "names": [
+        "暮影猎弓"
+      ],
+      "keys": [
+        "游侠",
+        "bow_4",
+        "item_bow_4.glb"
+      ]
+    },
+    "装备/中世纪装备/Bow_Evil.glb": {
+      "names": [
+        "苍鹰之翼"
+      ],
+      "keys": [
+        "游侠",
+        "bow_5",
+        "item_bow_5.glb"
+      ]
+    },
+    "装备/中世纪装备/Bow_Golden.glb": {
+      "names": [
+        "裂隙追风弓"
+      ],
+      "keys": [
+        "游侠",
+        "bow_7",
+        "item_bow_7.glb"
+      ]
+    },
+    "服装/部件/男/骑士/Male_Knight_Acc_Scarf.glb": {
+      "names": [],
+      "keys": [
+        "战士锁甲"
+      ]
+    },
+    "服装/部件/男/骑士/Male_Knight_Body_Cloth.glb": {
+      "names": [],
+      "keys": [
+        "战士锁甲"
+      ]
+    },
+    "服装/部件/女/骑士/Female_Knight_Acc_Scarf.glb": {
+      "names": [],
+      "keys": [
+        "战士锁甲"
+      ]
+    },
+    "服装/部件/女/骑士/Female_Knight_Body_Cloth.glb": {
+      "names": [],
+      "keys": [
+        "战士锁甲"
+      ]
+    }
+  },
+  "motions": {
+    "A_TPose": "标准 T 姿势",
+    "BackFlip": "后空翻",
+    "Celebration": "庆祝",
+    "ClimbLedge": "翻越边缘",
+    "Counter_Angry": "柜台生气",
+    "Counter_Give": "柜台递交",
+    "Counter_Show": "柜台展示",
+    "Crying": "哭泣",
+    "Dance_Loop": "跳舞",
+    "Dodge_Left": "向左闪避",
+    "Dodge_Right": "向右闪避",
+    "Driving_Loop": "驾驶",
+    "Idle_Paper": "猜拳 · 布",
+    "Idle_Rock": "猜拳 · 石头",
+    "Idle_Scissors": "猜拳 · 剪刀",
+    "Idle_Torch_Loop": "持火把待机",
+    "PickUp_Kneeling": "跪地拾取",
+    "PickUp_Table": "从桌面拿取",
+    "Push_Loop": "推动",
+    "Sprint_Loop": "冲刺",
+    "Sitting_Idle02_Loop": "坐姿待机 2",
+    "Sitting_Idle03_Loop": "坐姿待机 3",
+    "Sitting_Nodding_Loop": "坐姿点头",
+    "Sitting_Talking_Loop": "坐姿交谈",
+    "Sword_Attack_Standing": "站立挥剑",
+    "Turn90_L": "左转 90°",
+    "Turn90_R": "右转 90°",
+    "Walk_Formal_Loop": "正式步行",
+    "Walk_Loop": "行走",
+    "Climb_Enter": "进入攀爬",
+    "Climb_Exit": "结束攀爬",
+    "Climb_Idle_Loop": "攀爬待机",
+    "Climb_Up_Loop": "攀爬 · 向上",
+    "Climb_Down_Loop": "攀爬 · 向下",
+    "Climb_Left_Loop": "攀爬 · 向左",
+    "Climb_Right_Loop": "攀爬 · 向右",
+    "Counter_Enter": "进入柜台",
+    "Counter_Exit": "结束柜台",
+    "Counter_Idle_Loop": "柜台待机",
+    "Crawl_Enter": "进入匍匐",
+    "Crawl_Exit": "结束匍匐",
+    "Crawl_Idle_Loop": "匍匐待机",
+    "Crawl_Fwd_Loop": "匍匐 · 向前",
+    "Crawl_Bwd_Loop": "匍匐 · 后退",
+    "Crawl_Left_Loop": "匍匐 · 向左",
+    "Crawl_Right_Loop": "匍匐 · 向右",
+    "Crouch_Enter": "进入蹲姿",
+    "Crouch_Exit": "结束蹲姿",
+    "Crouch_Idle_Loop": "蹲姿待机",
+    "Crouch_Fwd_Loop": "蹲姿 · 向前",
+    "Crouch_Bwd_Loop": "蹲姿 · 后退",
+    "Crouch_Left_Loop": "蹲姿 · 向左",
+    "Crouch_Right_Loop": "蹲姿 · 向右",
+    "Crouch_Fwd_L_Loop": "蹲姿 · 左前",
+    "Crouch_Fwd_R_Loop": "蹲姿 · 右前",
+    "Crouch_Bwd_L_Loop": "蹲姿 · 左后",
+    "Crouch_Bwd_R_Loop": "蹲姿 · 右后",
+    "Jog_Fwd_Loop": "普通奔跑",
+    "Jog_Bwd_Loop": "后退跑",
+    "Jog_Left_Loop": "向左横移",
+    "Jog_Right_Loop": "向右横移",
+    "Jog_Fwd_L_Loop": "慢跑 · 左前",
+    "Jog_Fwd_R_Loop": "慢跑 · 右前",
+    "Jog_Bwd_L_Loop": "慢跑 · 左后",
+    "Jog_Bwd_R_Loop": "慢跑 · 右后",
+    "PunchKick_Enter": "进入拳脚",
+    "PunchKick_Exit": "结束拳脚",
+    "Push_Enter": "进入推动",
+    "Push_Exit": "结束推动",
+    "Sitting_Enter": "进入坐姿",
+    "Sitting_Exit": "结束坐姿",
+    "Sitting_Idle_Loop": "坐姿待机",
+    "Sprint_Enter": "进入冲刺",
+    "Sprint_Exit": "结束冲刺",
+    "Swim_Idle_Loop": "游泳待机",
+    "Swim_Fwd_Loop": "游泳 · 向前",
+    "Sword_Enter": "进入持剑",
+    "Sword_Exit": "结束持剑",
+    "Idle_Loop": "待机",
+    "Idle_LookAround_Loop": "环顾四周",
+    "Idle_Tired_Loop": "疲惫待机",
+    "Idle_Talking_Loop": "交谈",
+    "Jog_Fwd_LeanL_Loop": "前跑左转",
+    "Jog_Fwd_LeanR_Loop": "前跑右转",
+    "Jump_Start": "跳跃·起跳",
+    "Jump_Loop": "跳跃·腾空",
+    "Jump_Land": "跳跃·落地",
+    "Roll": "闪避翻滚",
+    "Kick": "震退",
+    "Punch_Jab": "徒手刺拳",
+    "Punch_Cross": "徒手交叉拳",
+    "Sword_Attack": "近战挥击",
+    "Sword_Idle": "持械戒备",
+    "Pistol_Idle_Loop": "持枪待机",
+    "Pistol_Aim_Down": "向下瞄准",
+    "Pistol_Aim_Neutral": "平视瞄准",
+    "Pistol_Aim_Up": "向上瞄准",
+    "Pistol_Shoot": "开枪",
+    "Pistol_Reload": "换弹",
+    "Hit_Chest": "胸部受击",
+    "Hit_Head": "头部受击",
+    "Hit_Shoulder_L": "左肩受击",
+    "Hit_Shoulder_R": "右肩受击",
+    "Hit_Stomach": "腹部受击",
+    "Death01": "倒地死亡 1",
+    "Death02": "倒地死亡 2",
+    "Drink": "饮用药水",
+    "Interact": "交互",
+    "GroundSit_Enter": "坐下",
+    "GroundSit_Idle_Loop": "坐地休息",
+    "GroundSit_Exit": "起身",
+    "Fixing_Kneeling": "跪姿修理",
+    "Spell_Simple_Enter": "单手施法·起手",
+    "Spell_Simple_Idle_Loop": "单手施法·蓄力",
+    "Spell_Simple_Shoot": "单手施法·释放",
+    "Spell_Simple_Exit": "单手施法·收势",
+    "Spell_Double_Enter": "双手施法·起手",
+    "Spell_Double_Idle_Loop": "双手施法·蓄力",
+    "Spell_Double_Shoot_Loop": "双手施法·释放",
+    "Spell_Double_Exit": "双手施法·收势"
+  },
+  "handProps": [
+    "道具/工具/Sword_Bronze.glb"
+  ]
+}

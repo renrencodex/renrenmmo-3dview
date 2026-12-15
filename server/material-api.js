@@ -1,3 +1,6 @@
+import labels from './labels.json' with { type: 'json' };
+import { buildLinks, searchCatalog } from './search.js';
+import { indexThumbnails, thumbnailDir } from './thumbnails.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -53,6 +56,8 @@ function makeCatalog() {
   const files = [];
   walk(root, files);
   files.sort((a, b) => a.path.localeCompare(b.path, 'zh-CN'));
+  const thumbnails = indexThumbnails(root, files);
+  for (const file of files) Object.assign(file, labels.assets[file.path]);
   const fileMap = new Map(files.map(file => [file.path, file]));
   const lowerMap = new Map(files.map(file => [file.path.toLowerCase(), file]));
   const modelsByPackAndStem = new Map();
@@ -77,9 +82,17 @@ function makeCatalog() {
     kinds.set(file.kind, (kinds.get(file.kind) || 0) + 1);
   }
   const config = makeConfigurator(files, fileMap);
+  // 道具目录中也有主手物品。保留装备包原有统计，另列能搭配的人物道具。
+  config.handProps = labels.handProps.map(p => fileMap.get(p)).filter(file => file?.kind === 'model')
+    .map(file => ({ path:file.path, name:file.stem, pack:file.pack, shield:false }));
+  for (const item of [...config.parts, ...config.hair, ...config.characters, ...config.handItems, ...config.handProps, ...config.outfits]) {
+    const file = fileMap.get(item.full || item.path);
+    if (file) Object.assign(item, { thumbnail: file.thumbnail, names: file.names, keys: file.keys });
+  }
   const { findTexture, materialMaps } = indexTextures(files, lowerMap);
   config.materialMaps = materialMaps;
   const summary = {
+    apiVersion: 2,
     root,
     total: files.length,
     models: kinds.get('model') || 0,
@@ -88,7 +101,9 @@ function makeCatalog() {
     kinds: Object.fromEntries(kinds),
     config,
   };
-  return { files, fileMap, lowerMap, summary, findTexture, audio: readAudioCatalog() };
+  const audio = readAudioCatalog();
+  const links = buildLinks(config, audio.listing.tracks);
+  return { files, fileMap, lowerMap, summary, findTexture, audio, thumbnails, links };
 }
 
 function makeConfigurator(files, fileMap) {
@@ -204,6 +219,9 @@ function readAnimationLibrary(fileMap) {
   catch { return null; }
   return {
     path: animationLibraryPath,
+    labels: labels.motions,
+    durations: Object.fromEntries((gltf.animations || []).map(a => [a.name, Math.max(0,
+      ...(a.samplers || []).map(s => gltf.accessors?.[s.input]?.max?.[0] || 0))])),
     clips: (gltf.animations || []).map(animation => animation.name).filter(Boolean),
   };
 }
@@ -218,7 +236,7 @@ function json(res, data, status = 200) {
 function handleApi(req, res, url) {
   if (url.pathname === '/api/audio') {
     if (req.method !== 'GET') { res.writeHead(405); res.end(); }
-    else json(res, catalog.audio.listing);
+    else json(res, { apiVersion: 2, ...catalog.audio.listing });
     return true;
   }
   if (url.pathname === '/api/summary' && req.method === 'GET') {
@@ -231,21 +249,7 @@ function handleApi(req, res, url) {
     return true;
   }
   if (url.pathname === '/api/assets' && req.method === 'GET') {
-    const scope = url.searchParams.get('scope') || 'model';
-    const pack = url.searchParams.get('pack') || '';
-    const format = url.searchParams.get('format') || '';
-    const query = (url.searchParams.get('q') || '').trim().toLowerCase();
-    const page = Math.max(1, Number(url.searchParams.get('page')) || 1);
-    const pageSize = Math.min(100, Math.max(1, Number(url.searchParams.get('pageSize')) || 36));
-    const filtered = catalog.files.filter(file => {
-      if (scope !== 'all' && file.kind !== scope) return false;
-      if (pack && file.pack !== pack) return false;
-      if (format && file.extension !== format) return false;
-      if (query && !`${file.name} ${file.path}`.toLowerCase().includes(query)) return false;
-      return true;
-    });
-    const start = (page - 1) * pageSize;
-    json(res, { total: filtered.length, page, pageSize, items: filtered.slice(start, start + pageSize) });
+    json(res, searchCatalog(catalog, url.searchParams));
     return true;
   }
   return false;
@@ -268,7 +272,8 @@ function handleAsset(req, res, url) {
   const texture = (catalog.summary.config.gamePreview && gameTextures.get(relative)) ||
     (catalog.summary.config.groundPreview && groundTextures.get(relative));
   const audio = catalog.audio.files.get(relative);
-  const file = relative.startsWith('@audio/') ? audio
+  const thumbnail = catalog.thumbnails.get(relative);
+  const file = relative.startsWith('@thumb/') ? thumbnail : relative.startsWith('@audio/') ? audio
     : profession ? { path: profession, kind: 'model' } : texture ? { path: texture, kind: 'image' } : generated ? { path: generated.file, kind: 'model' }
     : catalog.fileMap.get(relative) || catalog.lowerMap.get(relative.toLowerCase()) || catalog.findTexture(relative);
   if (!file) { res.writeHead(404); res.end('Asset not found'); return true; }
@@ -283,9 +288,9 @@ function handleAsset(req, res, url) {
     res.end('Preview only');
     return true;
   }
-  const directory = audio ? audio.directory : (texture || profession) ? gameDirectory : generated ? path.resolve(axe ? axeDirectory : staffDirectory) : root;
+  const directory = thumbnail ? thumbnailDir : audio ? audio.directory : (texture || profession) ? gameDirectory : generated ? path.resolve(axe ? axeDirectory : staffDirectory) : root;
   let absolute = path.resolve(directory, file.path);
-  if (audio && fs.lstatSync(absolute, { throwIfNoEntry: false })?.ctimeMs !== audio.ctime) {
+  if ((thumbnail || audio) && fs.lstatSync(absolute, { throwIfNoEntry: false })?.ctimeMs !== file.ctime) {
     res.writeHead(404); res.end(); return true;
   }
   if (!texture && !generated && file.extension === '.glb' && url.searchParams.get('preview') === 'shared') {
@@ -293,7 +298,7 @@ function handleAsset(req, res, url) {
     if (fs.existsSync(preview)) absolute = preview;
   }
   const resolved = path.join(fs.realpathSync(directory), path.relative(directory, absolute));
-  if (((texture || profession || audio) && resolved !== absolute) || !absolute.startsWith(directory + path.sep) || fs.realpathSync(absolute) !== resolved) {
+  if (((texture || profession || thumbnail || audio) && resolved !== absolute) || !absolute.startsWith(directory + path.sep) || fs.realpathSync(absolute) !== resolved) {
     res.writeHead(403); res.end(); return true;
   }
   const stat = fs.statSync(absolute);

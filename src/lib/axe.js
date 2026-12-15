@@ -139,6 +139,11 @@ export function createAxePlayer(base, parts, props, clips, onFinished) {
   }
   return {
     update, stump, trail: trail.object,
+    get time() { return current.time; },
+    seek(seconds) {
+      this.play(options);
+      update(Math.max(0, Math.min(seconds, current.getClip().duration - 1e-5)));
+    },
     // 游戏导入时把挂点移到右手下。查看器仍使用根节点轨道，在斜跑抬臂前记下握点。
     applyStride(poses, angle) {
       const carry = current?.getClip().name.startsWith('Axe_1H_Run');

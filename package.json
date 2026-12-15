@@ -15,7 +15,10 @@
     "materials:scan": "node scripts/materials/store.mjs scan",
     "materials:convert": "node scripts/materials/store.mjs convert",
     "materials:clean": "node scripts/materials/store.mjs clean",
-    "materials:verify": "node scripts/materials/store.mjs verify"
+    "materials:verify": "node scripts/materials/store.mjs verify",
+    "generate:thumbnails": "node scripts/thumbnails.mjs",
+    "generate:labels": "node scripts/labels.mjs",
+    "verify:ui": "node scripts/verify-ui.mjs"
   },
   "dependencies": {
     "react": "19.3.1",
@@ -25,6 +28,7 @@
   "devDependencies": {
     "@gltf-transform/core": "4.5.1",
     "gltf-validator": "2.0.0-dev.3.10",
+    "playwright": "1.65.2",
     "vite": "8.4.0"
   }
 }

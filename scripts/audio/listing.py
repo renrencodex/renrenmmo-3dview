@@ -57,7 +57,7 @@ def credits(key, category):
     if category == '环境音效':
         return '环境录音剪辑与混音', 'Thimras · Park Ambiences'
     if key == 'bowString':
-        return '人人大陆 · 弓弦回响', '原创合成'
+        return '人人大陆 · 原创合成', ''
     if key in ('slash', 'punch', 'claw', 'hurt'):
         return '原版近战合成 · synth.ts', ''
     if key == 'coin':
@@ -92,7 +92,7 @@ def describe(file, title, category, scene, game_ref, variants):
     source, credit = credits(file.stem, category)
     return {
         'id': file.stem, 'file': file.name, 'title': title, 'category': category, 'scene': scene,
-        'gameRef': game_ref, 'source': source, 'credit': credit, 'bytes': file.stat().st_size,
+        'gameRef': game_ref, 'source': source, 'credit': credit, 'sampleLicense': 'CC0' if credit else '', 'bytes': file.stat().st_size,
         'sha256': hashlib.sha256(file.read_bytes()).hexdigest(),
         'sampleRate': rate, 'channels': samples.shape[1], 'frames': frames, 'variants': variants,
         'peaks': np.rint(peaks / max(float(peaks.max()), 1e-6) * 255).astype(int).tolist(),

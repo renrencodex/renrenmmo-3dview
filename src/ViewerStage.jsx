@@ -8,7 +8,9 @@ import {
   qualityLevels, readQuality, resizePreview, saveQuality,
 } from './lib/previewQuality.js';
 import { createStageFloor, groundHeight } from './lib/stageFloor.js';
-import { Focus, Grid3X3, LoaderCircle, Pause, Play, RotateCcw, ScanFace } from './icons.jsx';
+import { LoaderCircle, ScanFace } from './icons.jsx';
+import { StageTools, Timeline, rememberCamera, restoreCamera } from './StageTools.jsx';
+import { read, save, useMemory } from './lib/workspace.js';
 import { assetUrl, displayName, modelUrl } from './lib/assets.js';
 import { coverBody, mountShield } from './lib/characterFit.js';
 import { mountedShoes, showGround } from './lib/groundPreview.js';
@@ -100,10 +102,28 @@ function clipForScale(clip, scale) {
   return variants.get(key);
 }
 
+function sampleTime(context) {
+  if (!context) return 0;
+  if (context.motionPlayer) return context.motionPlayer.time;
+  return context.duration ? (context.mixers[0]?.time || 0) % context.duration : 0;
+}
+function seekTime(context, time) {
+  if (!context) return;
+  context.ended = false;
+  if (context.motionPlayer) context.motionPlayer.seek(time);
+  else {
+    for (const mixer of context.mixers) mixer.setTime(Math.max(0, Math.min(time, context.duration - 1e-5)));
+    context.holdShield?.();
+  }
+  context.lighting.shadow.needsUpdate = true;
+}
+
 function playCharacterClip(context, clipName, time = 0) {
   const clip = context.characterClips?.find(item => item.name === clipName);
   if (!clip) return;
   context.mixers = [];
+  context.duration = clip.duration;
+  context.ended = false;
   for (const root of context.animatedRoots || []) {
     const mixer = new THREE.AnimationMixer(root.object);
     mixer.clipAction(gameSideStep(clipForScale(clip, root.positionScale), context.gameBody)).play();
@@ -314,7 +334,7 @@ function staffViewFor(clip) {
   return clip.target ? 'target' : 'solo';
 }
 
-export default function ViewerStage({ mode, gameView, groundPreview, asset, character, selection, animationLibrary, materialMaps, motion, playback }) {
+export default function ViewerStage({ mode, gameView, groundPreview, asset, character, selection, animationLibrary, materialMaps, motion = {}, playback, cameraKey = mode }) {
   const { animation: characterAnimation, paused: animationPaused, speed: animationSpeed } = playback;
   const customMotion = mode === 'character' && !!motion.clip;
   const staff = customMotion && motion.kind === 'staff';
@@ -337,14 +357,14 @@ export default function ViewerStage({ mode, gameView, groundPreview, asset, char
   const [error, setError] = useState('');
   const [clips, setClips] = useState([]);
   const [activeClip, setActiveClip] = useState(0);
-  const [showGrid, setShowGrid] = useState(true);
-  const [ground, setGround] = useState('');
-  const [strideDegrees, setStrideDegrees] = useState(0);
+  const [showGrid, setShowGrid] = useMemory('grid', true);
+  const [ground, setGround] = useMemory('ground', '');
+  const [strideDegrees, setStrideDegrees] = useMemory('stride', 0);
   const showStride = mode === 'character' && gameView && !!runGait(characterAnimation);
   const [groundFailed, setGroundFailed] = useState(false);
   const surface = gameView && groundPreview ? ground : '';
   const [boots, setBoots] = useState(false);
-  const [autoRotate, setAutoRotate] = useState(false);
+  const [retry, setRetry] = useState(0);
   const [quality, setQuality] = useState(readQuality);
   const [autoLevel, setAutoLevel] = useState(deviceQuality);
   const level = quality === 'auto' ? autoLevel : quality;
@@ -387,6 +407,7 @@ export default function ViewerStage({ mode, gameView, groundPreview, asset, char
 
     const context = { renderer, scene, lighting, camera, controls, root, grid, floor, mixers: [], animatedRoots: [], characterClips: null, animations: [], animationPaused, playbackSpeed: animationSpeed, frame: null };
     contextRef.current = context;
+    controls.addEventListener('end', () => rememberCamera(context));
     const observer = new ResizeObserver(() => resizePreview(context, host));
     observer.observe(host);
     const clock = new THREE.Timer();
@@ -394,9 +415,16 @@ export default function ViewerStage({ mode, gameView, groundPreview, asset, char
     renderer.setAnimationLoop(() => {
       clock.update();
       const delta = clock.getDelta();
-      if (!context.animationPaused) {
+      if (!context.animationPaused && !context.ended) {
         if (context.mixers.length || context.motionPlayer) lighting.shadow.needsUpdate = true;
-        for (const mixer of context.mixers) mixer.update(delta * context.playbackSpeed);
+        if (context.mixers.length && !context.loop && context.duration &&
+            sampleTime(context) + delta * context.playbackSpeed >= context.duration) {
+          seekTime(context, context.duration);
+          context.ended = true;
+          setFinishLabel('已完成');
+        } else {
+          for (const mixer of context.mixers) mixer.update(delta * context.playbackSpeed);
+        }
         context.holdShield?.();
         if (!context.waitingForOpponent) {
           context.motionPlayer?.update(context.skipDelta ? 0 : Math.min(delta, 0.1) * context.playbackSpeed);
@@ -425,7 +453,14 @@ export default function ViewerStage({ mode, gameView, groundPreview, asset, char
       }
     });
 
+    const persist = () => {
+      rememberCamera(context);
+      if (context.clipKey) save('cursor.' + context.clipKey, sampleTime(context));
+    };
+    window.addEventListener('pagehide', persist);
     return () => {
+      window.removeEventListener('pagehide', persist);
+      persist();
       observer.disconnect();
       renderer.setAnimationLoop(null);
       context.motionPlayer = null;
@@ -462,6 +497,12 @@ export default function ViewerStage({ mode, gameView, groundPreview, asset, char
     const context = contextRef.current;
     if (!context) return;
     const token = ++loadIdRef.current;
+    const key = cameraKey + '.' + (mode === 'asset' ? previewPath : characterAnimation);
+    const resume = context.clipKey === key ? sampleTime(context) : animationPaused ? read('cursor.' + key, 0) : 0;
+    context.clipKey = key;
+    context.duration = 0;
+    context.ended = false;
+    context.mixers = [];
     context.preview?.dispose();
     context.holdShield = null;
     context.strides = null;
@@ -491,7 +532,7 @@ export default function ViewerStage({ mode, gameView, groundPreview, asset, char
     setError('');
     setClips([]);
     const staged = new THREE.Group();
-    const hands = customMotion ? [motion.variant.path] : [selection.rightHand, selection.leftHand].filter(Boolean);
+    const hands = customMotion ? [motion.variant.path] : [selection?.rightHand, selection?.leftHand].filter(Boolean);
     const paths = mode === 'character'
       ? [...Object.values(selection.slots || {}), ...selection.accessories, selection.hair, ...hands].filter(Boolean)
       : [previewPath];
@@ -603,6 +644,8 @@ export default function ViewerStage({ mode, gameView, groundPreview, asset, char
             context.motionPlayer.setGameBody(context.gameBody);
           }
           context.motionPlayer.play({ ...motionRef.current, variant: motion.variant });
+          context.lastAction = motionRef.current.clip.name;
+          context.lastReplay = motionRef.current.replay;
           // Place the animated shoes on the surface, independent of the rest pose
           // bounds, which can include a cloak or other long clothing.
           const feet = shoes || (!onlyHead && base.object);
@@ -614,6 +657,7 @@ export default function ViewerStage({ mode, gameView, groundPreview, asset, char
             if (!box.isEmpty()) staged.position.y += groundHeight - box.min.y;
           }
           context.motionPlayer.ground(groundHeight - staged.position.y);
+          if (resume && motionRef.current.clip.name === characterAnimation) context.motionPlayer.seek(resume);
           context.skipDelta = true;
         }
       } else if (valid[0]) {
@@ -634,11 +678,16 @@ export default function ViewerStage({ mode, gameView, groundPreview, asset, char
         const animationList = valid[0].animations;
         if (animationList.length) {
           const mixer = new THREE.AnimationMixer(valid[0].object);
-          mixer.clipAction(animationList[0]).play();
+          const index = Math.min(animationList.length - 1, read('clip.' + previewPath, 0));
+          context.duration = animationList[index].duration;
+          mixer.clipAction(animationList[index]).play();
+          if (resume) mixer.setTime(resume);
           context.mixers = [mixer];
           context.animations = animationList;
-          setClips(animationList.map((clip, index) => ({ name: clip.name || `动画 ${index + 1}`, index })));
-          setActiveClip(0);
+          setClips(animationList.map((clip, index) => ({
+            name: clip.name || `动画 ${index + 1}`, index, duration:clip.duration,
+          })));
+          setActiveClip(index);
         } else {
           context.mixers = [];
           context.animations = [];
@@ -660,6 +709,7 @@ export default function ViewerStage({ mode, gameView, groundPreview, asset, char
       const frameKey = mode === 'character' ? character?.id + (staff ? ':staff' : customMotion ? ':axe' : '') : '';
       if (mode === 'asset' || framedKeyRef.current !== frameKey) {
         frameCamera(context, staged);
+        restoreCamera(context, cameraKey + '.' + (frameKey || previewPath));
         framedKeyRef.current = frameKey;
       }
       setError(failures.length ? `${failures.length} 个部件加载失败，已显示其余模型。` : '');
@@ -669,7 +719,9 @@ export default function ViewerStage({ mode, gameView, groundPreview, asset, char
         getCharacterAnimations(animationLibrary.path).then(animationClips => {
           if (loadIdRef.current !== token) return;
           context.characterClips = animationClips;
-          playCharacterClip(context, characterAnimationRef.current);
+          setClips(animationClips.map(({ name, duration }) => ({ name, duration })));
+          playCharacterClip(context, characterAnimationRef.current,
+            characterAnimationRef.current === characterAnimation ? resume : 0);
           setAnimationLoading(false);
         }).catch(animationError => {
           if (loadIdRef.current !== token) return;
@@ -679,7 +731,7 @@ export default function ViewerStage({ mode, gameView, groundPreview, asset, char
       }
     });
     return () => { loadIdRef.current++; };
-  }, [loadKey, modelVisible, animationLibrary?.path, customMotion, materialMaps]);
+  }, [loadKey, modelVisible, animationLibrary?.path, customMotion, materialMaps, retry]);
 
   // 比较两种效果时保留动作时间、暂停、镜头和当前道具。
   useEffect(() => {
@@ -721,21 +773,27 @@ export default function ViewerStage({ mode, gameView, groundPreview, asset, char
     if (context) context.grid.visible = showGrid && modelVisible;
   }, [showGrid, modelVisible]);
   useEffect(() => {
-    const context = contextRef.current;
-    if (context) context.controls.autoRotate = autoRotate;
-  }, [autoRotate]);
-  useEffect(() => {
     characterAnimationRef.current = characterAnimation;
     const context = contextRef.current;
-    if (mode === 'character' && context?.characterClips) playCharacterClip(context, characterAnimation);
-  }, [characterAnimation, mode]);
+    if (!context) return;
+    setFinishLabel('');
+    if (mode === 'character') {
+      context.clipKey = cameraKey + '.' + characterAnimation;
+      if (context.characterClips) playCharacterClip(context, characterAnimation);
+    } else if (context.mixers.length) seekTime(context, 0);
+  }, [characterAnimation, mode, playback.replayId]);
   useEffect(() => { motionRef.current = motion; }, [motion]);
   useEffect(() => {
     const context = contextRef.current;
     const player = context?.motionPlayer;
     if (!customMotion || !player) return;
     setFinishLabel('');
+    const time = player.time;
+    const preserve = context.lastAction === motion.clip.name && context.lastReplay === motion.replay;
     player.play(motionRef.current);
+    if (preserve) player.seek(time);
+    context.lastAction = motion.clip.name;
+    context.lastReplay = motion.replay;
     if (staff && context.staffView !== staffViewFor(motion.clip)) {
       context.staffView = staffViewFor(motion.clip);
       frameCamera(context, context.root);
@@ -813,7 +871,8 @@ export default function ViewerStage({ mode, gameView, groundPreview, asset, char
   useEffect(() => {
     const context = contextRef.current;
     if (context) {
-      context.animationPaused = mode === 'character' && animationPaused;
+      context.animationPaused = animationPaused;
+      context.loop = playback.loop;
       const body = gameView ? character?.id : undefined;
       if (context.gameBody !== body) {
         context.gameBody = body;
@@ -822,9 +881,9 @@ export default function ViewerStage({ mode, gameView, groundPreview, asset, char
           playCharacterClip(context, characterAnimation, context.mixers[0]?.time ?? 0);
         }
       }
-      context.playbackSpeed = mode === 'character' ? animationSpeed * gameRunRate(body, characterAnimation) : 1;
+      context.playbackSpeed = mode === 'character' ? animationSpeed * gameRunRate(body, characterAnimation) : animationSpeed;
     }
-  }, [animationPaused, animationSpeed, mode, gameView, character?.id, characterAnimation]);
+  }, [animationPaused, animationSpeed, mode, gameView, character?.id, characterAnimation, playback.loop]);
   useEffect(() => {
     const context = contextRef.current;
     if (!context) return;
@@ -847,11 +906,22 @@ export default function ViewerStage({ mode, gameView, groundPreview, asset, char
     if (!mixer || !context.animations?.[index]) return;
     mixer.stopAllAction();
     mixer.clipAction(context.animations[index]).reset().play();
+    context.duration = context.animations[index].duration;
+    context.ended = false;
+    setFinishLabel('');
+    save('clip.' + previewPath, index);
     setActiveClip(index);
+    playback.setPaused(false);
   }
+  // 混合器在渲染后的 effect 中切换，播放条必须直接按本次选择取时长。
+  const selectedClip = mode === 'character'
+    ? clips.find(clip => clip.name === characterAnimation)
+    : clips[activeClip];
+  const duration = customMotion ? motion.clip.duration
+    : selectedClip?.duration || animationLibrary?.durations?.[characterAnimation] || 0;
 
   return (
-    <div className="stage">
+    <><div className="stage">
       <div className="stage-glow" />
       <div ref={hostRef} className="stage-canvas" style={{ visibility: modelVisible ? 'visible' : 'hidden' }} />
       {imageVisible && <div className="image-preview"><img src={assetUrl(asset.path)} alt={asset.name} /></div>}
@@ -868,16 +938,21 @@ export default function ViewerStage({ mode, gameView, groundPreview, asset, char
       {!error && !propError && surfaceStatus === 'failed' &&
         <div className="stage-error">游戏材质加载失败，已保留原材质。重新选择游戏效果可重试。</div>}
       {groundFailed && !error && !propError && <div className="stage-error">地表加载失败，已保留展台。</div>}
-      {(error || propError) && <div className="stage-error">{error || propError}</div>}
+      {(error || propError) && <div className="stage-error">{error || propError}
+        <button onClick={() => setRetry(n => n + 1)}>重试</button></div>}
       {modelVisible && <>
-        {customMotion && !loading && !error && <div className="axe-status">
-          <span>{motion.clip.label}</span>
-          <span>{staff ? (phase === motion.clip.label ? '右手持杖' : phase) : '右手主导'}</span>
-          <span>{animationPaused ? '暂停' : finishLabel || (motion.loop ? (motion.clip.hold ? '持续' : '循环') : '单次')}</span>
-          <button title="重播动作" aria-label="重播动作" onClick={playback.replay}><RotateCcw size={14} /></button>
-        </div>}
-        <div className="stage-hint">拖拽旋转 <span>·</span> 滚轮缩放 <span>·</span> 右键平移</div>
-        <div className="stage-toolbar">
+        <div className="stage-hint">拖动旋转 · 滚轮缩放 · 右键平移</div>
+        <StageTools context={contextRef} reset={resetView} detail={mode === 'character' ? () => {
+          const ctx = contextRef.current;
+          const hand = ctx?.root.getObjectByName(selection.leftHand && !customMotion ? 'hand_l' : 'hand_r');
+          if (!hand) return;
+          const target = hand.getWorldPosition(new THREE.Vector3());
+          const offset = ctx.camera.position.clone().sub(ctx.controls.target).normalize().multiplyScalar(1.55);
+          ctx.controls.target.copy(target);
+          ctx.camera.position.copy(target).add(offset);
+          ctx.controls.update();
+          rememberCamera(ctx);
+        } : undefined}>
           {showStride && <label className="quality-picker stride-picker">
             <select aria-label="跑步偏转" value={strideDegrees} onChange={event => setStrideDegrees(Number(event.target.value))}>
               <option value="0">原步向</option>
@@ -902,12 +977,21 @@ export default function ViewerStage({ mode, gameView, groundPreview, asset, char
               {Object.entries(qualityLevels).map(([key, preset]) => <option key={key} value={key}>{preset.label}</option>)}
             </select>
           </label>
-          <button title="重置视角" onClick={resetView}><Focus size={17} /></button>
-          <button title={autoRotate ? '停止旋转' : '自动旋转'} className={autoRotate ? 'active' : ''} onClick={() => setAutoRotate(value => !value)}>{autoRotate ? <Pause size={16} /> : <Play size={16} />}</button>
-          <button title={showGrid ? '隐藏网格' : '显示网格'} className={showGrid ? 'active' : ''} onClick={() => setShowGrid(value => !value)}><Grid3X3 size={17} /></button>
-        </div>
-        {clips.length > 0 && <div className="animation-picker"><RotateCcw size={14} /><select value={activeClip} onChange={event => changeClip(Number(event.target.value))}>{clips.map(clip => <option key={clip.index} value={clip.index}>{clip.name}</option>)}</select></div>}
+          <button aria-pressed={showGrid} onClick={() => setShowGrid(!showGrid)}>展台网格</button>
+        </StageTools>
       </>}
     </div>
+    {(customMotion || mode === 'character' && animationLibrary || clips.length > 0) &&
+      <Timeline playback={mode === 'character' ? playback : { ...playback,
+        next: clips.length > 1 ? delta => changeClip((activeClip + delta + clips.length) % clips.length) : null }}
+        note={finishLabel || (staff && phase !== playback.label ? phase : '')} disabled={loading || animationLoading || !duration}
+        sample={() => sampleTime(contextRef.current)}
+        seek={t => { setFinishLabel(''); seekTime(contextRef.current,t); }}
+        duration={duration} finished={!!finishLabel}>
+        {mode === 'asset' && <select aria-label="模型内置动作" value={activeClip} onChange={e => changeClip(Number(e.target.value))}>
+          {clips.map(clip => <option key={clip.index} value={clip.index}>{clip.name}</option>)}
+        </select>}
+      </Timeline>}
+    </>
   );
 }

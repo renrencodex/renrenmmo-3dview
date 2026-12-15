@@ -283,3 +283,21 @@ test('area cast opens the ground sigil before the column and resets all effects 
   assert.ok(!effect('Sigil').visible && !effect('Column').visible);
   assert.equal(state.phases.at(-1), '蓄力起手');
 });
+
+test('持续引导支持跨段定位、反向定位和恢复循环', async () => {
+  const { player, play, state, effect } = await setupPlayer();
+  const clip = action('Staff_Channel');
+  play(clip.name,true);
+  player.seek(clip.duration - .05);
+  assert.equal(state.phases.at(-1),'引导收势');
+  assert.ok(Math.abs(player.time - (clip.duration - .05)) < 1e-6);
+  player.seek(.1);
+  assert.ok(Math.abs(player.time - .1) < 1e-6);
+  assert.equal(effect('Channel').visible,false);
+  player.update(clip.duration * 2);
+  assert.equal(state.finished,0);
+  assert.equal(effect('Channel').visible,true);
+  player.finish();
+  player.update(clip.duration);
+  assert.equal(state.finished,1);
+});

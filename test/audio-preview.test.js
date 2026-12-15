@@ -31,6 +31,11 @@ test('audio index accepts only complete, unchanged files named by the export', t
   fs.writeFileSync(wav, content);
   assert.deepEqual([...read().files.keys()], ['@audio/stepGrass.wav']);
   assert.deepEqual(read().listing.tracks, [step]);
+  fs.writeFileSync(path.join(dir,'bowString.wav'), content);
+  write({ ...step, id:'bowString', file:'bowString.wav', credit:'原创合成' });
+  assert.equal(read().listing.tracks[0].credit, '');
+  assert.match(read().listing.tracks[0].source,/原创合成/);
+  write(step);
 
   write(step, step);
   assert.equal(read().files.size, 0);

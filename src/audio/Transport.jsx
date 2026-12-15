@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { LoaderCircle } from '../icons.jsx';
+import { useMemory } from '../lib/workspace.js';
 import Glyph from './Glyph.jsx';
 import { clipOf, timeLabel } from './library.js';
 
@@ -62,8 +63,8 @@ function Timeline({ track, variant, player, status }) {
 }
 
 export default function Transport({ track, variant, player, active, status, mode, setMode, skip, toggle, canSkip, details }) {
-  const [volume, setVolume] = useState(player.volume);
-  const [muted, setMuted] = useState(false);
+  const [volume, setVolume] = useMemory('audio.volume',player.volume);
+  const [muted, setMuted] = useMemory('audio.muted',false);
   useEffect(() => { player.setVolume(muted ? 0 : volume); }, [player, volume, muted]);
   const silent = muted || volume === 0;
   const summary = <><span className="sound-tile"><Glyph name="综合试听" size={24} /></span>

@@ -112,6 +112,19 @@ export function createStaffPlayer(base, parts, props, clips, rig, magic, onFinis
   }
   return {
     update, mount,
+    get time() {
+      if (done) return settings.clip.duration;
+      const { clip, library } = settings;
+      return (frame + clip.sequence.slice(0,index).reduce((sum,name) =>
+        sum + library.clips.find(c => c.name === name).frames, 0)) / library.fps;
+    },
+    seek(seconds) {
+      // 定位使用完整的顺序片段，持续施法的循环只在恢复播放后生效。
+      const options = settings;
+      this.play({ ...options, loop:false });
+      update(Math.max(0, Math.min(seconds, options.clip.duration - 1e-5)));
+      settings = options;
+    },
     hasProp: path => props.has(path),
     play(options) {
       const variant = props.has(options.variant.path) ? options.variant : settings.variant;
