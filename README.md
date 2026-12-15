@@ -2,7 +2,7 @@
 
 在浏览器里搜索本地素材、预览 GLB、混搭人物装备，并播放角色动作和模型自带动画。前端使用 React 和 Three.js，Vite 中间件从服务器上的素材目录只读加载文件。网站默认从项目内的 `material-store/` 读取素材。原始工程单独保留，部署时无需挂载原库。
 
-[快速启动](#快速启动) · [素材下载](#人人大陆素材资源下载地址) · [浏览与搭配](#浏览与搭配) · [游戏效果](#游戏效果预览) · [部署与排查](#部署与排查) · [服务接口](#服务接口) · [法师施法](#法师施法动画) · [双手持物](#双手持物动画) · [新增素材记录](新增素材记录.md) · [开发验证](#开发验证)
+[快速启动](#快速启动) · [素材下载](#人人大陆素材资源下载地址) · [浏览与搭配](#浏览与搭配) · [游戏效果](#游戏效果预览) · [音乐试听](#七桥之声) · [部署与排查](#部署与排查) · [服务接口](#服务接口) · [法师施法](#法师施法动画) · [双手持物](#双手持物动画) · [新增素材记录](新增素材记录.md) · [开发验证](#开发验证)
 
 查找《人人大陆》中的装备、道具、人物、动作和场景，请看[游戏素材对照表](游戏素材对照表.md)或[可筛选的 Excel 表格](游戏素材对照表.xlsx)。已知素材文件名时，可直接[反查游戏名称](游戏素材对照表.md#素材反查)。
 
@@ -280,12 +280,32 @@ npm start
 
 选择人物和跑步动作，切换「原始素材」与「游戏效果」对比。游戏效果按正常移速每秒 6 米匹配体型、方向和持杖前跑的步频，播放速度选择器在此基础上调速。左右横移使用 `generated/side-steps.json` 中对应体型的双腿旋转，持斧动作沿用同一修正，保留各自的上身和握姿。在「游戏效果」中选择跑步动作，使用「原步向」「左偏 45°」「右偏 45°」对比锁敌斜跑。下身随步向偏转，单手持斧时右臂向外避开腿甲。暂停后也能切换角度，切回原始素材恢复原姿势。游戏内负重、减速等引起的动态变速不在展台模拟。
 
+## 七桥之声
+
+《人人大陆》v0.30.0 的音乐和音效通过[离线制作工具](scripts/audio/)生成。准备用于制作的 Python 3.14 环境后，在本仓库根目录执行以下命令。
+
+```bash
+python3 -m venv .material-work/audio/venv
+source .material-work/audio/venv/bin/activate
+python -m pip install -r scripts/audio/requirements.txt
+python scripts/audio/sources.py
+OPENBLAS_NUM_THREADS=1 python scripts/audio/build.py
+python scripts/audio/verify.py
+python scripts/audio/preview.py
+```
+
+- **试听**。用浏览器打开 `.material-work/audio/listen/index.html`，可以切换六首原声、两种战鼓、六段短曲、七段环境声和 88 种音效。旁边的 `highlights.mp3` 是 90 秒选段，`seven-bridges.zip` 是离线试听包。预览不启动材质图鉴服务，也不在服务中暴露原件或工作目录。
+- **来源**。[采样清单](scripts/audio/sources.json)记录 84 个输入文件及 SHA-256，来自 [VSCO 2 CE](https://github.com/sgossner/VSCO-2-CE)、Kenney 的 [RPG Audio](https://kenney.nl/assets/rpg-audio)、[Impact Sounds](https://kenney.nl/assets/impact-sounds)、[Interface Sounds](https://kenney.nl/assets/interface-sounds) 和 Thimras 的 [Park Ambiences](https://opengameart.org/content/park-ambiences)。第三方采样适用 CC0 1.0。三条长录音只取各自开头 12 MiB，其余输入校验完整文件。首次获取需要联网，验证后缓存在 `.material-work/audio/raw/`，不写进只读 3D 原库。
+- **编辑**。[总谱](scripts/audio/score.py)编排旋律、和声、配器、打击乐和事件短曲。[音效](scripts/audio/effects.py)处理动作、怪物、环境和界面反馈。[混音](scripts/audio/studio.py)负责乐器、变调、空间混响和编码。已有完整成品时可以用 `build.py --effects` 快速重建短音、短曲和环境声，或用 `build.py --music` 重建长曲和战鼓。共享采样或工具变动后要完整重建。
+- **同步**。执行 `verify.py` 检查采样格式、时长、分段衔接、峰值和图集保护区。在游戏仓库运行 `node tools/models/build-audio.mjs` 同步 `.material-work/audio/release/`，再运行 `node tools/models/build-audio.mjs --check` 核对。游戏只依赖提交的 MP3、时间表与指纹，未配置离线工具的玩家也能正常使用。
+
 ## 素材同步与验收
 
 **本库与《人人大陆》共用的素材必须在同一任务内同步。** 无论修改始于哪一边，都要保留原始素材，让游戏使用的改进版能重建、能预览。只调整界面或游戏数值且不影响素材的改动无需同步。
 
 | 修改从哪里开始 | 应完成的操作 |
 | --- | --- |
+| 音乐、环境与动作音效 | 按[七桥之声](#七桥之声)重建和试听，在游戏侧核对文件、分段和场景切换 |
 | 素材库修改模型、骨骼或动作 | 更新源数据或生成规则、对应的 GLB、清单和预览，再在游戏仓库重建受影响的资源。双手持物和施法动作的生成顺序见[游戏效果预览](#游戏效果预览) |
 | 游戏修改皮肤、服装贴图、盾牌握点或手型 | 在查看器根目录运行 `npm run generate:preview -- /游戏仓库绝对路径`，导入游戏当前发布文件中的数据。核对 `generated/shield-grips.json` 和本地贴图，更新「游戏效果」预览 |
 | 人物步频、横移和斜跑 | 修改 `src/lib/runGaits.json`、`src/lib/stridePose.ts` 或 `scripts/bake-gaits.mjs`，运行 `npm run generate:gaits` 和 `npm run generate:gaits -- --check`。在游戏运行 `node tools/models/build.mjs --complete --bodies-only`，比对两边的步频表、斜跑姿势代码与六种体型的落脚 |

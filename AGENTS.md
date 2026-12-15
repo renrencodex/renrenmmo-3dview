@@ -11,6 +11,7 @@
 | 人物搭配、动作选择、链接参数 | `src/App.jsx` | `src/lib/assets.js`、`src/styles.css` |
 | 模型加载、镜头、播放和资源释放 | `src/ViewerStage.jsx` | `src/lib/costume.js` 同步衣服与身体骨骼 |
 | 游戏效果、皮肤与持盾 | `scripts/import-preview.mjs`、`src/lib/gamePreview.js`、`src/lib/characterFit.js` | `server/characters.js`、`server/preview-files.js`、`generated/shield-grips.json` |
+| 离线音乐与音效 | `scripts/audio/` | `sources.json`、总谱、音效生成、试听和游戏的 `build-audio.mjs` |
 | 地表与脚印 | `scripts/ground.mjs`、`src/lib/groundSurface.js`、`src/lib/groundPreview.js` | 游戏侧 `build-ground.mjs` 导出后再同步预览，两个脚本都支持只读的 `--check` |
 | 跑步节奏、横移和斜跑 | `src/lib/runGaits.json`、`src/lib/stridePose.ts`、`scripts/bake-gaits.mjs` | `generated/side-steps.json`、`src/lib/gameGait.js`、游戏身体导出 |
 | 双手持物 | `scripts/axe/`、`scripts/bake-axe.mjs` | `src/lib/axe.js`、`src/lib/combat.js`、`src/lib/stump.js` |
@@ -32,9 +33,13 @@
 ## 与《人人大陆》同步的强制约定
 
 - 每次新增、修改、替换或删除素材，都在根目录的[新增素材记录](新增素材记录.md)中按日期倒序登记来源、改动内容、产物路径、重建方式和预览入口。按[版权协议](版权协议.md)区分第三方原版、原创素材、修改素材和独创性汇编。写明两仓同步与验收结果，未核实项标记为待同步或待验证。
-- 凡游戏需求导致模型、骨骼、动作、材质、贴图、装备挂点或握姿新增、替换、修改或移除，都必须在同一任务中同步本仓库和游戏仓库。修改本库中游戏已使用的素材时也要同步游戏。仅修改查看器界面或游戏玩法、数值且不影响素材时免同步。
+- 凡游戏需求导致音乐、音效、模型、骨骼、动作、材质、贴图、装备挂点或握姿新增、替换、修改或移除，都必须在同一任务中同步本仓库和游戏仓库。修改本库中游戏已使用的素材时也要同步游戏。仅修改查看器界面或游戏玩法、数值且不影响素材时免同步。
 - 原始素材保留在只读的 `material-store/`。在本仓库维护改进版的可重建数据、生成规则和预览。游戏负责运行时适配、压缩和加载。游戏侧先行的修正必须回写，已有导入工具不支持时补齐对应流程与验证，不能只在游戏里留一份修正或靠手调两份参数维持一致。
 - 提交前按[素材同步与验收](README.md#素材同步与验收)核对两个仓库的输入、产物与实际画面。交付时说明两边变更、生成和验证结果。缺少另一仓库、检查被跳过或仍有不一致时，列出待同步、待验证项，不能把该素材改动标记为已完成或可发布。
+
+## 音乐与音效制作
+
+[七桥之声](README.md#七桥之声)的外部音频输入按 `scripts/audio/sources.json` 获取并校验。缓存、分段与试听包只写入 `.material-work/audio/`，不改 3D 原库，不经静态服务公开工作目录。在本库维护总谱、音色和试听页，游戏侧只同步发布文件，不能手改 MP3 或偏移表。验收时区分自动指标、浏览器实际播放记录和主观听感。
 
 ## 动作开发
 
@@ -53,6 +58,7 @@
 
 | 范围 | 命令 |
 | --- | --- |
+| 音频制作 | `python scripts/audio/verify.py`、`python scripts/audio/preview.py`，再在游戏侧运行 `node tools/models/build-audio.mjs --check` |
 | 素材库完整性 | `npm run materials:verify` |
 | 目录索引与预览权限 | `node --test test/material-api.test.js` |
 | 跑步节奏、横移和斜跑 | `npm run generate:gaits -- --check`、`node --test test/game-gait.test.js test/axe-animation.test.js` |

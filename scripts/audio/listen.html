@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>七桥之声 · 人人大陆</title>
+<style>
+* { box-sizing: border-box }
+body { margin:0; background:radial-gradient(ellipse at 12% 0%, #284740, transparent 48rem), #101918; color:#ede0c1; font:16px/1.6 system-ui,sans-serif; min-height:100vh }
+main { width:min(900px,92%); margin:auto; padding:48px 0 34px }
+header, .track, nav, .player { display:flex; align-items:center; gap:20px }
+header { justify-content:space-between; color:#d9ba7c; font-size:13px; letter-spacing:.17em }
+h1,h2,h3 { margin:0; font-family:Georgia, 'Songti SC', 'Noto Serif CJK SC', serif; font-weight:500 }
+h1 { font-size:clamp(40px,8vw,72px); letter-spacing:.18em; color:#fce6ad; margin-top:22px; text-shadow:0 4px 6px #0007 }
+h2 { font-size:24px; color:#fce6ad }
+h3 { font-size:20px; letter-spacing:.05em }
+p, footer { margin:0; color:#bcbead; font-size:14px }
+.player { position:sticky; top:0; z-index:1; background:linear-gradient(115deg,#263e35,#14251f); padding:20px 24px; margin:26px 0 20px; border:1px solid #8e794d; outline:1px solid #635b4044; outline-offset:4px; box-shadow:0 6px 24px #0a0f0e88 }
+audio { flex:1; min-width:0; height:44px; color-scheme:dark }
+small { color:#c9b17a; font-size:12px; letter-spacing:.12em }
+button { color:inherit; background:none; font:inherit; cursor:pointer; border:none; padding:0 }
+button:focus-visible { outline:2px solid #ffeead; outline-offset:-2px }
+nav { gap:0; flex-wrap:wrap; margin-bottom:6px; font-size:15px }
+nav button { color:#bfcabd; padding:10px 18px; border-bottom:2px solid transparent }
+nav button[aria-pressed=true] { color:#ffdf97; border-color:#d4ac62 }
+.track { width:100%; padding:18px 20px; border-bottom:1px solid #decd9b21; text-align:left; transition:background .17s }
+.track:hover, nav button:hover { background:#d6bb7310 }
+.track[aria-current=true] { background:linear-gradient(100deg,#a9914626,transparent); color:#ffdb8f; box-shadow:inset 2px 0 #c5a766 }
+.index, time { color:#c7b582; font:15px Georgia,serif; min-width:24px; font-variant-numeric:tabular-nums }
+time { margin-left:auto }
+footer { font-size:12px; padding:27px 0; line-height:2 }
+a { color:#d6c28e }
+@media (max-width:640px) {
+  main { padding-top:24px }
+  header { font-size:11px; letter-spacing:.04em }
+  .player { display:block; padding:12px 14px 6px; margin:20px 0 12px }
+  .player div { display:flex; align-items:center; gap:16px }
+  h2,h3 { font-size:18px }
+  audio { width:100%; margin-top:8px }
+  nav { justify-content:space-between; font-size:14px }
+  nav button { padding:10px 4px }
+  .track { padding:16px 10px; gap:8px }
+  p { font-size:13px }
+}
+</style>
+<main>
+  <header><span>人人大陆　/　裂隙余烬</span><span>原声集　◇　VOL. 01</span></header>
+  <h1>七桥之声</h1>
+  <p>从石溪村的炉边走向南境桥，在六首乐曲里，听见两村共同守护的往事。</p>
+  <div class="player">
+    <div aria-live="polite"><small id="group"></small><h2 id="name"></h2></div>
+    <audio controls preload="metadata"></audio>
+  </div>
+  <nav aria-label="音轨分类"></nav>
+  <section aria-label="试听列表"></section>
+  <footer>人人Codex · 人人大陆　原创乐谱、编配与声音设计<br>
+    采样来源　<a href="https://github.com/sgossner/VSCO-2-CE">VSCO 2 CE</a>　<a href="https://kenney.nl/">Kenney</a>　<a href="https://opengameart.org/content/park-ambiences">Thimras</a>　·　CC0 1.0
+  </footer>
+</main>
+<script>
+const songs = /*TRACKS*/{};
+const player = document.querySelector('audio');
+const list = document.querySelector('section');
+const nav = document.querySelector('nav');
+let group = Object.keys(songs)[0], index = 0;
+const pad = n => String(n).padStart(2,'0');
+function mark() {
+  [...list.children].forEach((row,i) => {
+    const current = row.dataset.file === songs[group][index][0];
+    row.setAttribute('aria-current', current);
+    row.firstChild.textContent = current && !player.paused ? 'Ⅱ' : pad(i+1);
+  });
+}
+function select(key, i, play) {
+  group = key; index = i;
+  const [file,title] = songs[group][i];
+  document.getElementById('group').textContent = group+' / '+pad(i+1);
+  document.getElementById('name').textContent = title;
+  player.src = file;
+  if (play) player.play();
+  mark();
+}
+function show(key) {
+  for (const tab of nav.children) tab.setAttribute('aria-pressed', tab.textContent === key);
+  list.replaceChildren();
+  songs[key].forEach(([file,title,note,seconds],i) => {
+    const row = document.createElement('button');
+    row.className = 'track'; row.dataset.file = file;
+    row.innerHTML = '<span class="index"></span><div><h3></h3><p></p></div><time></time>';
+    row.querySelector('h3').textContent = title;
+    row.querySelector('p').textContent = note;
+    const s = Math.round(seconds);
+    row.lastChild.textContent = seconds < 5 ? seconds.toFixed(1)+'s' : Math.floor(s/60)+':'+pad(s%60);
+    row.onclick = () => {
+      if (key !== group || i !== index) select(key,i,true);
+      else if (player.paused) player.play();
+      else player.pause();
+    };
+    list.append(row);
+  });
+  mark();
+}
+for (const key of Object.keys(songs)) {
+  const tab = document.createElement('button');
+  tab.textContent = key;
+  tab.onclick = () => show(key);
+  nav.append(tab);
+}
+player.onplay = player.onpause = mark;
+player.onended = () => {
+  if (group === '原声配乐' && index + 1 < songs[group].length) select(group,index+1,true);
+};
+show(group);
+select(group,0,false);
+</script>
+</html>
