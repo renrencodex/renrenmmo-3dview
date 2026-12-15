@@ -9,3 +9,11 @@ export const previewFiles = [
 ];
 // 地表包独立校验，旧角色预览包仍可使用。
 export const groundFiles = ['grass.webp', 'dirt.webp', 'stone.webp', 'field.webp', 'slabs.webp', 'soles.webp'];
+
+// 职业预览只开放已发布、已核对的十个衍生模型和三个固定的挂载参照。
+export const professionModels = [
+  ...Array.from({ length: 7 }, (_, i) => 'item_bow_' + (i + 1) + '.glb'),
+  'quiver.glb', 'outfits-v2/male_mail.glb', 'outfits-v2/female_mail.glb',
+];
+export const professionReferences = ['characters-v2/human_male.glb', 'characters-v2/human_female.glb', 'item_shield_1.glb'];
+export const professionFiles = [...professionModels, ...professionReferences].map(file => file.split('/').at(-1));

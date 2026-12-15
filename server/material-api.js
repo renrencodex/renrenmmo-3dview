@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { previewFiles, groundFiles } from './preview-files.js';
+import { previewFiles, groundFiles, professionFiles } from './preview-files.js';
 import { readAudioCatalog } from './audio-preview.js';
 import { characterIds, characterLabels } from './characters.js';
 import { walk, indexTextures } from './material-files.js';
@@ -16,6 +16,7 @@ const axeDirectory = fileURLToPath(new URL('../generated/animations/TwoHandAxe/'
 const staffDirectory = fileURLToPath(new URL('../generated/animations/Staff/', import.meta.url));
 const gameDirectory = path.join(project, 'generated/game-preview');
 const gameTextures = new Map(previewFiles.map(name => ['@preview/' + name, name]));
+const professionAssets = new Map(professionFiles.map(name => ['@preview/' + name, name]));
 const groundTextures = new Map(groundFiles.map(name => ['@preview/' + name, name]));
 function hasGamePreview(files) {
   return fs.existsSync(gameDirectory) && fs.realpathSync(gameDirectory) === gameDirectory &&
@@ -146,7 +147,7 @@ function makeConfigurator(files, fileMap) {
   hair.sort((a, b) => a.name.localeCompare(b.name));
   handItems.sort((a, b) => a.name.localeCompare(b.name));
   return {
-    characters, parts, outfits, hair, handItems, gamePreview: hasGamePreview(previewFiles), groundPreview: hasGamePreview(groundFiles),
+    characters, parts, outfits, hair, handItems, gamePreview: hasGamePreview(previewFiles), groundPreview: hasGamePreview(groundFiles), professionPreview: hasGamePreview(professionFiles),
     animationLibrary: readAnimationLibrary(fileMap),
     axeLibrary,
     staffLibrary: readStaffLibrary(characters, fileMap),
@@ -263,11 +264,12 @@ function handleAsset(req, res, url) {
   const staff = staffLibrary && [...Object.values(staffLibrary.rigs), ...staffLibrary.variants]
     .find(r => r.path === relative);
   const generated = axe || staff;
+  const profession = catalog.summary.config.professionPreview && professionAssets.get(relative);
   const texture = (catalog.summary.config.gamePreview && gameTextures.get(relative)) ||
     (catalog.summary.config.groundPreview && groundTextures.get(relative));
   const audio = catalog.audio.files.get(relative);
   const file = relative.startsWith('@audio/') ? audio
-    : texture ? { path: texture, kind: 'image' } : generated ? { path: generated.file, kind: 'model' }
+    : profession ? { path: profession, kind: 'model' } : texture ? { path: texture, kind: 'image' } : generated ? { path: generated.file, kind: 'model' }
     : catalog.fileMap.get(relative) || catalog.lowerMap.get(relative.toLowerCase()) || catalog.findTexture(relative);
   if (!file) { res.writeHead(404); res.end('Asset not found'); return true; }
   const fetchSite = req.headers['sec-fetch-site'];
@@ -281,7 +283,7 @@ function handleAsset(req, res, url) {
     res.end('Preview only');
     return true;
   }
-  const directory = audio ? audio.directory : texture ? gameDirectory : generated ? path.resolve(axe ? axeDirectory : staffDirectory) : root;
+  const directory = audio ? audio.directory : (texture || profession) ? gameDirectory : generated ? path.resolve(axe ? axeDirectory : staffDirectory) : root;
   let absolute = path.resolve(directory, file.path);
   if (audio && fs.lstatSync(absolute, { throwIfNoEntry: false })?.ctimeMs !== audio.ctime) {
     res.writeHead(404); res.end(); return true;
@@ -291,7 +293,7 @@ function handleAsset(req, res, url) {
     if (fs.existsSync(preview)) absolute = preview;
   }
   const resolved = path.join(fs.realpathSync(directory), path.relative(directory, absolute));
-  if (((texture || audio) && resolved !== absolute) || !absolute.startsWith(directory + path.sep) || fs.realpathSync(absolute) !== resolved) {
+  if (((texture || profession || audio) && resolved !== absolute) || !absolute.startsWith(directory + path.sep) || fs.realpathSync(absolute) !== resolved) {
     res.writeHead(403); res.end(); return true;
   }
   const stat = fs.statSync(absolute);

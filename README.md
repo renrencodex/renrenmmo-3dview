@@ -353,3 +353,24 @@ python scripts/audio/preview.py
 | `npm run build` | 构建浏览器端应用，输出到 `dist/`。 |
 
 完整测试依赖参考素材库和两套生成文件。`npm test` 会读取 `.env` 中的 `MATERIAL_ROOT`，也可以在运行命令时通过同名环境变量临时指定目录。
+
+## 四职业预览
+
+在图鉴顶部选择[职业装备](http://localhost:4173/?view=professions)，可在男女体型间切换，逐阶查看游侠的弓与箭袋，播放仰射、后跃、连射和骑士的盾击、举盾。锁甲页显示男女分件的原始装配姿态，便于检查接缝和纹理。法师施法、双手持斧仍在原动作页查看。
+
+设置 `GAME` 为游戏仓库的绝对路径。在图鉴根目录执行下列步骤。新环境须先按音频章节完成首次构建并安装 Python 依赖。
+
+```bash
+VIEWER="$PWD"
+(cd "$GAME" && MATERIAL_VIEWER="$VIEWER" node tools/models/build-professions.mjs)
+(cd "$GAME" && MATERIAL_VIEWER="$VIEWER" node tools/models/build-professions.mjs --check)
+npm run generate:preview -- "$GAME"
+npm run generate:preview -- "$GAME" --check
+python3 scripts/audio/build.py --foley
+(cd "$GAME" && node tools/models/build-audio.mjs)
+python3 scripts/audio/verify.py
+python3 scripts/audio/preview.py --game "$GAME"
+(cd "$GAME" && node tools/models/build-audio.mjs --check)
+```
+
+重新扫描或重启图鉴服务后，从音乐与音效页搜索「弓弦回响」。试听包来自游戏的同一合成器。当前目录包含 95 条试听轨。动作及声音核验范围见[新增素材记录](新增素材记录.md)。

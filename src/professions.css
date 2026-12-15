@@ -1,0 +1,25 @@
+.profession-page { height:100dvh;display:flex;flex-direction:column;overflow:auto }
+.profession-page main { display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,27%);flex:1 }
+.profession-page section { padding:clamp(18px,2.4vw,42px);background:#1b211f }
+.profession-page small { color:#d5b57b;letter-spacing:.13em }
+.profession-page h1 { margin:14px 0 8px;font-size:26px }
+.profession-page p { color:#a3aea8;font-size:13px;line-height:1.8;margin:0 0 25px }
+.profession-page h2 { font-size:13px;margin:24px 0 9px;color:#c4c9bf }
+.profession-page section div { display:flex;gap:6px;flex-wrap:wrap }
+.profession-page button { font-size:13px;border:1px solid #39463e;color:#cfd8cd;background:#222b27;border-radius:6px;padding:8px 10px }
+.profession-page button[aria-pressed=true], .profession-page button:hover { background:#463e2b;border-color:#ab9263;color:#f9dda9 }
+.profession-stage { min-height:460px;position:relative;background:radial-gradient(ellipse at 50% 42%,#45534d,#232d2a 55%,#101614) }
+.profession-stage canvas { position:absolute;inset:0;width:100%;height:100% }
+.profession-stage footer,.profession-stage span { position:absolute;inset:auto 0 18px;text-align:center;color:#b0c0b6;font-size:12px }
+.profession-stage span { bottom:50% }
+.profession-stage button { margin-left:12px }
+@media(max-width:720px){
+  .profession-page main { grid-template-columns:1fr }
+  .profession-stage { min-height:max(300px,51dvh) }
+}
+@media(max-width:480px){
+  .topbar:has(.atlas-nav) .brand { min-width:0 }
+  .topbar:has(.atlas-nav) .brand-symbol, .topbar:has(.atlas-nav) .brand span,.topbar:has(.atlas-nav) .topbar-divider { display:none }
+  .topbar .atlas-nav { gap:8px }
+}
+.profession-page .topbar { flex-shrink:0 }

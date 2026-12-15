@@ -7,7 +7,7 @@ import { groundSources } from './ground.mjs';
 import { decode } from './materials/glb.mjs';
 import { getMaterialRoot } from '../server/material-paths.js';
 import { characterIds } from '../server/characters.js';
-import { channels, styles, previewFiles, groundFiles } from '../server/preview-files.js';
+import { channels, styles, previewFiles, groundFiles, professionModels, professionReferences } from '../server/preview-files.js';
 
 const root = fs.realpathSync(getMaterialRoot());
 const client = path.resolve(process.argv.slice(2).find(arg => arg !== '--check') ?? '../renrenmmo', 'packages/client');
@@ -110,6 +110,28 @@ for (const name of groundFiles) {
   textures.set(name, data);
 }
 
+// 不从清单拼接输出路径。只接受本仓维护的职业模型和同版本的动作。
+const professions = JSON.parse(read('professions-manifest.json'));
+const verify = (data, digest, name) => {
+  if (sha(data) !== digest) throw Error('职业预览与游戏不一致 ' + name);
+};
+verify(fs.readFileSync(new URL('./professions.mjs', import.meta.url)), professions.recipeSha256, '生成参数');
+verify(fs.readFileSync(new URL('../src/lib/professionPose.ts', import.meta.url)), professions.poseSha256, '动作原件');
+verify(fs.readFileSync(path.join(client, 'src/professionPose.ts')), professions.poseSha256, '游戏动作');
+for (const [relative, digest] of Object.entries(professions.sources)) {
+  const file = path.resolve(root, relative);
+  if (!file.startsWith(root + path.sep) || fs.realpathSync(file) !== file) throw Error('无效的职业素材路径');
+  verify(fs.readFileSync(file), digest, relative);
+}
+if (professions.assets.length !== professionModels.length) throw Error('职业模型数量不符');
+const models = new Map();
+for (const name of [...professionModels, ...professionReferences]) {
+  const data = read(name);
+  if (professionModels.includes(name))
+    verify(data, professions.assets.find(a => a.output === name)?.sha256, name);
+  models.set(path.basename(name), data);
+}
+
 // 仅维护握点数字，图片留在本机。逐文件替换，拒绝经目录链接写入素材库。
 const base = fs.realpathSync(generated);
 if (base === root || base.startsWith(root + path.sep) || root.startsWith(base + path.sep) || fs.lstatSync(generated).isSymbolicLink())
@@ -129,8 +151,9 @@ function replace(file, data) {
   fs.writeFileSync(next, data, {flag:'wx'});
   fs.renameSync(next, file);
 }
+for (const [file, bytes] of models) replace(path.join(directory, file), bytes);
 for (const [file, bytes] of textures) replace(path.join(directory, file), bytes);
 replace(path.join(generated, 'shield-grips.json'), JSON.stringify(grips, (key, value) =>
   typeof value === 'number' ? Number(value.toFixed(8)) : value, 2).replace(/\[\s+([-0-9.,\s]+)\]/g,
   (_, values) => '[' + values.trim().replace(/,\s+/g, ', ') + ']') + '\n');
-if (!process.exitCode) console.log(check ? '已核对' : '已同步', textures.size, '张预览贴图、', characterIds.length, '套持盾手型和', Object.keys(grips.shields).length, '个握点');
+if (!process.exitCode) console.log(check ? '已核对' : '已同步', models.size, '个职业模型及参照、', textures.size, '张预览贴图、', characterIds.length, '套持盾手型和', Object.keys(grips.shields).length, '个握点');

@@ -8,7 +8,7 @@ import soundfile as sf
 # 短音只为当前游戏时间表中登记的条目生成目录。停用的分层音效只保留在备选选段中。
 USES = {
     '战斗音效': {
-        'slash': '剑、斧、锤的持械近战', 'punch': '徒手攻击与震退', 'hurt': '本人受到攻击',
+        'bowString': '游侠普攻与弓系战技', 'slash': '剑、斧、锤的持械近战', 'punch': '徒手攻击与震退', 'hurt': '本人受到攻击',
         'wound': '本人受到较重伤害', 'gunshot': '手枪与魔铳射击', 'reloadStart': '开始装填弹药',
         'reloadEnd': '弹药装填完成', 'guard': '战士开启坚守', 'crit': '暴击反馈',
         'charged': '蓄力重击起手', 'heavy': '蓄力重击命中', 'block': '格挡来袭伤害',
@@ -56,6 +56,8 @@ def credits(key, category):
         return '程序合成', ''
     if category == '环境音效':
         return '环境录音剪辑与混音', 'Thimras · Park Ambiences'
+    if key == 'bowString':
+        return '人人大陆 · 弓弦回响', '原创合成'
     if key in ('slash', 'punch', 'claw', 'hurt'):
         return '原版近战合成 · synth.ts', ''
     if key == 'coin':
