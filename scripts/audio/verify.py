@@ -2,7 +2,7 @@
 import json
 import numpy as np
 import soundfile as sf
-from sources import OUTPUT, WORK
+from sources import HERE, OUTPUT, WORK
 
 TRACKS = {'title': 12, 'stonewatch': 10, 'tidebound': 10, 'valley': 15, 'ruins': 12, 'dragon': 15,
           'pursuit': 1, 'fury': 1}
@@ -43,6 +43,19 @@ def check():
         read(name, False, 10)
     read('effects', release=False)
     cues = json.loads((OUTPUT / 'cues.json').read_text())
+    foley = json.loads((HERE / 'foley.json').read_text())
+    if cues.get('foley') != foley:
+        raise ValueError('近战或跑步参数已变更，请重新制作音效')
+    local = set(foley['layers'])
+    if local != {'punch', 'slash', 'claw', 'hurt'} or local.intersection(cues['sfx']):
+        raise ValueError('原版近战声必须由游戏合成，不能被同名采样覆盖')
+    if set(foley['mix']) != local | {'step'} or not all(
+            0 < v['gain'] <= 1 and 0 <= v['jitter'] < 1 for v in foley['mix'].values()):
+        raise ValueError('近战或脚步混音无效')
+    for ground in ('Grass', 'Dirt', 'Wet', 'Stone', 'Wood'):
+        for shoe in ('step', 'bare'):
+            if len(cues['sfx'][shoe + ground]) != 3:
+                raise ValueError('缺少脚步变体 ' + shoe + ground)
     if {**cues['songs'], 'pursuit': 1, 'fury': 1} != TRACKS:
         raise ValueError('总谱与预期时长不一致')
     for bank in ('sfx', 'events'):

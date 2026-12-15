@@ -1,6 +1,9 @@
 """从已制作的音频导出可独立试听的本地选曲页和游戏音效分轨。"""
+import argparse
 import json
 import shutil
+import subprocess
+from pathlib import Path
 from zipfile import ZipFile
 import numpy as np
 import soundfile as sf
@@ -38,7 +41,22 @@ for actor, title in zip('wolf slime mushroom bull ghost skullGhost demon ancient
     SOUNDS.update({actor+'Attack': title+' · 出手', actor+'Death': title+' · 倒下'})
 
 
-def export():
+def original_hits(game):
+    # 直接调用游戏的合成器，避免在 Python 中再维护滤波器、随机序列和包络。
+    packages = game.resolve() / 'packages'
+    if (packages / 'client/src/assets/audio/cues.json').read_bytes() != (OUTPUT / 'cues.json').read_bytes():
+        raise ValueError('请先在游戏目录运行 node tools/models/build-audio.mjs 同步配方')
+    script = """
+        import { renderSound } from '../client/src/synth.ts';
+        import cues from '../client/src/assets/audio/cues.json' with { type: 'json' };
+        const tracks = Object.keys(cues.foley.layers).map(id => [id, Array.from(renderSound(id, 48000))]);
+        process.stdout.write(JSON.stringify(Object.fromEntries(tracks)));
+    """
+    return json.loads(subprocess.check_output(
+        ['node', '--import', 'tsx', '--input-type=module', '-e', script], cwd=packages / 'server'))
+
+
+def export(game=None):
     from studio import encode, taper
     target = WORK / 'listen'
     target.mkdir(exist_ok=True)
@@ -63,10 +81,27 @@ def export():
         add('战鼓与短曲', WORK / (key+'.mp3'), name, '战斗节奏层 · 游戏中与当前配乐叠加')
     for key, name in SCENE.items():
         add('自然环境', OUTPUT / (key+'.mp3'), name, '场景环境循环')
-    add('动作音效', WORK / 'effects.mp3', '音效选段', '近战、法术、怪物与工坊，共 21 段。')
+    timeline = json.loads((OUTPUT / 'cues.json').read_text())
+    mix = timeline['foley']['mix']
+    if game:
+        hits = original_hits(game)
+        for key, name in [('slash', '持械挥击'), ('punch', '徒手与震退'), ('claw', '怪物攻击'), ('hurt', '本人受击')]:
+            path = target / (key+'.wav')
+            sf.write(path, np.asarray(hits[key])*mix[key]['gain'], 48000)
+            add('动作音效', path, name, '原版合成 · '+key)
+    add('动作音效', WORK / 'effects.mp3', '备选音效选段', '含旧的分层挥击与怪物出手，供对比试听。')
     for bank, group, labels in [('events', '战鼓与短曲', SHORT), ('sfx', '动作音效', SOUNDS)]:
-        cues = json.loads((OUTPUT / 'cues.json').read_text())[bank]
+        cues = timeline[bank]
         wave, rate = sf.read(OUTPUT / (bank+'.mp3'))
+        if bank == 'sfx':
+            steps = []
+            for key in ('bareGrass', 'stepGrass', 'stepWood', 'stepStone'):
+                for offset, duration in cues[key]:
+                    step = wave[round(offset*rate):round((offset+duration)*rate)]
+                    steps.append(np.pad(step, (0, round(.4*rate)-len(step))))
+            path = target / 'run.wav'
+            sf.write(path, np.concatenate(steps)*mix['step']['gain'], rate)
+            add(group, path, '连续跑步', '赤足草地、靴底草地、木桥和石板，各三步。')
         for key, marks in cues.items():
             clips = [wave[round(a*rate):round((a+b)*rate)] for a,b in marks]
             path = target / (key+'.wav')
@@ -85,5 +120,8 @@ def export():
 
 
 if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--game', type=Path, help='已同步并安装依赖的游戏仓库，供原版合成声试听')
+    args = parser.parse_args()
     check()
-    export()
+    export(args.game)

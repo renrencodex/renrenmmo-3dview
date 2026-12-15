@@ -1,5 +1,7 @@
 """近景音效、短曲和地貌环境声。短音打包成带隔离区的单声道音频图集。"""
+import json
 import numpy as np
+from sources import HERE
 from studio import RATE, OUTPUT, WORK, mix, read, pitch, taper, rms, peak, note, band, seconds, time, encode
 from score import fanfares
 
@@ -190,10 +192,15 @@ def build():
     cues()
     creatures()
     ambience()
-    short = atlas('sfx',clips)
+    # 保留分层挥击的试听选段和原随机序列，游戏只发布实际使用的采样。
+    foley = json.loads((HERE / 'foley.json').read_text())
+    alternate = set(foley['layers']) | {'bladeHit', 'axeHit', 'greatAxeHit', 'hammerHit', 'maulHit',
+                                        'armorBreak', 'repel'}
+    short = atlas('sfx', {k: v for k, v in clips.items()
+                          if k not in alternate and not k.endswith(('Swing', 'Attack'))})
     music = atlas('events',{k:[v] for k,v in fanfares()})
     demo = [clips[k][0] for k in ('slash','bladeHit','greatAxeSwing','greatAxeHit','maulHit','block','roll',
                                   'iceCast','iceHit','fireCast','fireHit','channel','burst','wolfAttack',
                                   'slimeAttack','ghostDeath','slam','roar','coin','rare','forge')]
     encode(WORK/'effects.mp3',np.concatenate([np.pad(x,(0,seconds(.38))) for x in demo]),128)
-    return {'sfx': short, 'events': music}
+    return {'sfx': short, 'events': music, 'foley': foley}
