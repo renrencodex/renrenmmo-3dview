@@ -177,6 +177,12 @@ def atlas(name, entries):
     offset = 0
     for label, versions in entries.items():
         marks = []
+        # 移除金币采样和两侧留白共 400 ms。保留 16 ms，让后续声音整帧前移
+        # （24 kHz MP3 每帧 24 ms），保持后面战斗和倒地声的编码帧对齐。
+        if label == 'pickup':
+            padding = np.zeros(seconds(.016))
+            parts.append(padding)
+            offset += len(padding)
         for x in versions:
             gap = np.zeros(seconds(.04))
             parts.extend((gap,taper(x,.001,min(.026,len(x)/RATE*.12)),gap))
@@ -184,7 +190,7 @@ def atlas(name, entries):
             offset += len(x)+2*len(gap)
         cues[label] = marks
     encode(OUTPUT/(name+'.mp3'),np.concatenate(parts),80,24000)
-    print(name,len(entries),len(parts)//3,offset/RATE,'秒')
+    print(name,len(entries),sum(map(len, cues.values())),offset/RATE,'秒')
     return cues
 
 

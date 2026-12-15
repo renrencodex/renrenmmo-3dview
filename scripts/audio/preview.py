@@ -42,7 +42,7 @@ for actor, title in zip('wolf slime mushroom bull ghost skullGhost demon ancient
 SOUNDS['otherPlayerDeath'] = '其他玩家 · 倒地'
 
 
-def original_hits(game):
+def original_sounds(game):
     # 直接调用游戏的合成器，避免在 Python 中再维护滤波器、随机序列和包络。
     packages = game.resolve() / 'packages'
     if (packages / 'client/src/assets/audio/cues.json').read_bytes() != (OUTPUT / 'cues.json').read_bytes():
@@ -85,12 +85,13 @@ def export(game=None):
     timeline = json.loads((OUTPUT / 'cues.json').read_text())
     mix = timeline['foley']['mix']
     if game:
-        hits = original_hits(game)
-        for key, name in [('slash', '持械挥击'), ('punch', '徒手与震退'), ('claw', '怪物攻击'), ('hurt', '本人受击')]:
+        sounds = original_sounds(game)
+        for key, name in [('slash', '持械挥击'), ('punch', '徒手与震退'), ('claw', '怪物攻击'),
+                          ('hurt', '本人受击'), ('coin', '金币入袋')]:
             path = target / (key+'.wav')
-            sf.write(path, np.asarray(hits[key])*mix[key]['gain'], 48000)
+            sf.write(path, np.asarray(sounds[key])*mix[key]['gain'], 48000)
             add('动作音效', path, name, '原版合成 · '+key)
-    add('动作音效', WORK / 'effects.mp3', '备选音效选段', '含旧的分层挥击与怪物出手，供对比试听。')
+    add('动作音效', WORK / 'effects.mp3', '备选音效选段', '含分层挥击、怪物出手和采样版金币声，供对比试听。')
     for key, title, scene in [
         ('falls', '倒地声 · 全部 26 段', '狼、软泥、菇怪、蛮牛、幽魂、骷髅幽魂、恶魔、其他玩家、巨龙，按游戏基础音量播放。'),
         ('fallsCompare', '怪物倒地 · 新旧对比', '七类普通怪和巨龙，逐类先播放旧版，再播放新版。'),

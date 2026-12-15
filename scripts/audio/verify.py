@@ -46,13 +46,13 @@ def check():
     cues = json.loads((OUTPUT / 'cues.json').read_text())
     foley = json.loads((HERE / 'foley.json').read_text())
     if cues.get('foley') != foley:
-        raise ValueError('近战、跑步或倒地参数已变更，请重新制作音效')
+        raise ValueError('原版合成声、跑步或倒地参数已变更，请重新制作音效')
     local = set(foley['layers'])
-    if local != {'punch', 'slash', 'claw', 'hurt'} or local.intersection(cues['sfx']):
-        raise ValueError('原版近战声必须由游戏合成，不能被同名采样覆盖')
+    if local != {'punch', 'slash', 'claw', 'hurt', 'coin'} or local.intersection(cues['sfx']):
+        raise ValueError('原版近战声与金币声必须由游戏合成，不能被同名采样覆盖')
     if set(foley['mix']) != local | {'step'} or not all(
             0 < v['gain'] <= 1 and 0 <= v['jitter'] < 1 for v in foley['mix'].values()):
-        raise ValueError('近战或脚步混音无效')
+        raise ValueError('原版合成声或脚步混音无效')
     for ground in ('Grass', 'Dirt', 'Wet', 'Stone', 'Wood'):
         for shoe in ('step', 'bare'):
             if len(cues['sfx'][shoe + ground]) != 3:

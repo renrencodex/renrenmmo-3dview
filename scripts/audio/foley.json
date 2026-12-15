@@ -4,6 +4,7 @@
     "slash": { "gain": 0.6, "jitter": 0.06 },
     "claw": { "gain": 0.55, "jitter": 0.1 },
     "hurt": { "gain": 0.8, "jitter": 0.05 },
+    "coin": { "gain": 0.7, "jitter": 0.03 },
     "step": { "gain": 0.56, "jitter": 0.08 }
   },
   "falls": {
@@ -35,6 +36,10 @@
     "claw": [
       { "type": "saw", "from": 130, "to": 75, "lowpass": 700, "vibrato": [30, 0.08], "duration": 0.2, "attack": 0.015, "decay": 0.07, "gain": 0.6 },
       { "type": "noise", "pass": "band", "from": 700, "to": 300, "q": 1, "duration": 0.12, "decay": 0.03, "gain": 0.7 }
+    ],
+    "coin": [
+      { "at": 0, "hz": 2640, "ring": 0.05, "gain": 0.7 },
+      { "at": 0.075, "hz": 3520, "ring": 0.11, "gain": 1 }
     ],
     "hurt": [
       { "type": "sine", "from": 140, "to": 50, "duration": 0.16, "decay": 0.045, "gain": 1 },
