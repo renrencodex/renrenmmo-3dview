@@ -352,3 +352,47 @@ test('游戏角色和地表预览分别限制到 42 张与 6 张贴图，缺包�
     assert.equal((await request(url + '?download=1', 'GET', headers)).status, 403);
   }
 });
+
+test('optional audio previews use an isolated, read-only index and allow same-origin ranges', async () => {
+  const response = await request('/api/audio');
+  assert.equal(response.status, 200);
+  assert.equal((await request('/api/audio', 'POST')).status, 405);
+  const { tracks, error } = JSON.parse(response.body);
+  const headers = { 'sec-fetch-site': 'same-origin', 'sec-fetch-dest': 'audio' };
+  for (const name of ['catalog.json', 'index.html', 'seven-bridges.zip', 'notListed.wav', '../raw/sample.wav']) {
+    assert.equal((await request('/asset/%40audio%2F' + encodeURIComponent(name), 'GET', headers)).status, 404);
+  }
+  assert.equal((await request('/.material-work/audio/listen/title.mp3')).status, 403);
+  assert.equal((await request('/%2ematerial-work/audio/listen/catalog.json')).status, 403);
+  if (!tracks.length) {
+    assert.match(error, /尚未安装|不完整/);
+    return;
+  }
+  assert.equal(error, undefined);
+  for (const [ext, mime] of [['.mp3', 'audio/mpeg'], ['.wav', 'audio/wav']]) {
+    const track = tracks.find(t => t.file.endsWith(ext));
+    assert.ok(track);
+    const url = assetUrl('@audio/' + track.file);
+    const head = await request(url, 'HEAD', headers);
+    assert.equal(head.status, 200);
+    assert.equal(head.body.length, 0);
+    assert.equal(head.headers['Content-Type'], mime);
+    assert.equal(head.headers['Content-Length'], track.bytes);
+    assert.equal(head.headers['Content-Disposition'], 'inline');
+    const part = await request(url, 'GET', { ...headers, 'sec-fetch-dest': 'empty', range: 'bytes=2-5' });
+    assert.equal(part.status, 206);
+    assert.equal(part.headers['Content-Range'], 'bytes 2-5/' + track.bytes);
+    assert.equal(part.body.length, 4);
+    assert.equal((await request(url, 'GET', { ...headers, range: 'bytes=-6' })).body.length, 6);
+    for (const range of ['bytes=' + track.bytes + '-', 'bytes=4-0', 'bytes=0-1,4-5']) {
+      assert.equal((await request(url, 'GET', { ...headers, range })).status, 416);
+    }
+    assert.equal((await request(url, 'POST', headers)).status, 405);
+    assert.equal((await request(url + '?download=1', 'GET', headers)).status, 403);
+    assert.equal((await request(url, 'HEAD', { host: 'atlas', referer: 'https://atlas/' })).status, 200);
+    for (const bad of [{}, { ...headers, 'sec-fetch-site': 'cross-site' }, { ...headers, 'sec-fetch-dest': 'document' },
+      { ...headers, 'sec-fetch-dest': 'image' }, { host: 'atlas', referer: 'https://other/' }]) {
+      assert.equal((await request(url, 'GET', bad)).status, 403);
+    }
+  }
+});

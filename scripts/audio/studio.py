@@ -63,6 +63,20 @@ def pitch(x, speed):
     return np.interp(np.arange(0, len(x), speed), np.arange(len(x)), x)
 
 
+@lru_cache(maxsize=1)
+def effect_archives():
+    # 试听包导出只用混音和编码函数。首次读取音效采样时才扫描原始压缩包。
+    archives = {}
+    for archive in SOURCES:
+        if not archive.endswith('.zip'):
+            continue
+        with ZipFile(RAW / archive) as z:
+            for name in z.namelist():
+                if name.endswith('.ogg'):
+                    archives[name.split('/')[-1][:-4]] = archive
+    return archives
+
+
 @lru_cache(None)
 def read(name):
     if name.startswith('park_'):
@@ -71,21 +85,13 @@ def read(name):
     elif name.endswith('.wav'):
         data, sr = sf.read(RAW/name, always_2d=True)
     else:
-        with ZipFile(RAW / effects[name]) as z:
+        with ZipFile(RAW / effect_archives()[name]) as z:
             data, sr = sf.read(BytesIO(z.read(next(k for k in z.namelist() if k.endswith('/'+name+'.ogg')))), always_2d=True)
     x = signal.resample_poly(data.mean(axis=1), RATE, sr)
     x = band(x)
     if not name.startswith('park_'):
         x = x[max(0, np.argmax(abs(x) > peak(x)*.029)-seconds(.009)):]
     return x / peak(x)
-
-
-effects = {}
-for archive in [k for k in SOURCES if k.endswith('.zip')]:
-    with ZipFile(RAW / archive) as z:
-        for k in z.namelist():
-            if k.endswith('.ogg'):
-                effects[k.split('/')[-1][:-4]] = archive
 
 
 @lru_cache(maxsize=220)

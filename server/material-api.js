@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { previewFiles, groundFiles } from './preview-files.js';
+import { readAudioCatalog } from './audio-preview.js';
 import { characterIds, characterLabels } from './characters.js';
 import { walk, indexTextures } from './material-files.js';
 import { getMaterialRoot, modelPath, readModelJSON } from './material-paths.js';
@@ -27,7 +28,7 @@ const mimeTypes = {
   '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp',
   '.json': 'application/json; charset=utf-8', '.txt': 'text/plain; charset=utf-8',
   '.md': 'text/plain; charset=utf-8', '.yaml': 'text/plain; charset=utf-8',
-  '.zip': 'application/zip',
+  '.zip': 'application/zip', '.mp3': 'audio/mpeg', '.wav': 'audio/wav',
 };
 
 function preferredPreview(file, modelsByPackAndStem, fileMap) {
@@ -86,7 +87,7 @@ function makeCatalog() {
     kinds: Object.fromEntries(kinds),
     config,
   };
-  return { files, fileMap, lowerMap, summary, findTexture };
+  return { files, fileMap, lowerMap, summary, findTexture, audio: readAudioCatalog() };
 }
 
 function makeConfigurator(files, fileMap) {
@@ -214,6 +215,11 @@ function json(res, data, status = 200) {
 }
 
 function handleApi(req, res, url) {
+  if (url.pathname === '/api/audio') {
+    if (req.method !== 'GET') { res.writeHead(405); res.end(); }
+    else json(res, catalog.audio.listing);
+    return true;
+  }
   if (url.pathname === '/api/summary' && req.method === 'GET') {
     json(res, catalog.summary);
     return true;
@@ -259,26 +265,33 @@ function handleAsset(req, res, url) {
   const generated = axe || staff;
   const texture = (catalog.summary.config.gamePreview && gameTextures.get(relative)) ||
     (catalog.summary.config.groundPreview && groundTextures.get(relative));
-  const file = texture ? { path: texture, kind: 'image' } : generated ? { path: generated.file, kind: 'model' }
+  const audio = catalog.audio.files.get(relative);
+  const file = relative.startsWith('@audio/') ? audio
+    : texture ? { path: texture, kind: 'image' } : generated ? { path: generated.file, kind: 'model' }
     : catalog.fileMap.get(relative) || catalog.lowerMap.get(relative.toLowerCase()) || catalog.findTexture(relative);
   if (!file) { res.writeHead(404); res.end('Asset not found'); return true; }
   const fetchSite = req.headers['sec-fetch-site'];
   const fetchDest = req.headers['sec-fetch-dest'];
-  const sameOriginPreview = fetchSite === 'same-origin' && (!fetchDest || fetchDest === 'empty' || fetchDest === 'image');
-  const legacyPreview = !fetchSite && req.headers.referer && (!fetchDest || fetchDest === 'empty' || fetchDest === 'image');
-  if (!previewKinds.has(file.kind) || url.searchParams.has('download') || (!sameOriginPreview && !legacyPreview)) {
+  const previewDest = !fetchDest || fetchDest === 'empty' || fetchDest === (audio ? 'audio' : 'image');
+  const legacyPreview = !fetchSite && req.headers.referer &&
+    (!audio || (req.headers.host && URL.parse(req.headers.referer)?.host === req.headers.host));
+  if ((!audio && !previewKinds.has(file.kind)) || url.searchParams.has('download') ||
+      !previewDest || (fetchSite !== 'same-origin' && !legacyPreview)) {
     res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
     res.end('Preview only');
     return true;
   }
-  const directory = texture ? gameDirectory : generated ? path.resolve(axe ? axeDirectory : staffDirectory) : root;
+  const directory = audio ? audio.directory : texture ? gameDirectory : generated ? path.resolve(axe ? axeDirectory : staffDirectory) : root;
   let absolute = path.resolve(directory, file.path);
+  if (audio && fs.lstatSync(absolute, { throwIfNoEntry: false })?.ctimeMs !== audio.ctime) {
+    res.writeHead(404); res.end(); return true;
+  }
   if (!texture && !generated && file.extension === '.glb' && url.searchParams.get('preview') === 'shared') {
     const preview = path.resolve(directory, '.preview', file.path + '.shared');
     if (fs.existsSync(preview)) absolute = preview;
   }
   const resolved = path.join(fs.realpathSync(directory), path.relative(directory, absolute));
-  if ((texture && resolved !== absolute) || !absolute.startsWith(directory + path.sep) || fs.realpathSync(absolute) !== resolved) {
+  if (((texture || audio) && resolved !== absolute) || !absolute.startsWith(directory + path.sep) || fs.realpathSync(absolute) !== resolved) {
     res.writeHead(403); res.end(); return true;
   }
   const stat = fs.statSync(absolute);
@@ -293,6 +306,9 @@ function handleAsset(req, res, url) {
   let start = 0;
   let end = stat.size - 1;
   const range = req.headers.range?.match(/^bytes=(\d*)-(\d*)$/);
+  if (audio && req.headers.range && !range) {
+    res.writeHead(416, { 'Content-Range': `bytes */${stat.size}` }); res.end(); return true;
+  }
   if (range) {
     start = range[1] ? Number(range[1]) : Math.max(0, stat.size - Number(range[2]));
     end = range[2] && range[1] ? Math.min(stat.size - 1, Number(range[2])) : stat.size - 1;

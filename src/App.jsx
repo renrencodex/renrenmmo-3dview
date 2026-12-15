@@ -5,6 +5,7 @@ import {
   Menu, Package, RefreshCw, RotateCcw, Search, SlidersHorizontal, Sparkles, X,
 } from './icons.jsx';
 import ViewerStage from './ViewerStage.jsx';
+import AtlasNav from './AtlasNav.jsx';
 import {
   assetRole, assetUrl, createPreset, displayName, formatSize,
   KIND_LABELS, PACK_LABELS, SLOT_LABELS, STYLE_LABELS,
@@ -461,9 +462,7 @@ export default function App() {
   return <div className="app-shell">
     <header className="topbar">
       <button className="mobile-menu" onClick={() => setMobileSidebar(true)} aria-label="打开素材目录"><Menu size={21} /></button>
-      <div className="brand"><div className="brand-symbol"><Box size={19} strokeWidth={1.8} /></div><div><strong>材质图鉴</strong><span>MATERIAL ATLAS</span></div></div>
-      <div className="topbar-divider" />
-      <div className="topbar-caption">3D 资源查看与角色搭配工作台</div>
+      <AtlasNav />
       <div className="topbar-spacer" />
       <div className="source-status"><span className="status-dot" /> 本地素材库 <strong>{summary ? summary.total.toLocaleString() : '—'}</strong> 个文件</div>
       <button className="mobile-panel-button" onClick={() => setMobilePanel(true)}><SlidersHorizontal size={19} /></button>

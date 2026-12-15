@@ -1,8 +1,8 @@
 # 材质图鉴 · RenrenMMO 3D 资源查看器
 
-在浏览器里搜索本地素材、预览 GLB、混搭人物装备，并播放角色动作和模型自带动画。前端使用 React 和 Three.js，Vite 中间件从服务器上的素材目录只读加载文件。网站默认从项目内的 `material-store/` 读取素材。原始工程单独保留，部署时无需挂载原库。
+在浏览器里搜索本地素材、预览 GLB、混搭人物装备、播放角色动作，也可以[试听游戏音乐与音效](#音乐与音效预览)。前端使用 React 和 Three.js，Vite 中间件从服务器上的素材目录只读加载文件。网站默认从项目内的 `material-store/` 读取 3D 素材。原始工程单独保留，部署时无需挂载原库。
 
-[快速启动](#快速启动) · [素材下载](#人人大陆素材资源下载地址) · [浏览与搭配](#浏览与搭配) · [游戏效果](#游戏效果预览) · [音乐试听](#七桥之声) · [部署与排查](#部署与排查) · [服务接口](#服务接口) · [法师施法](#法师施法动画) · [双手持物](#双手持物动画) · [新增素材记录](新增素材记录.md) · [开发验证](#开发验证)
+[快速启动](#快速启动) · [素材下载](#人人大陆素材资源下载地址) · [浏览与搭配](#浏览与搭配) · [游戏效果](#游戏效果预览) · [音乐试听](#音乐与音效预览) · [部署与排查](#部署与排查) · [服务接口](#服务接口) · [法师施法](#法师施法动画) · [双手持物](#双手持物动画) · [新增素材记录](新增素材记录.md) · [开发验证](#开发验证)
 
 查找《人人大陆》中的装备、道具、人物、动作和场景，请看[游戏素材对照表](游戏素材对照表.md)或[可筛选的 Excel 表格](游戏素材对照表.xlsx)。已知素材文件名时，可直接[反查游戏名称](游戏素材对照表.md#素材反查)。
 
@@ -169,7 +169,8 @@ npm start
 | 有模型，人物、服装或通用动作缺失 | 检查 `人物/体型/`、`人物/发型/` 和 `服装/` 下的目录及文件名，通用动作读取 `动作/UAL1.glb`。 |
 | 看不到双手持物或法师施法 | 检查对应的 `manifest.json`、体型 GLB 和道具是否齐全。根据下文生成所需动作库，再重新扫描并刷新页面。 |
 | 没有「游戏效果」按钮 | 核对 `config.gamePreview`，补齐 `generated/game-preview/` 并重新扫描。首次升级需重新构建并重启预览服务。 |
-| 资源地址返回 403 | 直接打开资源地址会被拒绝。请从查看器打开模型，并核对代理是否让资源请求与页面同源。 |
+| 音乐与音效页提示未安装或校验失败 | 检查[试听包](#音乐与音效预览)中的清单和音频是否来自同一次导出。补齐后点击「重新扫描」。 |
+| 资源地址返回 403 | 直接打开资源地址会被拒绝。请从图鉴预览素材，并核对代理是否让资源请求与页面同源。 |
 
 ## 服务接口
 
@@ -179,7 +180,9 @@ npm start
 | --- | --- |
 | [`GET /api/summary`](http://localhost:4173/api/summary) | 返回素材包、格式统计和 `config`。`gamePreview` 表示游戏贴图是否齐全。`animationLibrary`、`axeLibrary`、`staffLibrary` 分别对应三类动作。`materialMaps` 以小写的 BaseColor 贴图相对请求路径为键，提供配套的 `normal`、`orm` 或 `roughness` 贴图原始相对路径。 |
 | [`GET /api/assets`](http://localhost:4173/api/assets?scope=model&format=.glb&page=1&pageSize=30) | 按 `scope`、`pack`、`format`、`q` 筛选。默认 `scope=model`，`scope=all` 可查全部。格式带点，如 `.glb`。页码 `page` 从 1 开始，`pageSize` 默认 36，上限 100。 |
-| `POST /api/reindex` | 重新扫描素材和动作清单，更新内存索引并返回新摘要。原始文件保持不变。 |
+| [`GET /api/audio`](http://localhost:4173/api/audio) | 返回试听音轨、分类、游戏引用、波形和各版本的采样帧区间。试听包缺失或校验失败时返回空的 `tracks` 和中文提示。 |
+| `GET /asset/@audio/<文件名>`、`HEAD /asset/@audio/<文件名>` | 仅允许同源播放器读取已通过校验的 MP3 和 WAV，支持单个字节范围请求。 |
+| `POST /api/reindex` | 重新扫描素材、动作和试听清单，更新内存索引并返回新摘要。原始文件保持不变。 |
 | `GET /asset/<相对路径>`、`HEAD /asset/<相对路径>` | 供查看器按索引读取预览内容和依赖，支持单个字节范围请求。 |
 
 ## 法师施法动画
@@ -280,6 +283,20 @@ npm start
 
 选择人物和跑步动作，切换「原始素材」与「游戏效果」对比。游戏效果按正常移速每秒 6 米匹配体型、方向和持杖前跑的步频，播放速度选择器在此基础上调速。左右横移使用 `generated/side-steps.json` 中对应体型的双腿旋转，持斧动作沿用同一修正，保留各自的上身和握姿。在「游戏效果」中选择跑步动作，使用「原步向」「左偏 45°」「右偏 45°」对比锁敌斜跑。下身随步向偏转，单手持斧时右臂向外避开腿甲。暂停后也能切换角度，切回原始素材恢复原姿势。游戏内负重、减速等引起的动态变速不在展台模拟。
 
+## 音乐与音效预览
+
+从顶部「音乐与音效」进入[七桥之声试听页](http://localhost:4173/?view=audio)。可以按分类浏览，也可以用名称、素材 ID、文件名或游戏场景搜索。用空格分隔多个关键词可缩小范围。切换到试听页不会加载 3D 场景。
+
+- 点击音轨开始试听，拖动底部波形定位。空格键可播放或暂停，焦点在输入框和按钮上时保留控件原有操作。默认连续播放相邻的音乐，音效播完停止。「播放全部」按当前筛选结果循环，也可在播放器中切换单曲循环或列表循环。
+- 在「素材详情」查看游戏引用、制作来源和采样许可。多版本音效可按顺序试听全部版本，或单独播放其中一版。手机上点击底部曲名打开详情，点击左上角菜单搜索和筛选。
+- 点击详情右上角的链接图标分享当前选择。例如[草地脚步声第 2 版](http://localhost:4173/?view=audio&track=stepGrass&variant=2)会定位到对应音效，打开后点击播放才会出声。省略 `variant` 表示试听全部版本。
+
+### 部署试听包
+
+1. 在制作机按[七桥之声](#七桥之声)生成音频。已有 `.material-work/audio/release/` 和 `.material-work/audio/` 下的整曲、战鼓及试听选段时，直接运行 `python scripts/audio/preview.py` 即可导出，无需原始采样。要包含四种原版近战声和金币入袋声，先同步游戏音频并安装游戏依赖，再运行 `python scripts/audio/preview.py --game /游戏仓库绝对路径`。
+2. 将 `.material-work/audio/listen/catalog.json` 和其中 `tracks[].file` 列出的 MP3、WAV 一起复制到服务器项目下的同名目录。试听包独立于 3D 的 `material-store/`，也不随前端构建发布。无需上传原始采样、游戏仓库、离线 HTML 或压缩包。不要将 `.material-work/` 挂载为静态目录。
+3. 首次部署按[部署与排查](#部署与排查)构建并启动服务，代理需保留 `Range` 请求头。只更新试听包时，在「音频分类」旁点击「重新扫描素材目录」或重启服务。服务校验文件名、长度、SHA-256 和片段边界，忽略未登记的文件。运行服务无需 Python，缺少试听包仍可使用 3D 图鉴。
+
 ## 七桥之声
 
 《人人大陆》v0.30.0 的音乐和音效通过[离线制作工具](scripts/audio/)生成。准备用于制作的 Python 3.14 环境后，在本仓库根目录执行以下命令。
@@ -294,7 +311,7 @@ python scripts/audio/verify.py
 python scripts/audio/preview.py
 ```
 
-- **试听**。用浏览器打开 `.material-work/audio/listen/index.html`，可以切换六首原声、两种战鼓、六段短曲、七段环境声和 64 种采样音效。连续跑步选段包含赤足与靴底、草地、木桥和石板。备选音效选段保留分层挥击供对比。旁边的 `highlights.mp3` 是 90 秒选段，`seven-bridges.zip` 是离线试听包。预览不启动材质图鉴服务，也不在服务中暴露原件或工作目录。
+- 用浏览器直接打开 `.material-work/audio/listen/index.html`，可以切换六首原声、两种战鼓、六段短曲、七段环境声和各类游戏音效。连续跑步选段包含赤足与靴底、草地、木桥和石板。备选音效选段保留分层挥击供对比。旁边的 `highlights.mp3` 是 90 秒选段，`seven-bridges.zip` 是离线试听包。离线试听无需启动图鉴服务。
 - **来源**。[采样清单](scripts/audio/sources.json)记录 84 个输入文件及 SHA-256，来自 [VSCO 2 CE](https://github.com/sgossner/VSCO-2-CE)、Kenney 的 [RPG Audio](https://kenney.nl/assets/rpg-audio)、[Impact Sounds](https://kenney.nl/assets/impact-sounds)、[Interface Sounds](https://kenney.nl/assets/interface-sounds) 和 Thimras 的 [Park Ambiences](https://opengameart.org/content/park-ambiences)。第三方采样适用 CC0 1.0。三条长录音只取各自开头 12 MiB，其余输入校验完整文件。首次获取需要联网，验证后缓存在 `.material-work/audio/raw/`，不写进只读 3D 原库。
 - **编辑**。[总谱](scripts/audio/score.py)编排旋律、和声、配器、打击乐和事件短曲。[音效](scripts/audio/effects.py)处理动作、怪物、环境和界面反馈。[混音](scripts/audio/studio.py)负责乐器、变调、空间混响和编码。已有完整成品时可以用 `build.py --effects` 快速重建短音、短曲和环境声，或用 `build.py --music` 重建长曲和战鼓。共享采样或工具变动后要完整重建。
 - **同步**。执行 `verify.py` 检查采样格式、时长、分段衔接、峰值和图集保护区。在游戏仓库运行 `node tools/models/build-audio.mjs` 同步 `.material-work/audio/release/`，再运行 `node tools/models/build-audio.mjs --check` 核对。游戏只依赖提交的 MP3、时间表与指纹，未配置离线工具的玩家也能正常使用。

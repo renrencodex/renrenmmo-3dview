@@ -10,6 +10,7 @@ import soundfile as sf
 
 from sources import HERE, OUTPUT, WORK
 from verify import check
+from listing import describe, usage, SCENES
 
 ALBUM = {
     'title': ('裂隙余烬', '序章 · 竖琴唤起旧日誓言，圆号和弦乐接过旋律。', 60),
@@ -63,26 +64,31 @@ def export(game=None):
     target.mkdir(exist_ok=True)
     library = {}
     files = []
+    tracks = []
+    timeline = json.loads((OUTPUT / 'cues.json').read_text())
 
-    def add(group, path, name, info):
+    def add(group, path, name, info, category, scene, game_ref, variants=None):
         file = target / path.name
         if file != path:
             shutil.copyfile(path, file)
         library.setdefault(group, []).append([file.name, name, info, round(sf.info(file).duration, 2)])
         files.append(file)
+        tracks.append(describe(file, name, category, scene, game_ref, variants or []))
 
     reel = []
     for key, (name, description, offset) in ALBUM.items():
         path = WORK / (key+'.mp3')
-        add('原声配乐', path, name, description)
+        last = timeline['songs'][key] - 1
+        add('原声配乐', path, name, description, '背景音乐', description,
+            f'{key}-0.mp3 … {key}-{last}.mp3')
         wave, rate = sf.read(path, start=offset*32000, frames=15*32000)
         reel.append(taper(wave, .34, .9))
     encode(WORK / 'highlights.mp3', np.vstack(reel), 160)
-    for key, name in [('pursuit','交锋'), ('fury','狂暴')]:
-        add('战鼓与短曲', WORK / (key+'.mp3'), name, '战斗节奏层 · 游戏中与当前配乐叠加')
+    for key, name, scene in [('pursuit','交锋','持续交战时叠加的战鼓'), ('fury','狂暴','巨龙狂暴时叠加的战鼓')]:
+        add('战鼓与短曲', WORK / (key+'.mp3'), name, '战斗节奏层 · 游戏中与当前配乐叠加',
+            '战斗音乐', scene, key+'-0.mp3')
     for key, name in SCENE.items():
-        add('自然环境', OUTPUT / (key+'.mp3'), name, '场景环境循环')
-    timeline = json.loads((OUTPUT / 'cues.json').read_text())
+        add('自然环境', OUTPUT / (key+'.mp3'), name, '场景环境循环', '环境音效', SCENES[key], key+'.mp3')
     mix = timeline['foley']['mix']
     if game:
         sounds = original_sounds(game)
@@ -90,13 +96,14 @@ def export(game=None):
                           ('hurt', '本人受击'), ('coin', '金币入袋')]:
             path = target / (key+'.wav')
             sf.write(path, np.asarray(sounds[key])*mix[key]['gain'], 48000)
-            add('动作音效', path, name, '原版合成 · '+key)
-    add('动作音效', WORK / 'effects.mp3', '备选音效选段', '含分层挥击、怪物出手和采样版金币声，供对比试听。')
+            add('动作音效', path, name, '原版合成 · '+key, *usage(key, name), 'synth.ts · '+key)
+    demo = '含分层挥击、怪物出手和采样版金币声，供对比试听。'
+    add('动作音效', WORK / 'effects.mp3', '备选音效选段', demo, '综合试听', demo, '仅供试听')
     for key, title, scene in [
         ('falls', '倒地声 · 全部 26 段', '狼、软泥、菇怪、蛮牛、幽魂、骷髅幽魂、恶魔、其他玩家、巨龙，按游戏基础音量播放。'),
         ('fallsCompare', '怪物倒地 · 新旧对比', '七类普通怪和巨龙，逐类先播放旧版，再播放新版。'),
     ]:
-        add('动作音效', WORK / (key+'.mp3'), title, scene)
+        add('动作音效', WORK / (key+'.mp3'), title, scene, '综合试听', scene, '仅供试听')
     for bank, group, labels in [('events', '战鼓与短曲', SHORT), ('sfx', '动作音效', SOUNDS)]:
         cues = timeline[bank]
         wave, rate = sf.read(OUTPUT / (bank+'.mp3'))
@@ -108,16 +115,31 @@ def export(game=None):
                     steps.append(np.pad(step, (0, round(.4*rate)-len(step))))
             path = target / 'run.wav'
             sf.write(path, np.concatenate(steps)*mix['step']['gain'], rate)
-            add(group, path, '连续跑步', '赤足草地、靴底草地、木桥和石板，各三步。')
+            scene = '赤足草地、靴底草地、木桥和石板，各三步。'
+            add(group, path, '连续跑步', scene, '综合试听', scene, '仅供试听')
         for key, marks in cues.items():
             clips = [wave[round(a*rate):round((a+b)*rate)] for a,b in marks]
             path = target / (key+'.wav')
-            sf.write(path, np.concatenate([np.pad(x, (0, round(rate*.16))) for x in clips]), rate)
-            add(group, path, labels[key], '事件短曲' if bank == 'events' else f'{len(clips)} 个版本 · {key}')
+            gap = round(rate*.16)
+            variants = []
+            start = 0
+            for clip in clips:
+                variants.append({'start': start, 'frames': len(clip)})
+                start += len(clip) + gap
+            sf.write(path, np.concatenate([np.pad(x, (0, gap)) for x in clips]), rate)
+            event = bank == 'events'
+            category, scene = ('事件音乐', labels[key]+'提示') if event else usage(key, labels[key])
+            add(group, path, labels[key], '事件短曲' if event else f'{len(clips)} 个版本 · {key}',
+                category, scene, bank+'.mp3 · '+key, variants)
 
     page = target / 'index.html'
     template = (HERE / 'listen.html').read_text()
     page.write_text(template.replace('/*TRACKS*/{}', json.dumps(library, ensure_ascii=False)))
+    # 在线页只读本次导出的条目，目录中可能还留有旧版试听文件。
+    manifest = target / 'catalog.json'
+    temp = manifest.with_suffix('.tmp')
+    temp.write_text(json.dumps({'version': 1, 'tracks': tracks}, ensure_ascii=False), encoding='utf-8')
+    temp.replace(manifest)
     archive = WORK / 'seven-bridges.zip'
     with ZipFile(archive, 'w') as out:
         for file in [page, *files]:

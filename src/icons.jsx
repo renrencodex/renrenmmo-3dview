@@ -16,6 +16,7 @@ const shapes = {
   Layers3: <><path d="m12 2 9 5-9 5-9-5 9-5Zm-9 10 9 5 9-5M3 17l9 5 9-5"/></>,
   LoaderCircle: <path d="M12 3a9 9 0 1 0 9 9"/>,
   Menu: <path d="M3 6h18M3 12h18M3 18h18"/>,
+  Music: <><path d="M9 17V5l12-2v12M9 9l12-2"/><ellipse cx="6" cy="17.5" rx="3" ry="2.5"/><ellipse cx="18" cy="15.5" rx="3" ry="2.5"/></>,
   Package: <><path d="m12 2 9 5-9 5-9-5 9-5ZM3 7v10l9 5 9-5V7M12 12v10M8 4l9 5"/></>,
   Pause: <><path d="M8 5v14M16 5v14"/></>,
   Play: <path d="m8 5 11 7-11 7z"/>,
@@ -48,6 +49,7 @@ export const ImageIcon = make('ImageIcon');
 export const Layers3 = make('Layers3');
 export const LoaderCircle = make('LoaderCircle');
 export const Menu = make('Menu');
+export const Music = make('Music');
 export const Package = make('Package');
 export const Pause = make('Pause');
 export const Play = make('Play');
