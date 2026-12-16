@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { loadEnv } from 'vite';
 
 export const defaultRoot = fileURLToPath(new URL('../material-store',import.meta.url));
+export const extendRoot = fileURLToPath(new URL('../material-store-extend', import.meta.url));
 
 export function getMaterialRoot(mode = 'production') {
   const project = path.dirname(defaultRoot);

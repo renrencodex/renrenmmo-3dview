@@ -132,6 +132,9 @@ try {
 
   await go('?view=assets');
   await el('.asset-card').first().waitFor();
+  const thumbnail = el('.asset-card .thumb img[src*="thumb/"]').first();
+  await thumbnail.evaluate(image => image.decode());
+  assert.equal(await thumbnail.evaluate(image => image.naturalWidth), 160);
   const list = await el('.asset-list').boundingBox();
   const ninth = await el('.asset-card').nth(8).boundingBox();
   assert.ok(ninth.y + ninth.height <= list.y + list.height);
@@ -171,7 +174,13 @@ try {
   await page.reload();
   await el('[aria-label="取消静音"]').waitFor();
   assert.equal(await el('.sound-current').getAttribute('data-status'),'idle');
-  console.log('移动端音轨选择、版本、原创标记、静音恢复及禁止自动播放通过');
+  for (const [title, file] of [['裂隙余烬', 'title.mp3'], ['连续跑步', 'run.wav']]) {
+    const loaded = page.waitForResponse(r => r.ok() && decodeURIComponent(r.url()).endsWith('@audio/' + file));
+    await choose('播放' + title);
+    await loaded;
+    await el('.sound-current[data-status="playing"]').waitFor();
+  }
+  console.log('移动端音轨选择、版本、原创标记、静音恢复、禁止自动播放及 MP3、WAV 播放通过');
   // 模拟分享链接在未安装职业包的另一台图鉴上打开，再刷新检查会话恢复。
   await size(1366,768);
   await page.route('**/api/summary', async route => {

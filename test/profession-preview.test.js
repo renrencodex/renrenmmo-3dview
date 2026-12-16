@@ -12,7 +12,7 @@ import { dressProfession, modelPaths } from '../src/lib/professionModel.js';
 import { bindPose, retargetClip } from '../src/lib/retarget.js';
 import { gameSocket } from '../src/lib/equipmentFit.js';
 
-const directory = 'generated/game-preview/';
+const directory = 'material-store-extend/game-preview/';
 const snapshot = directory + 'equipment.json';
 const available = fs.existsSync(snapshot);
 const preview = (name,fn) => test(name,{ skip:available ? false : '未安装职业装备预览包' },fn);

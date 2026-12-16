@@ -4,29 +4,26 @@ import { indexThumbnails, thumbnailDir } from './thumbnails.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { validateEquipment, indexEquipment } from './equipment.js';
+import { indexEquipment } from './equipment.js';
 import { equipmentFiles, previewFiles, groundFiles, professionFiles } from './preview-files.js';
-import { readAudioCatalog } from './audio-preview.js';
+import { gameDirectory, readExtension } from './extension.js';
 import { characterIds, characterLabels } from './characters.js';
 import { walk, indexTextures } from './material-files.js';
-import { getMaterialRoot, modelPath, readModelJSON } from './material-paths.js';
+import { extendRoot, getMaterialRoot, modelPath, readModelJSON } from './material-paths.js';
 export { indexTextures };
 
 const root = getMaterialRoot();
 const project = fileURLToPath(new URL('../', import.meta.url));
 const materialDirs = [root, fs.realpathSync(root)];
+if (materialDirs.some(dir => dir === extendRoot || dir.startsWith(extendRoot + path.sep) || extendRoot.startsWith(dir + path.sep)))
+  throw Error('原库与扩展包目录不能重叠');
 const legacyAnimationPath = 'Universal Animation Library[Pro]/Unreal-Godot/UAL1.glb';
 const axeDirectory = fileURLToPath(new URL('../generated/animations/TwoHandAxe/', import.meta.url));
 const staffDirectory = fileURLToPath(new URL('../generated/animations/Staff/', import.meta.url));
-const gameDirectory = path.join(project, 'generated/game-preview');
 const gameTextures = new Map(previewFiles.map(name => ['@preview/' + name, name]));
 const equipmentAssets = new Map(equipmentFiles.map(name => ['@preview/' + name, name]));
 const professionAssets = new Map(professionFiles.map(name => ['@preview/' + name, name]));
 const groundTextures = new Map(groundFiles.map(name => ['@preview/' + name, name]));
-function hasGamePreview(files) {
-  return fs.existsSync(gameDirectory) && fs.realpathSync(gameDirectory) === gameDirectory &&
-    files.every(file => fs.lstatSync(path.join(gameDirectory, file), { throwIfNoEntry: false })?.isFile());
-}
 const previewKinds = new Set(['model', 'image', 'dependency', 'document']);
 const mimeTypes = {
   '.gltf': 'model/gltf+json', '.glb': 'model/gltf-binary', '.fbx': 'application/octet-stream',
@@ -58,7 +55,9 @@ function makeCatalog() {
   const files = [];
   walk(root, files);
   files.sort((a, b) => a.path.localeCompare(b.path, 'zh-CN'));
-  const thumbnails = indexThumbnails(root, files);
+  const extension = readExtension(root);
+  const { game, audio } = extension;
+  const thumbnails = indexThumbnails(files, extension.thumbnails);
   for (const file of files) Object.assign(file, labels.assets[file.path]);
   const fileMap = new Map(files.map(file => [file.path, file]));
   const lowerMap = new Map(files.map(file => [file.path.toLowerCase(), file]));
@@ -84,9 +83,11 @@ function makeCatalog() {
     kinds.set(file.kind, (kinds.get(file.kind) || 0) + 1);
   }
   const config = makeConfigurator(files, fileMap);
-  if (hasGamePreview([...equipmentFiles, 'equipment.json'])) {
-    config.equipment = validateEquipment(JSON.parse(fs.readFileSync(path.join(gameDirectory, 'equipment.json'))));
-  }
+  const available = name => game.has(name);
+  config.gamePreview = previewFiles.every(available);
+  config.groundPreview = groundFiles.every(available);
+  config.professionPreview = professionFiles.every(available);
+  if (extension.equipment && equipmentFiles.every(available)) config.equipment = extension.equipment;
   indexEquipment(config, files, labels);
   for (const item of [...config.parts, ...config.hair, ...config.characters, ...config.handItems, ...config.outfits]) {
     const file = fileMap.get(item.full || item.path);
@@ -104,9 +105,8 @@ function makeCatalog() {
     kinds: Object.fromEntries(kinds),
     config,
   };
-  const audio = readAudioCatalog();
   const links = buildLinks(config, audio.listing.tracks);
-  return { files, fileMap, lowerMap, summary, findTexture, audio, thumbnails, links };
+  return { files, fileMap, lowerMap, summary, findTexture, audio, thumbnails, game, links };
 }
 
 function makeConfigurator(files, fileMap) {
@@ -150,7 +150,7 @@ function makeConfigurator(files, fileMap) {
   parts.sort((a, b) => a.name.localeCompare(b.name));
   hair.sort((a, b) => a.name.localeCompare(b.name));
   return {
-    characters, parts, outfits, hair, handItems, gamePreview: hasGamePreview(previewFiles), groundPreview: hasGamePreview(groundFiles), professionPreview: hasGamePreview(professionFiles),
+    characters, parts, outfits, hair, handItems,
     animationLibrary: readAnimationLibrary(fileMap),
     axeLibrary,
     staffLibrary: readStaffLibrary(characters, fileMap),
@@ -279,7 +279,8 @@ function handleAsset(req, res, url) {
   }
   const directory = thumbnail ? thumbnailDir : audio ? audio.directory : (texture || profession) ? gameDirectory : generated ? path.resolve(axe ? axeDirectory : staffDirectory) : root;
   let absolute = path.resolve(directory, file.path);
-  if ((thumbnail || audio) && fs.lstatSync(absolute, { throwIfNoEntry: false })?.ctimeMs !== file.ctime) {
+  const ctime = texture || profession ? catalog.game.get(file.path) : file.ctime;
+  if (ctime !== undefined && fs.lstatSync(absolute, { throwIfNoEntry: false })?.ctimeMs !== ctime) {
     res.writeHead(404); res.end(); return true;
   }
   if (!texture && !generated && file.extension === '.glb' && url.searchParams.get('preview') === 'shared') {
@@ -324,7 +325,7 @@ function handleAsset(req, res, url) {
 // including when it is a project subdirectory with a custom name.
 function privateStaticPath(pathname, previewRoot) {
   const decoded = decodeURIComponent(pathname).replaceAll('\\', '/');
-  if (/(?:^|\/)(?:material-store|\.material-work|generated\/game-preview)(?:\/|$)/i.test(decoded)) return true;
+  if (/(?:^|\/)(?:material-store(?:-extend)?(?:\.zip)?|\.material-work|generated\/game-preview)(?:\/|$)/i.test(decoded)) return true;
   const inLibrary = file => materialDirs.some(dir => file === dir || file.startsWith(dir + path.sep));
   if (decoded.startsWith('/@fs/')) return inLibrary(path.resolve('/', decoded.slice('/@fs/'.length)));
   const privateProjectFile = inLibrary(path.resolve(project, '.' + decoded));

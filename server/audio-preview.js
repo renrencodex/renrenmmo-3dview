@@ -1,9 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
-import { fileURLToPath } from 'node:url';
+import { extendRoot } from './material-paths.js';
 
-const listen = fileURLToPath(new URL('../.material-work/audio/listen', import.meta.url));
+const listen = path.join(extendRoot, 'audio');
 
 function validTrack(track) {
   const { id, file, title, category, scene, gameRef, source, credit, sampleRate, channels, frames, variants, peaks } = track;

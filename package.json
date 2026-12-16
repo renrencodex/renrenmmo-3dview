@@ -16,6 +16,9 @@
     "materials:convert": "node scripts/materials/store.mjs convert",
     "materials:clean": "node scripts/materials/store.mjs clean",
     "materials:verify": "node scripts/materials/store.mjs verify",
+    "extend:prepare": "node scripts/extend.mjs prepare",
+    "extend:verify": "node scripts/extend.mjs verify",
+    "extend:pack": "node scripts/extend.mjs pack",
     "generate:thumbnails": "node scripts/thumbnails.mjs",
     "generate:labels": "node scripts/labels.mjs",
     "verify:ui": "node scripts/verify-ui.mjs"

@@ -6,6 +6,8 @@ import { createHash } from 'node:crypto';
 import { groundSources } from './ground.mjs';
 import { decode } from './materials/glb.mjs';
 import { getMaterialRoot } from '../server/material-paths.js';
+import { gameDirectory, readExtension } from '../server/extension.js';
+import { publishGroup } from './extension-output.mjs';
 import { characterIds } from '../server/characters.js';
 import { validateEquipment } from '../server/equipment.js';
 import { equipmentModels, equipmentIcons, channels, styles, previewFiles, groundFiles, professionModels, professionReferences } from '../server/preview-files.js';
@@ -15,7 +17,6 @@ const client = path.resolve(process.argv.slice(2).find(arg => arg !== '--check')
 const game = path.join(client, 'public/models');
 const check = process.argv.includes('--check');
 const generated = fileURLToPath(new URL('../generated', import.meta.url));
-const directory = path.join(generated, 'game-preview');
 const read = name => fs.readFileSync(path.join(game, name));
 const sha = data => createHash('sha256').update(data).digest('hex');
 const manifest = JSON.parse(read('surfaces-v1/manifest.json'));
@@ -169,13 +170,22 @@ for (const body of equipment.bodies) {
 }
 validateEquipment(equipment);
 
-// 图片、装备表和衍生模型留在本机。逐文件替换，拒绝经目录链接写入素材库。
+// 导入包由图鉴独立分发。手型仍在 Git 中维护，供游戏与查看器共用。
 const base = fs.realpathSync(generated);
 if (base === root || base.startsWith(root + path.sep) || root.startsWith(base + path.sep) || fs.lstatSync(generated).isSymbolicLink())
   throw Error('预览产物不能写入素材库或链接目录');
-if (!check) fs.mkdirSync(directory, { recursive: true });
-if (fs.realpathSync(directory) !== path.join(base, 'game-preview') || directory === root)
-  throw Error('预览目录无效');
+const previews = new Map([...models, ...textures, ['equipment.json', Buffer.from(JSON.stringify(equipment) + '\n')]]);
+if (check) {
+  const { game: verified } = readExtension(root);
+  for (const [name, data] of previews) {
+    if (!verified.has(name) || !fs.readFileSync(path.join(gameDirectory, name)).equals(data)) {
+      console.error('缺失、校验失败或与游戏不一致', name);
+      process.exitCode = 1;
+    }
+  }
+} else {
+  await publishGroup('game-preview', previews);
+}
 function replace(file, data) {
   if (check) {
     if (!fs.lstatSync(file, { throwIfNoEntry: false })?.isFile() || !fs.readFileSync(file).equals(Buffer.from(data))) {
@@ -188,9 +198,6 @@ function replace(file, data) {
   fs.writeFileSync(next, data, {flag:'wx'});
   fs.renameSync(next, file);
 }
-for (const [file, bytes] of models) replace(path.join(directory, file), bytes);
-for (const [file, bytes] of textures) replace(path.join(directory, file), bytes);
-replace(path.join(directory, 'equipment.json'), JSON.stringify(equipment) + '\n');
 replace(path.join(generated, 'shield-grips.json'), JSON.stringify(grips, (key, value) =>
   typeof value === 'number' ? Number(value.toFixed(8)) : value, 2).replace(/\[\s+([-0-9.,\s]+)\]/g,
   (_, values) => '[' + values.trim().replace(/,\s+/g, ', ') + ']') + '\n');

@@ -7,6 +7,7 @@
 | 任务 | 入口 | 需要一起检查的内容 |
 | --- | --- | --- |
 | 建库、转换和验证 | `scripts/materials/store.mjs` | `clean.mjs`、`catalog.mjs`、`glb.mjs`、`legacy.mjs`、`blender.py`、`verify.mjs` |
+| 扩展包迁移、生成和校验 | `scripts/extend.mjs`、`scripts/extension-output.mjs` | `server/extension.js`、`server/thumbnails.js`、`server/audio-preview.js`、`scripts/pack-extension.py`、`test/extension.test.js` |
 | 素材扫描、筛选、访问控制 | `server/material-api.js` | `vite.config.js`、`test/material-api.test.js` |
 | 人物搭配、动作选择、链接参数 | `src/App.jsx` | `src/lib/assets.js`、`src/styles.css` |
 | 模型加载、镜头、播放和资源释放 | `src/ViewerStage.jsx` | `src/lib/costume.js` 同步衣服与身体骨骼 |
@@ -24,7 +25,8 @@
 
 - `MATERIAL_ROOT` 是唯一的素材源配置，默认路径为项目下的 `material-store/`。服务、动作生成器、离线工具和测试都通过 `server/material-paths.js` 的 `getMaterialRoot()` 解析路径。将素材视为只读输入，不要在服务启动时执行转换。不要把素材复制到 `public/`、`dist/` 或 Git 中。
 - `npm run materials:scan` 和 `npm run materials:verify` 分别扫描和校验当前库。已整理的库执行转换和整理命令时只校验。首次从外部工程建库时，单次命令通过 `MATERIAL_ROOT=/path/to/originals npm run materials:convert` 指定独立的原始输入，输出到项目下的 `material-store/`。第一版 GLB 库可用 `npm run materials:clean` 升级。调整目录映射时同步检查 `scripts/materials/clean.mjs`、搭配配置和共享贴图引用。
-- `vite.config.js` 在导入服务插件前加载环境变量。`server/material-api.js` 在模块初始化时扫描目录，开发、构建、预览和测试都需要能读取该目录。修改根路径后重启服务。隐藏的 `.manifest.json`、`.preview/` 和 `.material-work/` 不对外提供静态访问。目录内容变化可用「重新扫描素材目录」更新索引。
+- `material-store-extend/` 固定在项目根目录，与原库分开。只收录 `game-preview/`、`audio/`、`thumbnails/` 和 `manifest.json`，由 Git 忽略。生成器按组更新摘要，缩略图用原库相对路径和模型 SHA-256 命名。旧目录仅供 `npm run extend:prepare` 迁移。扩展清单不能扩大预览白名单，缺包时保留原素材模式。动作 GLB、持盾和横移数据继续在 Git 的 `generated/` 维护。
+- `vite.config.js` 在导入服务插件前加载环境变量。`server/material-api.js` 在模块初始化时扫描目录，开发、构建、预览和测试都需要能读取该目录。修改根路径后重启服务。`.manifest.json`、`.preview/`、`.material-work/`、`material-store-extend/` 和资源压缩包不对外提供静态访问。目录内容变化可用「重新扫描素材目录」更新索引。
 - 前端使用 `assetUrl(path)` 逐段编码目录相对路径。新增格式时一起检查服务端分类、预览映射、MIME、前端筛选和加载器。保留索引匹配、路径边界检查、只读方法和预览限制，不添加下载入口。
 - 项目生成的 GLB 通过 `config.axeLibrary` 和 `config.staffLibrary` 公布。保持 `@animations/` 路径的文件允许列表，避免把整个生成目录作为静态目录暴露。保持 Vite 开发和预览服务的域名配置一致。
 - `npm run generate:preview -- /游戏仓库绝对路径` 仅离线读取《人人大陆》发布的衍生数据。持盾手型和五款盾牌的握点由游戏模型导入，维护生成的 JSON，勿在查看器手调坐标。42 张角色贴图和 6 张地表贴图由 Git 忽略，服务分别通过 `config.gamePreview`、`config.groundPreview` 和 `@preview/` 白名单开放完整包。保留缺包时的原材质预览，不能将游戏仓库挂载到服务。
@@ -39,7 +41,9 @@
 
 ## 音乐与音效制作
 
-[七桥之声](README.md#七桥之声)的外部音频输入按 `scripts/audio/sources.json` 获取并校验。缓存、分段与试听包只写入 `.material-work/audio/`，不改 3D 原库，不经静态服务公开工作目录。在本库维护总谱、音色和试听页，游戏侧只同步发布文件，不能手改 MP3 或偏移表。原版近战与金币配方、脚步混音以 `scripts/audio/foley.json` 为准，不要把同名近战或金币采样打入游戏图集。`layers.coin` 的两次碰响由游戏的 `clink` 展开。同步后运行 `python scripts/audio/preview.py --game /游戏仓库绝对路径` 核对合成声与跑步试听。验收时区分自动指标、浏览器实际播放记录和主观听感。
+调整在线试听曲目时，同步检查 `scripts/extension-output.mjs` 中的必备曲目。游戏合成声从 `foley.json` 的 `layers` 读取，导出和打包都要核对文件名。
+
+[七桥之声](README.md#七桥之声)的外部音频输入按 `scripts/audio/sources.json` 获取并校验。缓存、分段与离线试听包只写入 `.material-work/audio/`。带 `--game` 的导出另将 `catalog.json` 及登记的 MP3、WAV 发布到 `material-store-extend/audio/`。不改 3D 原库，不经静态服务公开工作目录。在本库维护总谱、音色和试听页，游戏侧只同步发布文件，不能手改 MP3 或偏移表。原版近战与金币配方、脚步混音以 `scripts/audio/foley.json` 为准，不要把同名近战或金币采样打入游戏图集。`layers.coin` 的两次碰响由游戏的 `clink` 展开。同步后运行 `python scripts/audio/preview.py --game /游戏仓库绝对路径` 核对合成声与跑步试听。验收时区分自动指标、浏览器实际播放记录和主观听感。
 
 倒地声用 `scripts/audio/falls.py` 的独立随机序列制作，七类普通怪物和其他玩家各三段，巨龙两段。其他玩家使用 `otherPlayerDeath`，本人保留游戏合成的 `playerDeath`。增益、触地时间、提前量、胜利短曲延迟和备用音色在 `foley.json` 的 `falls` 中维护。改动后核对 `verify.py` 的时长、波形、触地重音和游戏侧动作测试，重新生成两条试听选段。校验成品不能加载会打开原始采样包的制作代码。修改音频制作依赖后用 `python -B test/test_audio_verify.py` 核对无原始采样时的校验流程。
 
@@ -62,7 +66,8 @@
 | --- | --- |
 | 音频制作 | `python scripts/audio/verify.py`、`python scripts/audio/preview.py`，再在游戏侧运行 `node tools/models/build-audio.mjs --check` |
 | 素材库完整性 | `npm run materials:verify` |
-| 目录索引与预览权限 | `node --test test/material-api.test.js` |
+| 扩展包完整性 | `npm run extend:verify`，打包用 `npm run extend:pack` |
+| 目录索引与预览权限 | `node --test test/material-api.test.js test/extension.test.js test/audio-preview.test.js` |
 | 跑步节奏、横移和斜跑 | `npm run generate:gaits -- --check`、`node --test test/game-gait.test.js test/axe-animation.test.js` |
 | 双手持物 | `node --test test/axe-animation.test.js` |
 | 法师施法 | `node --test test/staff-animation.test.js` |

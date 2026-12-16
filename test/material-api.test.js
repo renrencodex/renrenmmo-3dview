@@ -58,6 +58,13 @@ test('custom material paths stay private without hiding a same-named build direc
     assert.equal(status('/@fs/'+path.join(project,'test/material-api.test.js')),403);
     assert.equal(status('/test/bundle.js'),hook === 'configureServer' ? 403 : 'next');
     assert.equal(status('/test-other/file.js'),'next');
+    for (const relative of ['manifest.json', 'game-preview/equipment.json', 'audio/title.mp3', 'thumbnails/test.webp']) {
+      assert.equal(status('/material-store-extend/' + relative), 403);
+      assert.equal(status('/material-store%2dextend%2F' + relative + '?raw'), 403);
+      assert.equal(status('/@fs/' + path.join(project, 'material-store-extend', relative)), 403);
+    }
+    assert.equal(status('/material-store-extend.zip'), 403);
+    assert.equal(status('/.material-work/material-store-extend.zip'), 403);
   }
 });
 
@@ -338,6 +345,7 @@ test('游戏角色和地表预览分别限制到 42 张与 6 张贴图，缺包�
   const file = previewFiles[0];
   assert.equal((await request('/generated/game-preview/' + file)).status, 403);
   assert.equal((await request(assetUrl('@preview/manifest.json'), 'GET', headers)).status, 404);
+  assert.equal((await request(assetUrl('@preview/equipment.json'), 'GET', headers)).status, 404);
   assert.equal((await request(assetUrl('@preview/shield-grips.json'), 'GET', headers)).status, 404);
   for (const name of [...previewFiles, ...groundFiles]) {
     const url = assetUrl('@preview/' + name);

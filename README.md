@@ -1,6 +1,6 @@
 # 材质图鉴 · RenrenMMO 3D 资源查看器
 
-在浏览器里搜索本地素材、预览 GLB、混搭人物装备、播放角色动作，也可以[试听游戏音乐与音效](#音乐与音效预览)。前端使用 React 和 Three.js，Vite 中间件从服务器上的素材目录只读加载文件。网站默认从项目内的 `material-store/` 读取 3D 素材。原始工程单独保留，部署时无需挂载原库。
+在浏览器里搜索本地素材、预览 GLB、混搭人物装备、播放角色动作，也可以[试听游戏音乐与音效](#音乐与音效预览)。前端使用 React 和 Three.js，Vite 中间件从服务器上的素材目录只读加载文件。网站默认从 `material-store/` 读取只读素材，从同级的 `material-store-extend/` 读取游戏预览、音频和缩略图。
 
 [快速启动](#快速启动) · [素材下载](#人人大陆素材资源下载地址) · [浏览与搭配](#浏览与搭配) · [游戏效果](#游戏效果预览) · [音乐试听](#音乐与音效预览) · [部署与排查](#部署与排查) · [服务接口](#服务接口) · [法师施法](#法师施法动画) · [双手持物](#双手持物动画) · [新增素材记录](新增素材记录.md) · [开发验证](#开发验证)
 
@@ -23,7 +23,7 @@ test -f .env || cp .env.example .env
 MATERIAL_ROOT=./material-store
 ```
 
-首次使用请先[下载并解压人人大陆素材库](#人人大陆素材资源下载地址)。已有完整 GLB 库时，可直接启动开发服务。需要从其他格式首次建库时，参见[从原始素材建库](#从原始素材建库)。
+首次使用请先[安装原库和扩展包](#人人大陆素材资源下载地址)。已有素材时，可直接启动开发服务。需要从其他格式首次建库时，参见[从原始素材建库](#从原始素材建库)。
 
 ```bash
 npm run dev
@@ -33,15 +33,56 @@ npm run dev
 
 ## 人人大陆素材资源下载地址
 
-<https://download.renrencodex.com/material-store.zip>
+完整预览需要图鉴仓库和两个独立的资源包。安装依赖后即可运行，无需游戏仓库、Blender、Python 或 Playwright 的 Chromium，也无需重新生成素材。
 
-Git 仓库不包含完整素材库。**生产环境必须先下载并完整解压素材包，才能制作供《人人大陆》游戏使用的素材。**
+1. 下载[只读原库 material-store.zip](https://download.renrencodex.com/material-store.zip)，准备与原库配套的 `material-store-extend.zip`。扩展包由[制作机打包](#制作和更新扩展包)，两个压缩包都放在素材目录之外。
+2. 解压到项目根目录，保留隐藏文件，避免重复嵌套同名目录。若使用自定义 `MATERIAL_ROOT`，只替换原库的路径。扩展目录固定在项目根目录，两者不能相互包含。
+3. 核对目录结构，在项目根目录执行下方命令。`materials:verify` 校验原库，`extend:verify` 校验扩展包与原库清单的对应关系和全部预览文件。
 
-1. 将 `material-store.zip` 下载到素材目录之外，避免压缩包被当作额外文件参与校验。
-2. 将包内全部内容解压到项目根目录下的 `material-store/`，保留 `.manifest.json`、`.preview/` 等隐藏文件和目录。如果压缩包顶层已包含 `material-store/`，直接解压到项目根目录，避免出现 `material-store/material-store/`。
-3. 确认 `material-store/.manifest.json` 和 `material-store/动作/UAL1.glb` 可直接访问。在项目根目录安装依赖后，运行 `npm run materials:verify` 校验完整性。校验通过后即可制作素材并[接入游戏](#素材同步与验收)。
+```text
+material-store/
+  .manifest.json
+  .preview/
+  动作/UAL1.glb
+  …其他原库文件
+material-store-extend/
+  manifest.json
+  game-preview/    63 个模型、82 张贴图和图标、equipment.json
+  audio/           catalog.json 和 95 条 MP3、WAV
+  thumbnails/      1,453 张 WebP
+generated/         Git 维护的动作库、持盾数据和横移数据
+```
 
-如果生产环境自定义了 `MATERIAL_ROOT`，请将素材解压到该目录，确保 `.manifest.json` 直接位于其根目录下。
+```bash
+npm ci
+npm run materials:verify
+npm run extend:verify
+npm run build
+npm start
+```
+
+只安装原库时仍可浏览素材、搭配原有服装和播放动作。完整扩展包提供[四职业预览](#四职业预览)、[游戏效果](#游戏效果预览)、[音乐与音效](#音乐与音效预览)和模型缩略图。原库清单不匹配时，服务停用扩展。单个文件损坏时，服务停用受影响的预览组或显示对应的缩略图占位图标。
+
+### 制作和更新扩展包
+
+**从旧版迁移**时，在保留旧目录和原库的制作机执行 `npm run extend:prepare`。命令从 `generated/game-preview/`、`.material-work/audio/listen/` 和 `.material-work/thumbnails/` 补齐缺少的分组，保留旧文件和已安装的新分组。旧缩略图按当时的原库绝对路径和修改时间匹配，匹配不上时用下面的生成器重建。运行服务只读新目录。
+
+**从头制作**时，先完成[游戏装备导出](#四职业预览)和[音频制作与同步](#七桥之声)。在图鉴根目录依次执行以下命令。单独更新一组时，只需执行对应的生成命令，再校验和打包。
+
+```bash
+npm run generate:preview -- /游戏仓库绝对路径
+python scripts/audio/preview.py --game /游戏仓库绝对路径
+npx playwright install chromium
+npm run generate:thumbnails
+npm run extend:verify
+npm run extend:pack
+```
+
+各生成器更新自己分组的文件和 `manifest.json`。清单记录格式版本、原库 `.manifest.json` 的版本和 SHA-256、扩展文件的相对路径、字节数和 SHA-256。打包命令使用 Python 3 标准库，校验通过后生成 `.material-work/material-store-extend.zip`，压缩包顶层是 `material-store-extend/`。缺失、额外、链接或摘要不匹配的文件都会阻止打包。原库与扩展包分开发行。
+
+导入时会核对 GLB 和 WebP 的文件头及数据长度，并逐项检查完整试听所需的曲目。分组更新和打包共用 `.material-work/extend.lock`，以免同时改写清单。若提示等待超时，先检查锁文件中记录的进程。仅在确认任务已经异常退出后移走残留的锁文件，运行 `npm run extend:verify` 检查上一次更新是否完整。
+
+只更新预览成品时，完整替换扩展目录并重新扫描。更换不同版本的原库前，先移走旧扩展目录，再安装或制作匹配的新包。不要向 `public/`、`dist/` 或 Git 中复制资源包。`.material-work/` 保存制作缓存、中间产物和压缩包，服务无需这个目录。
 
 ## 素材目录
 
@@ -116,14 +157,14 @@ npm run materials:verify
 ### 搜索索引与缩略图
 
 - 原件名称、模型与服装节点的对应关系和动作中文名来自 `server/labels.json`。安装职业包后，图鉴按游戏当前穿戴的模型和节点反查防具名称、物品 ID 和职业。未安装时忽略链接和会话中保存的职业筛选，保留用途筛选。编辑对照表或维护职业映射后运行 `npm run generate:labels`，提交更新后的索引。用 `npm run generate:labels -- --check` 检查是否同步。搜索服务无需连接游戏仓库。
-- 缩略图是可选的本机缓存。安装开发依赖后，在目标素材目录可用的机器上执行以下命令，完成后重新扫描目录。首次生成会逐个渲染模型，后续按路径、大小、修改时间增量生成。更换素材根目录需重新生成。
+- 扩展包已包含缩略图。文件名由模型相对路径和原库清单里的 SHA-256 生成，换机器或重新解压后仍可复用。首次制作或补图时，在制作机执行以下命令，完成后重新扫描目录。
 
 ```bash
 npx playwright install chromium
 npm run generate:thumbnails
 ```
 
-生成器使用独立浏览器渲染不超过 64 MiB 的 GLB，跳过动作库。缓存位于 `.material-work/thumbnails/`，不进入 Git、素材包或前端构建目录。缩略图缺失的条目显示图标，仍可按原方式预览。不要将缓存目录映射为静态目录。需要重新渲染全部模型时可加 `-- --force`。
+生成器使用独立浏览器渲染不超过 64 MiB 的 GLB，跳过动作库。已通过校验的图片会复用，成品位于 `material-store-extend/thumbnails/`。缩略图缺失的条目显示图标，仍可按原方式预览。不要将扩展目录映射为静态目录。需要重新渲染全部模型时可加 `-- --force`。
 
 ### 画质与材质
 
@@ -151,7 +192,7 @@ npm run generate:thumbnails
 npm run generate:preview -- /root/workspace/default
 ```
 
-命令会核对游戏 `packages/client/public/models/surfaces-v1/manifest.json` 中的素材散列，读取皮肤、服装与盾牌的发布文件。持盾姿势和握点保存在 `generated/shield-grips.json` 中，随前端一起构建。42 张角色和服装贴图及 6 张地表 WebP 写到本机的 `generated/game-preview/`，这个目录由 Git 忽略。预览服务无需访问游戏仓库。
+命令会核对游戏 `packages/client/public/models/surfaces-v1/manifest.json` 中的素材散列，读取皮肤、服装与盾牌的发布文件。持盾姿势和握点保存在 `generated/shield-grips.json` 中，随前端一起构建。42 张角色和服装贴图及 6 张地表 WebP 写到本机的 `material-store-extend/game-preview/`，这个目录由 Git 忽略。预览服务无需访问游戏仓库。
 
 - 首次升级或更新握点时运行 `npm run build` 并重启预览服务。仅更新贴图时，重新扫描并刷新页面即可。未安装完整贴图包时隐藏对比开关，仍可预览原素材与持盾动作。
 - 需要重新校准盾牌时，先在游戏根目录执行 `node tools/models/build-weapons.mjs --shield-grips`，再回到查看器同步预览。
@@ -181,7 +222,7 @@ npm start
 ```
 
 - 前端与服务端一起更新，构建完成后重启图鉴服务。检查 `/api/summary` 和 `/api/audio` 均返回 JSON 且 `apiVersion` 为 2。若服务返回 HTML 或旧版本，核对启动进程的工作目录与反向代理目标。
-- `npm start` 运行 Vite Preview，使用 `dist/` 中的构建结果。部署时保留 `vite.config.js`、`server/`、`src/lib/professions.js`、`generated/animations/`、素材目录和包含 Vite 在内的项目依赖。只发布 `dist/` 会缺少素材接口和人物配置。
+- `npm start` 运行 Vite Preview，使用 `dist/` 中的构建结果。部署时保留 `vite.config.js`、`server/`、`src/lib/professions.js`、`generated/animations/`、原库、扩展包和包含 Vite 在内的项目依赖。只发布 `dist/` 会缺少素材接口和人物配置。
 - 开发和预览服务都监听 `0.0.0.0:4173`，端口被占用时会退出。需要并行调试可运行 `npm run dev -- --port 4187`。
 - 使用反向代理时，将页面、`/api/` 和 `/asset/` 转发到同一服务。新域名出现 `Blocked request` 时，将实际主机名加入 [`vite.config.js`](vite.config.js) 的 `server.allowedHosts` 和 `preview.allowedHosts`，然后重启对应服务。
 
@@ -191,13 +232,13 @@ npm start
 | 页面与服务版本不一致 | 更新服务端代码，重新构建，重启图鉴进程并检查接口版本。仅更新静态页面会使职业装备和试听接口无法使用。 |
 | 有模型，人物、服装或通用动作缺失 | 检查 `人物/体型/`、`人物/发型/` 和 `服装/` 下的目录及文件名，通用动作读取 `动作/UAL1.glb`。 |
 | 看不到双手持物或法师施法 | 检查对应的 `manifest.json`、体型 GLB 和道具是否齐全。根据下文生成所需动作库，再重新扫描并刷新页面。 |
-| 没有「游戏效果」按钮 | 核对 `config.gamePreview`，补齐 `generated/game-preview/` 并重新扫描。首次升级需重新构建并重启预览服务。 |
+| 没有「游戏效果」按钮 | 核对 `config.gamePreview`，补齐 `material-store-extend/game-preview/` 及扩展清单并重新扫描。首次升级需重新构建并重启预览服务。 |
 | 音乐与音效页提示未安装或校验失败 | 检查[试听包](#音乐与音效预览)中的清单和音频是否来自同一次导出。补齐后点击「重新扫描」。 |
 | 资源地址返回 403 | 直接打开资源地址会被拒绝。请从图鉴预览素材，并核对代理是否让资源请求与页面同源。 |
 
 ## 服务接口
 
-服务启动时在内存中建立索引，跳过隐藏条目和 `node_modules`。项目生成的动画、法杖与游戏预览贴图单独注册，不计入原始素材数量。
+服务启动时在内存中建立索引，跳过隐藏条目和 `node_modules`。生成的动作和扩展包单独注册，不计入原始素材数量。清单和资源目录均不提供静态访问。
 
 | 方法与路径 | 用途 |
 | --- | --- |
@@ -207,7 +248,7 @@ npm start
 | `GET /asset/@preview/<文件名>`、`HEAD /asset/@preview/<文件名>` | 仅开放已安装包的固定 GLB 和 WebP 文件，装配表和游戏仓库目录不对外开放。 |
 | `GET /asset/@thumb/<索引名>`、`HEAD /asset/@thumb/<索引名>` | 只提供当前目录索引已匹配的 WebP 预览，需满足同源预览限制。 |
 | `GET /asset/@audio/<文件名>`、`HEAD /asset/@audio/<文件名>` | 仅允许同源播放器读取已通过校验的 MP3 和 WAV，支持单个字节范围请求。 |
-| `POST /api/reindex` | 重新扫描素材、动作和试听清单，更新内存索引并返回新摘要。原始文件保持不变。 |
+| `POST /api/reindex` | 重新扫描素材、动作和扩展包，更新内存索引并返回新摘要。原始文件保持不变。 |
 | `GET /asset/<相对路径>`、`HEAD /asset/<相对路径>` | 供查看器按索引读取预览内容和依赖，支持单个字节范围请求。 |
 
 ## 法师施法动画
@@ -318,9 +359,9 @@ npm start
 
 ### 部署试听包
 
-1. 在制作机按[七桥之声](#七桥之声)生成音频。已有 `.material-work/audio/release/` 和 `.material-work/audio/` 下的整曲、战鼓及试听选段时，直接运行 `python scripts/audio/preview.py` 即可导出，无需原始采样。要包含弓弦回响、四种原版近战声和金币入袋声，先同步游戏音频并安装游戏依赖，再运行 `python scripts/audio/preview.py --game /游戏仓库绝对路径`。
-2. 将 `.material-work/audio/listen/catalog.json` 和其中 `tracks[].file` 列出的 MP3、WAV 一起复制到服务器项目下的同名目录。试听包独立于 3D 的 `material-store/`，也不随前端构建发布。无需上传原始采样、游戏仓库、离线 HTML 或压缩包。不要将 `.material-work/` 挂载为静态目录。
-3. 首次部署按[部署与排查](#部署与排查)构建并启动服务，代理需保留 `Range` 请求头。只更新试听包时，在「音频分类」旁点击「重新扫描素材目录」或重启服务。服务校验文件名、长度、SHA-256 和片段边界，忽略未登记的文件。运行服务无需 Python，缺少试听包仍可使用 3D 图鉴。
+1. 使用现成扩展包时，按[部署与排查](#部署与排查)启动服务，代理需保留 `Range` 请求头。服务校验文件名、字节数、SHA-256 和片段边界。缺少试听包仍可使用 3D 图鉴。
+2. 制作机按[七桥之声](#七桥之声)生成音频并同步游戏。执行 `python scripts/audio/preview.py --game /游戏仓库绝对路径` 会包含弓弦回响、四种原版近战声和金币入袋声，并将 `catalog.json` 与其中 `tracks[].file` 列出的音频写入 `material-store-extend/audio/`。已有完整离线试听成品时，可用 `npm run extend:prepare -- --audio` 单独更新这一组。
+3. 按[制作和更新扩展包](#制作和更新扩展包)校验并打包。音频更新后一起部署扩展清单，点击「重新扫描素材目录」。不带 `--game` 的导出只用于本机离线试听。原始采样、分段、离线 HTML 和离线试听 ZIP 均留在 `.material-work/audio/`。
 
 ## 七桥之声
 
@@ -359,7 +400,7 @@ python scripts/audio/preview.py
 
 当前由开发者按表执行，两个仓库没有自动联动。后续自动化需分别提供同步命令和只读的一致性检查命令。检查发现缺失、过期或不匹配的文件时，应列出具体路径并返回非零退出码。
 
-`npm run materials:verify` 只检查原始素材库与其清单，`config.gamePreview` 与 `config.groundPreview` 分别表示角色和地表预览包齐全。确认两边使用同一版素材还需完成以下检查。
+`npm run materials:verify` 检查原库与其清单，`npm run extend:verify` 检查本地扩展包，`config.gamePreview` 与 `config.groundPreview` 分别表示角色和地表预览包齐全。确认两边使用同一版素材还需完成以下检查。
 
 1. 按完整路径和清单核对来源。完全相同的文件比较 SHA-256。动作经过游戏裁剪和压缩后，分别用游戏 `packages/client/combat-manifest.json` 的 `sourceSha256` 和 `sha256` 核对本库源动作与游戏导出文件。
 2. 在本库执行 `npm test` 和 `npm run build`，在游戏仓库执行 `pnpm typecheck`、`pnpm test` 和 `pnpm build`。涉及原始素材时另运行 `npm run materials:verify`。在两边使用相同体型、装备、动作和画质核对受影响的效果，重点检查挂点、动作时序和材质细节。
@@ -371,6 +412,7 @@ python scripts/audio/preview.py
 
 | 命令 | 输入与输出 |
 | --- | --- |
+| `npm run extend:verify` | 检查扩展清单和三组文件，详见[制作和更新扩展包](#制作和更新扩展包)。 |
 | `npm run verify:ui` | 需要完整预览包和 Playwright Chromium。在运行中的 4173 服务上检查搭配、动作、职业切换、手机布局、音频和控制台。可用 `npm run verify:ui -- http://127.0.0.1:4187/` 指定测试服务。 |
 | `npm run generate:staff` | 根据六种体型的骨架、施法关键帧和法杖几何，生成 [Staff](generated/animations/Staff/) 下的六份动作 GLB、三款法杖和清单。 |
 | `npm run generate:axe` | 读取六种体型和素材库中的配套道具，生成 [TwoHandAxe](generated/animations/TwoHandAxe/) 下的六份动作 GLB 和清单。 |
@@ -393,7 +435,7 @@ python scripts/audio/preview.py
 
 各职业都有六套防具和六种体型。五件拾荒者防具共用，去重后共 258 件。复制的链接包含当前职业、体型、动作和各槽位的物品 ID。原有的性别、弓阶位和技能参数仍可用，例如[女游侠使用裂隙追风弓连射](http://localhost:4173/?view=professions&kind=bow&sex=female&tier=7&skill=flurry)。旧版战士持物示例对应游戏同类装备，原始动作道具仍在人物搭配里预览。关联音效打开后需手动试听。
 
-游戏离线导出使用已安装的 pnpm 工作区依赖和 `tools/models` 依赖。装备快照由游戏的物品、职业、套装、图标和穿戴逻辑生成。图鉴核对发布文件摘要，按固定白名单把 63 个模型、34 张图标和 `equipment.json` 写入本机 `generated/game-preview/`。预览服务不挂载游戏目录。缺少完整包时仍可自由搭配原始人物与服装，普通手持只提供有挂点数据的装备。
+游戏离线导出使用已安装的 pnpm 工作区依赖和 `tools/models` 依赖。装备快照由游戏的物品、职业、套装、图标和穿戴逻辑生成。图鉴核对发布文件摘要，按固定白名单把 63 个模型、34 张图标和 `equipment.json` 写入本机 `material-store-extend/game-preview/`。预览服务不挂载游戏目录。缺少完整包时仍可自由搭配原始人物与服装，普通手持只提供有挂点数据的装备。
 
 设置 `GAME` 为游戏仓库的绝对路径。在图鉴根目录执行下列步骤。更新模型或接缝时先重建职业素材，仅更新游戏物品表时可从导出装备快照开始。
 

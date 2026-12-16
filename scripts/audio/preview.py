@@ -154,3 +154,6 @@ if __name__ == '__main__':
     args = parser.parse_args()
     check()
     export(args.game)
+    if args.game:
+        # 仅完整试听包进入图鉴，离线页面和未列出的旧音效留在工作区。
+        subprocess.run(['node', HERE.parent / 'extend.mjs', 'prepare', '--audio'], check=True, cwd=HERE.parents[1])

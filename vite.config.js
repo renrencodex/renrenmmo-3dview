@@ -4,7 +4,8 @@ import { getMaterialRoot } from './server/material-paths.js';
 export default defineConfig(async ({ mode }) => {
   process.env.MATERIAL_ROOT = getMaterialRoot(mode);
   const { materialApiPlugin } = await import('./server/material-api.js');
-  const privateDirs = ['**/material-store/**', '**/.material-work/**', normalizePath(process.env.MATERIAL_ROOT) + '/**'];
+  const privateDirs = ['**/material-store/**', '**/material-store-extend/**', '**/material-store*.zip',
+    '**/.material-work/**', normalizePath(process.env.MATERIAL_ROOT) + '/**'];
 
   return {
     plugins: [materialApiPlugin()],
