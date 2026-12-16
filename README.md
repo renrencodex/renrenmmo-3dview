@@ -47,7 +47,7 @@ material-store/
   …其他原库文件
 material-store-extend/
   manifest.json
-  game-preview/    96 个模型、82 张贴图和图标、equipment.json
+  game-preview/    97 个模型、83 张贴图和图标、equipment.json
   audio/           catalog.json 和 95 条 MP3、WAV
   thumbnails/      1,453 张 WebP
 generated/         Git 维护的动作库、持盾数据和横移数据
@@ -458,23 +458,27 @@ npm run extend:pack
 
 ## 四职业预览
 
-[职业装备](http://localhost:4173/?view=professions)按职业独立记住体型、装备、动作、播放进度与视角。首次进入会穿好一阶套装并拿上初始装备。选择套装只改变五件防具，主手和副手单独更换。右侧「换装」按物品 ID 展示图标、名称、品质、阶位和等级要求。图鉴允许预览所有等级。选择其他武器后，动作列表会随之更新。
+[职业装备](http://localhost:4173/?view=professions)按职业独立记住体型、装备、动作、播放进度与视角。首次进入穿一阶职业散件并拿上初始装备。选择军衔套装或职业散件系列只改变五件防具，主手和副手单独更换。右侧「换装」按物品 ID 展示图标、名称、品质、等级和军衔要求。图鉴可自由预览任意军衔。选择其他武器后，动作列表会随之更新。
 
 | 职业 | 游戏 ID | 初始搭配 | 可试穿 |
 | --- | --- | --- | ---: |
-| [战士](http://localhost:4173/?view=professions&kind=mail) | `adventurer` | 拓荒者锁甲、巡路短剑 | 72 |
-| [骑士](http://localhost:4173/?view=professions&kind=shield) | `knight` | 见习骑士板甲、见习佩剑、橡木圆盾 | 72 |
-| [法师](http://localhost:4173/?view=professions&kind=staff) | `mage` | 初星布甲、初星法杖 | 57 |
-| [游侠](http://localhost:4173/?view=professions&kind=bow) | `archer` | 林地猎人皮甲、白蜡短弓、箭袋 | 72 |
+| [战士](http://localhost:4173/?view=professions&kind=mail) | `adventurer` | 拓荒者锁甲、巡路短剑 | 107 |
+| [骑士](http://localhost:4173/?view=professions&kind=shield) | `knight` | 见习骑士板甲、见习佩剑、橡木圆盾 | 107 |
+| [法师](http://localhost:4173/?view=professions&kind=staff) | `mage` | 初星布甲、初星法杖 | 92 |
+| [游侠](http://localhost:4173/?view=professions&kind=bow) | `archer` | 林地猎人皮甲、白蜡短弓、箭袋 | 107 |
 
-各职业都有六套防具和六种体型。五件拾荒者防具共用，去重后共 258 件。复制的链接包含当前职业、体型、动作和各槽位的物品 ID。原有的性别、弓阶位和技能参数仍可用，例如[女游侠使用裂隙追风弓连射](http://localhost:4173/?view=professions&kind=bow&sex=female&tier=7&skill=flurry)。旧版战士持物示例对应游戏同类装备，原始动作道具仍在人物搭配里预览。关联音效打开后需手动试听。
+每个职业可试穿六种体型、六阶职业散件和七套军装。四职业共用五件拾荒者防具，去重后共 398 件装备。[军用钢锭](游戏素材对照表.md#背包道具)可以单独开关，不占用装备位。复制的链接包含当前职业、体型、动作和各槽位的物品 ID。原有的性别、弓阶位和技能参数仍可用，例如[女游侠使用裂隙追风弓连射](http://localhost:4173/?view=professions&kind=bow&sex=female&tier=7&skill=flurry)。旧版战士持物示例对应游戏同类装备，原始动作道具仍在人物搭配里预览。关联音效打开后需手动试听。
 
-游戏离线导出使用已安装的 pnpm 工作区依赖和 `tools/models` 依赖。装备快照由游戏的物品、职业、套装、图标和穿戴逻辑生成。图鉴核对发布文件摘要，按固定白名单把 63 个职业模型、32 个静态发型、1 个黄铜烛台、34 张图标和 `equipment.json` 写入本机 `material-store-extend/game-preview/`。预览服务不挂载游戏目录。缺少完整包时仍可自由搭配原始人物与服装，普通手持只提供有挂点数据的装备。
+游戏离线导出使用已安装的 pnpm 工作区依赖和 `tools/models` 依赖。装备快照由游戏的物品、职业、套装、图标和穿戴逻辑生成。图鉴核对发布文件摘要，按固定白名单把 64 个职业模型和材料模型、32 个静态发型、1 个黄铜烛台、35 张图标和 `equipment.json` 写入本机 `material-store-extend/game-preview/`。预览服务不挂载游戏目录。缺少完整包时仍可自由搭配原始人物与服装，普通手持只提供有挂点数据的装备。
 
-设置 `GAME` 为游戏仓库的绝对路径。在图鉴根目录执行下列步骤。更新模型或接缝时先重建职业素材，仅更新游戏物品表时可从导出装备快照开始。
+军装的底色、镶边、图标滤镜和钢锭颜色由 `src/lib/militaryStyles.ts` 维护。`militaryFabric.ts` 按部位在蒙皮前生成织纹与肩章，`militaryGlow.ts` 按第二高军装档位展示边缘、粒子与光环。七档依次为铁灰、青铜、银蓝、紫银、赤金、白金、黑金。大元帅五件可见金粒和双环，换成散件即取消相应光效。
+
+设置 `GAME` 为游戏仓库的绝对路径。在图鉴根目录执行下列步骤。修改军装先导入共用材料代码，修改模型或接缝先重建职业素材。仅改物品数值时可从导出装备快照开始。预览包替换后，已运行的本地服务需重新扫描目录或重启，避免沿用旧文件索引。
 
 ```bash
 VIEWER="$PWD"
+(cd "$GAME" && MATERIAL_VIEWER="$VIEWER" node tools/models/import-military.mjs)
+(cd "$GAME" && MATERIAL_VIEWER="$VIEWER" node tools/models/import-military.mjs --check)
 (cd "$GAME" && MATERIAL_VIEWER="$VIEWER" node tools/models/build-professions.mjs)
 (cd "$GAME" && MATERIAL_VIEWER="$VIEWER" node tools/models/build-professions.mjs --check)
 (cd "$GAME" && pnpm --filter @mmo/server exec tsx ../../tools/models/export-atlas.mts)

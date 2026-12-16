@@ -81,7 +81,17 @@ def equipment(game):
                     paths = {p[5] for p in pieces if p[2:4] == [model, node]}
                     matched = {r[1] for r in reverse if r[2:4] == [node, model] and name in r[4].split('、')}
                     check(paths and paths == matched, '服装部件反查不符 ' + key + ' ' + node)
-    print('与游戏装配表一致，共', len(by_id), '件装备')
+    steel = atlas['steel']
+    props = [row for row in table('背包道具')[1:] if row[1] == steel['id']]
+    check(len(props) == 1 and props[0][0] == steel['name'] and props[0][3] == steel['file'] and
+          any(r[1] == props[0][5] and r[3] == steel['file'] and steel['name'] in r[4].split('、')
+              for r in reverse), '军用钢锭模型或反查不符')
+    for row in worn:
+        item = by_id[row[1]]
+        if item.get('set'):
+            check(row[8].endswith(f"{item['requiredLevel']} 级 · {item['rank']}") and
+                  (not item.get('style') or row[8].startswith(item['style'] + ' · ')), '军衔或配色不符 ' + row[1])
+    print('与游戏装配表一致，共', len(by_id), '件装备和军用钢锭')
 
 
 if __name__ == '__main__':

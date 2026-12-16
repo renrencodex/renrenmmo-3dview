@@ -83,4 +83,6 @@
 
 ### 四职业装配
 
+- `src/lib/militaryStyles.ts`、`militaryFabric.ts` 和 `militaryGlow.ts` 统一维护军装与钢锭表现。修改后在游戏根目录运行 `node tools/models/import-military.mjs` 和 `--check`，按 README 导出第 2 版装配表后重新导入预览。六阶职业散件不触发荣誉光效，七档军装以同职业第二高档位决定光效，拾荒者单独处理。
+
 职业预览的文件白名单在 `server/preview-files.js`。导入时核对 `scripts/professions.mjs`、`src/lib/professionPose.ts`、原素材和游戏发布包的摘要。不要让模型清单控制下载路径。动作在素材库维护，由游戏的 `build-professions.mjs` 导入。新增本地合成声需同步 `foley.json`、校验和试听索引，执行 [四职业预览](README.md#四职业预览) 的双向校验。

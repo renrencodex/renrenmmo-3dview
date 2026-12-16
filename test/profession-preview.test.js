@@ -40,16 +40,16 @@ async function load(file) {
   return new GLTFLoader().parseAsync(data.buffer.slice(data.byteOffset,data.byteOffset + data.length),'');
 }
 const models = new Map();
-async function dress(look) {
+async function dress(look, steel) {
   const {body,gear,action} = look;
-  for (const key of modelPaths(body,gear,action)) {
+  for (const key of modelPaths(body,gear,action,steel)) {
     if (!models.has(key)) models.set(key,await load(key.replace('@preview/',directory).replace('@animations/','generated/animations/')));
   }
-  return dressProfession(models,body,gear,action);
+  return dressProfession(models,body,gear,action,steel);
 }
 
 preview('从游戏物品 ID 恢复职业搭配，拒绝跨职业装备、道具、路径和失效动作', () => {
-  assert.deepEqual(equipment.classes.map(c => equipment.items.filter(i => i.classes.includes(c.id)).length),[72,72,57,72]);
+  assert.deepEqual(equipment.classes.map(c => equipment.items.filter(i => i.classes.includes(c.id)).length),[107,107,92,107]);
   assert.deepEqual(equipment.items.filter(i => i.classes.length > 1).map(i => i.id),
     ['scavenger_head','scavenger_chest','scavenger_hands','scavenger_legs','scavenger_feet']);
   const query = new URLSearchParams('kind=bow&sex=female&tier=7&skill=flurry&chest=plate_chest_2&legs=../legs');
@@ -78,7 +78,7 @@ preview('四职业六体型、完整套装和全部技能能往返定位，蒙�
     const look = professionLook(config,kind,{body});
     assert.equal(look.body.id,body);
     assert.deepEqual(Object.values(look.ids).filter(id=>look.role.start.includes(id)),look.role.start);
-    assert.ok(Object.values(look.role.sets[0].items).every(id => Object.values(look.ids).includes(id)));
+    assert.ok(Object.values(look.role.series[0].items).every(id => Object.values(look.ids).includes(id)));
     combinations++;
     for (const action of look.actions) {
       const instance = await dress({...look,action});
@@ -107,11 +107,13 @@ preview('四职业六体型、完整套装和全部技能能往返定位，蒙�
   assert.equal(combinations,24);
 });
 
-preview('逐件装配 258 件装备，核对男女部件、图标、挂点及共用外观的独立物品', async () => {
+preview('逐件装配 398 件装备，核对男女部件、图标、挂点及共用外观的独立物品', async () => {
   const seen = new Set(), grips = new Map();
   for (const kind of Object.keys(classIds)) {
     const initial = professionLook(config,kind);
-    for (const set of initial.role.sets) {
+    assert.equal(initial.role.sets.length, 7);
+    assert.equal(initial.role.series.length, 6);
+    for (const set of [...initial.role.sets, ...initial.role.series]) {
       const look = professionLook(config,kind,{gear:set.items});
       for (const [slot,id] of Object.entries(set.items)) assert.equal(look.ids[slot],id);
     }
@@ -135,7 +137,7 @@ preview('逐件装配 258 件装备，核对男女部件、图标、挂点及共
       seen.add(item.id);
     }
   }
-  assert.equal(seen.size,258);
+  assert.equal(seen.size,398);
 });
 
 preview('重定向保留骨长，六种体型通用动作的三处挂点偏差均小于 1 毫米', async t => {
@@ -186,5 +188,37 @@ preview('六种体型卸下鞋靴后，裤脚与小腿之间保留膝盖以下�
     const midCalf = [...Pants.geometry.index.array].filter(i => points.getY(i) < knee * .85);
     assert.ok(midCalf.length && midCalf.every(i => visible.has(i)),body);
     model.dispose();
+  }
+});
+
+preview('军衔套装分档试穿，散件没有光环，大元帅金粒、肩饰、钢锭可重复预览', async () => {
+  for (const kind of Object.keys(classIds)) {
+    const {role} = professionLook(config,kind);
+    const plain = await dress(professionLook(config,kind,{ gear:role.series.at(-1).items }));
+    assert.equal(plain.root.children.some(c => c.name.startsWith('set_glow_')),false);
+    plain.dispose();
+    for (const set of role.sets) {
+      const look = professionLook(config,kind,{ gear:set.items });
+      const model = await dress(look,equipment.steel);
+      assert.ok(model.root.getObjectByName('military_steel'));
+      const glow = model.root.getObjectByName('set_glow_' + set.id);
+      assert.equal(!!glow,set.tier > 1);
+      const chest = model.root.getObjectByName(set.items.chest);
+      assert.ok(chest.children.some(c => c.material?.userData?.militaryTier === set.tier));
+      if (set.tier === 7) {
+        assert.equal(set.rank, '大元帅');
+        assert.equal(look.gear.chest.style,'黑金');
+        const particles = glow.children.filter(c => c.isSprite);
+        assert.equal(particles.length,20);
+        assert.equal(glow.children.filter(c => c.isMesh).length,2);
+        model.sample(.15);
+        const y = particles[0].position.y;
+        model.sample(.55);
+        assert.notEqual(particles[0].position.y,y);
+        model.sample(.15);
+        assert.equal(particles[0].position.y,y);
+      }
+      model.dispose();
+    }
   }
 });

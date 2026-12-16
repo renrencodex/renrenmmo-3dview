@@ -44,7 +44,7 @@ export function professionLook(config, kind, state = {}) {
   const items = equipment.items.filter(i => i.classes.includes(role.id));
   const body = equipment.bodies.find(b => b.id === state.body) ||
     equipment.bodies.find(b => b.type === 'regular' && b.sex === (state.sex === 'female' ? 'female' : 'male'));
-  const defaults = { ...role.sets[0].items };
+  const defaults = { ...role.series[0].items };
   for (const id of role.start) defaults[items.find(i => i.id === id).slot] = id;
   if (kind === 'bow' && /^[1-7]$/.test(state.tier)) defaults.mainHand = 'bow_' + state.tier;
   if (kind === 'mail' && state.prop) {

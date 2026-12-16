@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { MILITARY_STYLES, MILITARY_STEEL_FILTER } from './lib/militaryStyles.ts';
 import { Studio } from './Studio.jsx';
 import { usePlayback } from './usePlayback.js';
 import ProfessionStage from './ProfessionStage.jsx';
@@ -8,15 +10,25 @@ import { parameters, shareUrl, useMemory } from './lib/workspace.js';
 function Icon({ item }) {
   const { file, index } = item.icon;
   const sheet = Number.isInteger(index);
-  return <span className={'gear-icon ' + item.quality} aria-hidden="true" style={{
-    backgroundImage:'url("' + assetUrl('@preview/' + file) + '")',
-    backgroundSize:sheet ? '600% 500%' : 'contain',
-    backgroundPosition:sheet ? ((index % 6) * 20) + '% ' + (Math.floor(index / 6) * 25) + '%' : 'center',
-  }}/>;
+  const style = item.style && MILITARY_STYLES[item.tier-1];
+  const trim = style && '#' + style.trim.toString(16).padStart(6,'0');
+  return <span className={'gear-icon ' + item.quality} aria-hidden="true" style={style && {
+    background:'radial-gradient(ellipse, #' + style.base.toString(16).padStart(6,'0') + ', #161b1c 76%)',
+    boxShadow:'inset 0 -2px ' + trim,
+  }}>
+    <span style={{
+      filter:style && style.iconFilter + ' drop-shadow(0 0 1px ' + trim + ')',
+      backgroundImage:'url("' + assetUrl('@preview/' + file) + '")',
+      backgroundSize:sheet ? '600% 500%' : 'contain',
+      backgroundPosition:sheet ? ((index % 6) * 20) + '% ' + (Math.floor(index / 6) * 25) + '%' : 'center',
+    }}/>
+  </span>;
 }
 
 function Workspace({ config, kind, state, update, choose, ...props }) {
   const { role, body, gear, ids, items, actions, action, slot } = professionLook(config,kind,state);
+  const [showSteel, toggleSteel] = useState(false);
+  const steel = config.equipment.steel;
   const set = role.sets.find(s => Object.entries(s.items).every(([key,id]) => ids[key] === id));
   const playback = usePlayback('profession.' + kind,state.loop ?? true,loop => change({ loop }));
   function change(patch) {
@@ -33,9 +45,20 @@ function Workspace({ config, kind, state, update, choose, ...props }) {
       <h3>体型 <small>{role.name} · {items.length} 件装备</small></h3>
       <div className="skill-grid body-grid">{config.characters.map(c => <button key={c.id}
         aria-pressed={body.id === c.id} onClick={() => change({ body:c.id })}>{c.label}</button>)}</div>
-      <h3>职业套装 <small>更换五件防具</small></h3>
-      <div className="tier-grid">{role.sets.map((s,i) => <button key={s.id} aria-pressed={s === set}
-        onClick={() => change({ gear:{ ...ids, ...s.items } })}><small>{i+1} 阶</small> {s.name}</button>)}</div>
+      <h3>军衔套装 <small>可预览全部七档</small></h3>
+      <div className="tier-grid military-grid">{role.sets.map(s => <button key={s.id} aria-pressed={s === set}
+        data-suit={s.id} onClick={() => change({ gear:{ ...ids, ...s.items } })}>
+        <small>{s.rank} · {s.requiredLevel} 级</small> {s.name}</button>)}</div>
+      <button className="steel-preview" aria-pressed={showSteel} onClick={() => toggleSteel(!showSteel)}>
+        <span aria-hidden="true" style={{ filter:MILITARY_STEEL_FILTER,
+          backgroundImage:'url("' + assetUrl('@preview/' + steel.icon) + '")' }}/>
+        {showSteel ? '隐藏' : '预览'}{steel.name} · 制作材料
+      </button>
+      <details className="series-picker"><summary>六档职业散件 · 不限军衔</summary>
+        <div className="tier-grid">{role.series.map((s,i) => <button key={s.id} data-series={s.id}
+          aria-pressed={Object.entries(s.items).every(([key,id]) => ids[key] === id)}
+          onClick={() => change({ gear:{ ...ids, ...s.items } })}><small>{i+1} 阶</small> {s.name}</button>)}</div>
+      </details>
       <h3>动作 <small>{actions.length} 个</small></h3>
       <div className="skill-grid action-grid">{actions.map(a => <button key={a.id} title={a.id}
         aria-pressed={a === action} onClick={() => play(a.id)}>{a.label}</button>)}</div>
@@ -55,12 +78,12 @@ function Workspace({ config, kind, state, update, choose, ...props }) {
     </button>)}</div>
     <h3>{slots[slot]} · {candidates.length} 件 <button disabled={!gear[slot]}
       onClick={() => change({ gear:{ ...ids,[slot]:'' } })}>卸下{slots[slot]}</button></h3>
-    <small>所有阶位均可试穿，等级仅供参考。</small>
+    <small>可自由试穿，游戏内须满足职业、等级及套装军衔要求。</small>
     <div className="gear-list" key={slot}>{candidates.map(item =>
       <button key={item.id} title={item.id} aria-pressed={gear[slot] === item} data-item={item.id}
         onClick={() => change({ gear:{ ...ids,[slot]:item.id } })}>
         <Icon item={item}/><span><strong>{item.name}</strong>
-          <small>{qualities[item.quality]} · {item.tier} 阶 · 需要 {item.requiredLevel} 级</small>
+          <small>{qualities[item.quality]} · {item.requiredLevel} 级{item.set ? ' · ' + item.rank + '起' + (item.style ? ' · ' + item.style : '') : item.worn ? ' · 非套装' : ''}</small>
           <code>{item.id}</code></span>
       </button>)}</div>
   </div>;
@@ -68,7 +91,7 @@ function Workspace({ config, kind, state, update, choose, ...props }) {
   return <Studio {...props} {...{ left,right }} title={main?.name || gear.offHand?.name || role.name}
     leftTitle="职业" rightTitle="换装" subtitle={role.name + ' · ' + (set ? set.name + '套装' : '分件搭配')}
     link={shareUrl({ view:'professions',kind,body:body.id,skill:action.id,...ids })}>
-    <ProfessionStage {...{ body,gear,action,kind,playback }}/>
+    <ProfessionStage {...{ body,gear,action,kind,playback }} steel={showSteel ? steel : undefined}/>
   </Studio>;
 }
 

@@ -360,6 +360,7 @@ dialog dt{color:var(--gold)}
 .gear-list{margin-top:10px}
 .panel :is(.gear-slots,.gear-list) button{display:flex;justify-content:flex-start;text-align:left;gap:7px;padding:7px;background:#202a26;border-color:var(--line);min-width:0}
 .gear-icon{display:block;width:38px;height:38px;flex:none;background:#141c19 no-repeat;border-radius:6px;box-shadow:inset 0 0 0 1px #4d5951}
+.gear-icon>span{display:block;width:100%;height:100%;background-repeat:no-repeat}
 .gear-icon.fine{box-shadow:inset 0 0 0 1px #639e77}
 .gear-icon.rare{box-shadow:inset 0 0 0 1px #6b9cc7}
 .gear-icon.legendary{box-shadow:inset 0 0 0 1px #d7a156;background-color:#31291c}
@@ -377,3 +378,9 @@ dialog dt{color:var(--gold)}
   .catalog-options select{flex:1;padding-inline:3px}
   .catalog-options .usage-selects select:first-child{flex:1.35}
 }
+
+.military-grid button { display: grid; justify-items: start; gap: 3px; }
+.military-grid small { font-size: 11px; }
+button.steel-preview { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; margin: 9px 0 12px; }
+.steel-preview span { width: 26px; height: 26px; background-size: 800% 100%; background-position: 57.142857% 0; }
+.series-picker summary { font-size: 13px; cursor: pointer; padding: 4px 0 8px; }

@@ -8,7 +8,9 @@ const numbers = (value, n) => value?.length === n && Array.isArray(value) && val
 // 不接受清单指定的 URL、任意文件或越职业的初始搭配。
 export function validateEquipment(data) {
   const check = (ok, key) => { if (!ok) throw Error('职业装配数据错误 ' + key); };
-  check(data.version === 1 && data.items.length === 258 && data.bodies.length === 6 && data.classes.length === 4, '清单');
+  check(data.version === 2 && data.items.length === 398 && data.bodies.length === 6 && data.classes.length === 4, '清单');
+  check(data.steel?.file === 'item_refined_iron.glb' && data.steel.icon === 'advanced-items.webp' &&
+    numbers(data.steel.tint,3) && data.steel.id === 'military_steel', '军用钢锭');
   const files = new Set(equipmentFiles);
   const known = file => files.has(file) && file.endsWith('.glb');
   for (const id of characterIds) {
@@ -41,8 +43,18 @@ export function validateEquipment(data) {
   for (const role of roles) {
     const group = data.classes.find(c => c.id === role);
     const allowed = (id, slot) => ids.get(id)?.slot === slot && ids.get(id).classes.includes(role);
-    check(group?.sets.length === 6 && group.start.every((id,i) => allowed(id, i ? 'offHand' : 'mainHand')) &&
-      group.sets.every(set => armor.every(slot => allowed(set.items[slot], slot) && ids.get(set.items[slot]).set === set.id)), role);
+    check(group?.sets.length === 7 && group.series.length === 6 &&
+      group.start.every((id,i) => allowed(id, i ? 'offHand' : 'mainHand')) &&
+      group.series.every(series => armor.every(slot => allowed(series.items[slot], slot) &&
+        ids.get(series.items[slot]).series === series.id && !ids.get(series.items[slot]).set)) &&
+      group.sets.every((set,i) => set.tier === i+1 && set.id === 'mil_' + role + '_' + set.tier &&
+        Number.isInteger(set.requiredRank) && set.requiredRank >= 0 && set.requiredRank <= 15 &&
+        typeof set.rank === 'string' && set.rank && armor.every(slot => {
+          const item = ids.get(set.items[slot]);
+          return allowed(set.items[slot], slot) && item.set === set.id && item.tier === set.tier &&
+            !item.series && item.rank === set.rank && item.requiredRank === set.requiredRank &&
+            item.requiredLevel === set.requiredLevel && item.style;
+        })), role);
   }
   return data;
 }

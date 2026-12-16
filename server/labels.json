@@ -459,10 +459,12 @@
     },
     "装备/冒险物品/Mineral.glb": {
       "names": [
-        "精铁矿"
+        "精铁矿",
+        "军用钢锭"
       ],
       "keys": [
         "refined_iron",
+        "military_steel",
         "item_refined_iron.glb"
       ]
     },
@@ -725,7 +727,14 @@
         "铁壁骑士战盔",
         "圣堂守卫战盔",
         "黎明圣盾战盔",
-        "龙誓骑士战盔"
+        "龙誓骑士战盔",
+        "列兵守卫战盔",
+        "士官铁壁战盔",
+        "尉官圣盾战盔",
+        "校官守誓战盔",
+        "将军圣堂战盔",
+        "元帅龙誓战盔",
+        "大元帅·圣裁战盔"
       ],
       "keys": [
         "Outfit_head",
@@ -738,7 +747,14 @@
         "bulwark_head",
         "templar_head",
         "dawn_head",
-        "dragonvow_head"
+        "dragonvow_head",
+        "mil_knight_1_head",
+        "mil_knight_2_head",
+        "mil_knight_3_head",
+        "mil_knight_4_head",
+        "mil_knight_5_head",
+        "mil_knight_6_head",
+        "mil_knight_7_head"
       ]
     },
     "服装/部件/男/骑士/Male_Knight_Head_Armet.glb": {
@@ -752,7 +768,14 @@
         "铁壁骑士战盔",
         "圣堂守卫战盔",
         "黎明圣盾战盔",
-        "龙誓骑士战盔"
+        "龙誓骑士战盔",
+        "列兵守卫战盔",
+        "士官铁壁战盔",
+        "尉官圣盾战盔",
+        "校官守誓战盔",
+        "将军圣堂战盔",
+        "元帅龙誓战盔",
+        "大元帅·圣裁战盔"
       ],
       "keys": [
         "Outfit_head",
@@ -765,7 +788,14 @@
         "bulwark_head",
         "templar_head",
         "dawn_head",
-        "dragonvow_head"
+        "dragonvow_head",
+        "mil_knight_1_head",
+        "mil_knight_2_head",
+        "mil_knight_3_head",
+        "mil_knight_4_head",
+        "mil_knight_5_head",
+        "mil_knight_6_head",
+        "mil_knight_7_head"
       ]
     },
     "服装/部件/女/骑士/Female_Knight_Body_Armor.glb": {
@@ -780,7 +810,14 @@
         "铁壁骑士胸铠",
         "圣堂守卫胸铠",
         "黎明圣盾胸铠",
-        "龙誓骑士胸铠"
+        "龙誓骑士胸铠",
+        "列兵守卫胸铠",
+        "士官铁壁胸铠",
+        "尉官圣盾胸铠",
+        "校官守誓胸铠",
+        "将军圣堂胸铠",
+        "元帅龙誓胸铠",
+        "大元帅·圣裁胸铠"
       ],
       "keys": [
         "Outfit_chest",
@@ -794,7 +831,14 @@
         "bulwark_chest",
         "templar_chest",
         "dawn_chest",
-        "dragonvow_chest"
+        "dragonvow_chest",
+        "mil_knight_1_chest",
+        "mil_knight_2_chest",
+        "mil_knight_3_chest",
+        "mil_knight_4_chest",
+        "mil_knight_5_chest",
+        "mil_knight_6_chest",
+        "mil_knight_7_chest"
       ]
     },
     "服装/部件/男/骑士/Male_Knight_Body_Armor.glb": {
@@ -809,7 +853,14 @@
         "铁壁骑士胸铠",
         "圣堂守卫胸铠",
         "黎明圣盾胸铠",
-        "龙誓骑士胸铠"
+        "龙誓骑士胸铠",
+        "列兵守卫胸铠",
+        "士官铁壁胸铠",
+        "尉官圣盾胸铠",
+        "校官守誓胸铠",
+        "将军圣堂胸铠",
+        "元帅龙誓胸铠",
+        "大元帅·圣裁胸铠"
       ],
       "keys": [
         "Outfit_chest",
@@ -823,7 +874,14 @@
         "bulwark_chest",
         "templar_chest",
         "dawn_chest",
-        "dragonvow_chest"
+        "dragonvow_chest",
+        "mil_knight_1_chest",
+        "mil_knight_2_chest",
+        "mil_knight_3_chest",
+        "mil_knight_4_chest",
+        "mil_knight_5_chest",
+        "mil_knight_6_chest",
+        "mil_knight_7_chest"
       ]
     },
     "服装/部件/女/骑士/Female_Knight_Arms.glb": {
@@ -838,6 +896,13 @@
         "圣堂守卫护手",
         "黎明圣盾护手",
         "龙誓骑士护手",
+        "列兵守卫护手",
+        "士官铁壁护手",
+        "尉官圣盾护手",
+        "校官守誓护手",
+        "将军圣堂护手",
+        "元帅龙誓护手",
+        "大元帅·圣裁护手",
         "拓荒者护腕",
         "守备军护腕",
         "猎风者护腕",
@@ -845,7 +910,14 @@
         "守誓者护腕",
         "龙裔护腕",
         "行军护腕",
-        "戍卫护腕"
+        "戍卫护腕",
+        "列兵突击护腕",
+        "士官猛攻护腕",
+        "尉官破军护腕",
+        "校官征服护腕",
+        "将军战神护腕",
+        "元帅龙魂护腕",
+        "大元帅·战神护腕"
       ],
       "keys": [
         "战士锁甲",
@@ -859,6 +931,13 @@
         "templar_hands",
         "dawn_hands",
         "dragonvow_hands",
+        "mil_knight_1_hands",
+        "mil_knight_2_hands",
+        "mil_knight_3_hands",
+        "mil_knight_4_hands",
+        "mil_knight_5_hands",
+        "mil_knight_6_hands",
+        "mil_knight_7_hands",
         "outfits-v2/female_mail.glb",
         "pioneer_hands",
         "garrison_hands",
@@ -867,7 +946,14 @@
         "oathkeeper_hands",
         "dragonspawn_hands",
         "mail_hands_1",
-        "mail_hands_2"
+        "mail_hands_2",
+        "mil_adventurer_1_hands",
+        "mil_adventurer_2_hands",
+        "mil_adventurer_3_hands",
+        "mil_adventurer_4_hands",
+        "mil_adventurer_5_hands",
+        "mil_adventurer_6_hands",
+        "mil_adventurer_7_hands"
       ]
     },
     "服装/部件/男/骑士/Male_Knight_Arms.glb": {
@@ -882,6 +968,13 @@
         "圣堂守卫护手",
         "黎明圣盾护手",
         "龙誓骑士护手",
+        "列兵守卫护手",
+        "士官铁壁护手",
+        "尉官圣盾护手",
+        "校官守誓护手",
+        "将军圣堂护手",
+        "元帅龙誓护手",
+        "大元帅·圣裁护手",
         "拓荒者护腕",
         "守备军护腕",
         "猎风者护腕",
@@ -889,7 +982,14 @@
         "守誓者护腕",
         "龙裔护腕",
         "行军护腕",
-        "戍卫护腕"
+        "戍卫护腕",
+        "列兵突击护腕",
+        "士官猛攻护腕",
+        "尉官破军护腕",
+        "校官征服护腕",
+        "将军战神护腕",
+        "元帅龙魂护腕",
+        "大元帅·战神护腕"
       ],
       "keys": [
         "战士锁甲",
@@ -903,6 +1003,13 @@
         "templar_hands",
         "dawn_hands",
         "dragonvow_hands",
+        "mil_knight_1_hands",
+        "mil_knight_2_hands",
+        "mil_knight_3_hands",
+        "mil_knight_4_hands",
+        "mil_knight_5_hands",
+        "mil_knight_6_hands",
+        "mil_knight_7_hands",
         "outfits-v2/male_mail.glb",
         "pioneer_hands",
         "garrison_hands",
@@ -911,7 +1018,14 @@
         "oathkeeper_hands",
         "dragonspawn_hands",
         "mail_hands_1",
-        "mail_hands_2"
+        "mail_hands_2",
+        "mil_adventurer_1_hands",
+        "mil_adventurer_2_hands",
+        "mil_adventurer_3_hands",
+        "mil_adventurer_4_hands",
+        "mil_adventurer_5_hands",
+        "mil_adventurer_6_hands",
+        "mil_adventurer_7_hands"
       ]
     },
     "服装/部件/女/骑士/Female_Knight_Legs.glb": {
@@ -926,6 +1040,13 @@
         "圣堂守卫腿铠",
         "黎明圣盾腿铠",
         "龙誓骑士腿铠",
+        "列兵守卫腿铠",
+        "士官铁壁腿铠",
+        "尉官圣盾腿铠",
+        "校官守誓腿铠",
+        "将军圣堂腿铠",
+        "元帅龙誓腿铠",
+        "大元帅·圣裁腿铠",
         "拓荒者锁裤",
         "守备军锁裤",
         "猎风者锁裤",
@@ -933,7 +1054,14 @@
         "守誓者锁裤",
         "龙裔锁裤",
         "行军锁裤",
-        "戍卫锁裤"
+        "戍卫锁裤",
+        "列兵突击锁裤",
+        "士官猛攻锁裤",
+        "尉官破军锁裤",
+        "校官征服锁裤",
+        "将军战神锁裤",
+        "元帅龙魂锁裤",
+        "大元帅·战神锁裤"
       ],
       "keys": [
         "战士锁甲",
@@ -947,6 +1075,13 @@
         "templar_legs",
         "dawn_legs",
         "dragonvow_legs",
+        "mil_knight_1_legs",
+        "mil_knight_2_legs",
+        "mil_knight_3_legs",
+        "mil_knight_4_legs",
+        "mil_knight_5_legs",
+        "mil_knight_6_legs",
+        "mil_knight_7_legs",
         "outfits-v2/female_mail.glb",
         "pioneer_legs",
         "garrison_legs",
@@ -955,7 +1090,14 @@
         "oathkeeper_legs",
         "dragonspawn_legs",
         "mail_legs_1",
-        "mail_legs_2"
+        "mail_legs_2",
+        "mil_adventurer_1_legs",
+        "mil_adventurer_2_legs",
+        "mil_adventurer_3_legs",
+        "mil_adventurer_4_legs",
+        "mil_adventurer_5_legs",
+        "mil_adventurer_6_legs",
+        "mil_adventurer_7_legs"
       ]
     },
     "服装/部件/男/骑士/Male_Knight_Legs_Armor.glb": {
@@ -970,6 +1112,13 @@
         "圣堂守卫腿铠",
         "黎明圣盾腿铠",
         "龙誓骑士腿铠",
+        "列兵守卫腿铠",
+        "士官铁壁腿铠",
+        "尉官圣盾腿铠",
+        "校官守誓腿铠",
+        "将军圣堂腿铠",
+        "元帅龙誓腿铠",
+        "大元帅·圣裁腿铠",
         "拓荒者锁裤",
         "守备军锁裤",
         "猎风者锁裤",
@@ -977,7 +1126,14 @@
         "守誓者锁裤",
         "龙裔锁裤",
         "行军锁裤",
-        "戍卫锁裤"
+        "戍卫锁裤",
+        "列兵突击锁裤",
+        "士官猛攻锁裤",
+        "尉官破军锁裤",
+        "校官征服锁裤",
+        "将军战神锁裤",
+        "元帅龙魂锁裤",
+        "大元帅·战神锁裤"
       ],
       "keys": [
         "战士锁甲",
@@ -991,6 +1147,13 @@
         "templar_legs",
         "dawn_legs",
         "dragonvow_legs",
+        "mil_knight_1_legs",
+        "mil_knight_2_legs",
+        "mil_knight_3_legs",
+        "mil_knight_4_legs",
+        "mil_knight_5_legs",
+        "mil_knight_6_legs",
+        "mil_knight_7_legs",
         "outfits-v2/male_mail.glb",
         "pioneer_legs",
         "garrison_legs",
@@ -999,7 +1162,14 @@
         "oathkeeper_legs",
         "dragonspawn_legs",
         "mail_legs_1",
-        "mail_legs_2"
+        "mail_legs_2",
+        "mil_adventurer_1_legs",
+        "mil_adventurer_2_legs",
+        "mil_adventurer_3_legs",
+        "mil_adventurer_4_legs",
+        "mil_adventurer_5_legs",
+        "mil_adventurer_6_legs",
+        "mil_adventurer_7_legs"
       ]
     },
     "服装/部件/女/骑士/Female_Knight_Feet.glb": {
@@ -1014,6 +1184,13 @@
         "圣堂守卫战靴",
         "黎明圣盾战靴",
         "龙誓骑士战靴",
+        "列兵守卫战靴",
+        "士官铁壁战靴",
+        "尉官圣盾战靴",
+        "校官守誓战靴",
+        "将军圣堂战靴",
+        "元帅龙誓战靴",
+        "大元帅·圣裁战靴",
         "拓荒者战靴",
         "守备军战靴",
         "猎风者战靴",
@@ -1021,7 +1198,14 @@
         "守誓者战靴",
         "龙裔战靴",
         "行军战靴",
-        "戍卫战靴"
+        "戍卫战靴",
+        "列兵突击战靴",
+        "士官猛攻战靴",
+        "尉官破军战靴",
+        "校官征服战靴",
+        "将军战神战靴",
+        "元帅龙魂战靴",
+        "大元帅·战神战靴"
       ],
       "keys": [
         "战士锁甲",
@@ -1035,6 +1219,13 @@
         "templar_feet",
         "dawn_feet",
         "dragonvow_feet",
+        "mil_knight_1_feet",
+        "mil_knight_2_feet",
+        "mil_knight_3_feet",
+        "mil_knight_4_feet",
+        "mil_knight_5_feet",
+        "mil_knight_6_feet",
+        "mil_knight_7_feet",
         "outfits-v2/female_mail.glb",
         "pioneer_feet",
         "garrison_feet",
@@ -1043,7 +1234,14 @@
         "oathkeeper_feet",
         "dragonspawn_feet",
         "mail_feet_1",
-        "mail_feet_2"
+        "mail_feet_2",
+        "mil_adventurer_1_feet",
+        "mil_adventurer_2_feet",
+        "mil_adventurer_3_feet",
+        "mil_adventurer_4_feet",
+        "mil_adventurer_5_feet",
+        "mil_adventurer_6_feet",
+        "mil_adventurer_7_feet"
       ]
     },
     "服装/部件/男/骑士/Male_Knight_Feet_Armor.glb": {
@@ -1058,6 +1256,13 @@
         "圣堂守卫战靴",
         "黎明圣盾战靴",
         "龙誓骑士战靴",
+        "列兵守卫战靴",
+        "士官铁壁战靴",
+        "尉官圣盾战靴",
+        "校官守誓战靴",
+        "将军圣堂战靴",
+        "元帅龙誓战靴",
+        "大元帅·圣裁战靴",
         "拓荒者战靴",
         "守备军战靴",
         "猎风者战靴",
@@ -1065,7 +1270,14 @@
         "守誓者战靴",
         "龙裔战靴",
         "行军战靴",
-        "戍卫战靴"
+        "戍卫战靴",
+        "列兵突击战靴",
+        "士官猛攻战靴",
+        "尉官破军战靴",
+        "校官征服战靴",
+        "将军战神战靴",
+        "元帅龙魂战靴",
+        "大元帅·战神战靴"
       ],
       "keys": [
         "战士锁甲",
@@ -1079,6 +1291,13 @@
         "templar_feet",
         "dawn_feet",
         "dragonvow_feet",
+        "mil_knight_1_feet",
+        "mil_knight_2_feet",
+        "mil_knight_3_feet",
+        "mil_knight_4_feet",
+        "mil_knight_5_feet",
+        "mil_knight_6_feet",
+        "mil_knight_7_feet",
         "outfits-v2/male_mail.glb",
         "pioneer_feet",
         "garrison_feet",
@@ -1087,7 +1306,14 @@
         "oathkeeper_feet",
         "dragonspawn_feet",
         "mail_feet_1",
-        "mail_feet_2"
+        "mail_feet_2",
+        "mil_adventurer_1_feet",
+        "mil_adventurer_2_feet",
+        "mil_adventurer_3_feet",
+        "mil_adventurer_4_feet",
+        "mil_adventurer_5_feet",
+        "mil_adventurer_6_feet",
+        "mil_adventurer_7_feet"
       ]
     },
     "服装/部件/女/骑士/Female_Knight_Acc_Pauldrons_Round.glb": {
@@ -1096,6 +1322,7 @@
         "锁甲圆肩甲",
         "铁卫胸铠",
         "见习骑士胸铠",
+        "列兵守卫胸铠",
         "守备军锁甲",
         "猎风者锁甲",
         "破军者锁甲",
@@ -1103,7 +1330,13 @@
         "龙裔锁甲",
         "戍卫锁甲",
         "河谷战锁",
-        "余烬龙环锁甲"
+        "余烬龙环锁甲",
+        "士官猛攻锁甲",
+        "尉官破军锁甲",
+        "校官征服锁甲",
+        "将军战神锁甲",
+        "元帅龙魂锁甲",
+        "大元帅·战神锁甲"
       ],
       "keys": [
         "战士锁甲",
@@ -1111,6 +1344,7 @@
         "outfits-v2/female_knight.glb",
         "plate_chest_1",
         "squire_chest",
+        "mil_knight_1_chest",
         "Outfit_shoulders",
         "outfits-v2/female_mail.glb",
         "garrison_chest",
@@ -1120,7 +1354,13 @@
         "dragonspawn_chest",
         "mail_chest_2",
         "mail_chest_4",
-        "dragon_mail"
+        "dragon_mail",
+        "mil_adventurer_2_chest",
+        "mil_adventurer_3_chest",
+        "mil_adventurer_4_chest",
+        "mil_adventurer_5_chest",
+        "mil_adventurer_6_chest",
+        "mil_adventurer_7_chest"
       ]
     },
     "服装/部件/男/骑士/Male_Knight_Acc_Pauldron_Round.glb": {
@@ -1129,6 +1369,7 @@
         "锁甲圆肩甲",
         "铁卫胸铠",
         "见习骑士胸铠",
+        "列兵守卫胸铠",
         "守备军锁甲",
         "猎风者锁甲",
         "破军者锁甲",
@@ -1136,7 +1377,13 @@
         "龙裔锁甲",
         "戍卫锁甲",
         "河谷战锁",
-        "余烬龙环锁甲"
+        "余烬龙环锁甲",
+        "士官猛攻锁甲",
+        "尉官破军锁甲",
+        "校官征服锁甲",
+        "将军战神锁甲",
+        "元帅龙魂锁甲",
+        "大元帅·战神锁甲"
       ],
       "keys": [
         "战士锁甲",
@@ -1144,6 +1391,7 @@
         "outfits-v2/male_knight.glb",
         "plate_chest_1",
         "squire_chest",
+        "mil_knight_1_chest",
         "Outfit_shoulders",
         "outfits-v2/male_mail.glb",
         "garrison_chest",
@@ -1153,7 +1401,13 @@
         "dragonspawn_chest",
         "mail_chest_2",
         "mail_chest_4",
-        "dragon_mail"
+        "dragon_mail",
+        "mil_adventurer_2_chest",
+        "mil_adventurer_3_chest",
+        "mil_adventurer_4_chest",
+        "mil_adventurer_5_chest",
+        "mil_adventurer_6_chest",
+        "mil_adventurer_7_chest"
       ]
     },
     "服装/部件/女/骑士/Female_Knight_Acc_Pauldrons_Spike.glb": {
@@ -1166,7 +1420,13 @@
         "铁壁骑士胸铠",
         "圣堂守卫胸铠",
         "黎明圣盾胸铠",
-        "龙誓骑士胸铠"
+        "龙誓骑士胸铠",
+        "士官铁壁胸铠",
+        "尉官圣盾胸铠",
+        "校官守誓胸铠",
+        "将军圣堂胸铠",
+        "元帅龙誓胸铠",
+        "大元帅·圣裁胸铠"
       ],
       "keys": [
         "Outfit_shoulders_spike",
@@ -1178,7 +1438,13 @@
         "bulwark_chest",
         "templar_chest",
         "dawn_chest",
-        "dragonvow_chest"
+        "dragonvow_chest",
+        "mil_knight_2_chest",
+        "mil_knight_3_chest",
+        "mil_knight_4_chest",
+        "mil_knight_5_chest",
+        "mil_knight_6_chest",
+        "mil_knight_7_chest"
       ]
     },
     "服装/部件/男/骑士/Male_Knight_Acc_Pauldron_Spike.glb": {
@@ -1191,7 +1457,13 @@
         "铁壁骑士胸铠",
         "圣堂守卫胸铠",
         "黎明圣盾胸铠",
-        "龙誓骑士胸铠"
+        "龙誓骑士胸铠",
+        "士官铁壁胸铠",
+        "尉官圣盾胸铠",
+        "校官守誓胸铠",
+        "将军圣堂胸铠",
+        "元帅龙誓胸铠",
+        "大元帅·圣裁胸铠"
       ],
       "keys": [
         "Outfit_shoulders_spike",
@@ -1203,7 +1475,13 @@
         "bulwark_chest",
         "templar_chest",
         "dawn_chest",
-        "dragonvow_chest"
+        "dragonvow_chest",
+        "mil_knight_2_chest",
+        "mil_knight_3_chest",
+        "mil_knight_4_chest",
+        "mil_knight_5_chest",
+        "mil_knight_6_chest",
+        "mil_knight_7_chest"
       ]
     },
     "服装/部件/女/平民/Female_Peasant_Body.glb": {
@@ -1319,6 +1597,20 @@
         "暗影猎手皮帽",
         "苍鹰守望皮帽",
         "龙牙游侠皮帽",
+        "列兵秘法兜帽",
+        "士官星辉兜帽",
+        "尉官奥术兜帽",
+        "校官裂界兜帽",
+        "将军星辰兜帽",
+        "元帅曜龙兜帽",
+        "大元帅·天启兜帽",
+        "列兵斥候皮帽",
+        "士官猎风皮帽",
+        "尉官追猎皮帽",
+        "校官苍鹰皮帽",
+        "将军神射皮帽",
+        "元帅龙牙皮帽",
+        "大元帅·逐日皮帽",
         "拓荒者锁盔",
         "守备军锁盔",
         "猎风者锁盔",
@@ -1326,7 +1618,14 @@
         "守誓者锁盔",
         "龙裔锁盔",
         "行军锁盔",
-        "戍卫锁盔"
+        "戍卫锁盔",
+        "列兵突击锁盔",
+        "士官猛攻锁盔",
+        "尉官破军锁盔",
+        "校官征服锁盔",
+        "将军战神锁盔",
+        "元帅龙魂锁盔",
+        "大元帅·战神锁盔"
       ],
       "keys": [
         "战士锁甲",
@@ -1349,6 +1648,20 @@
         "shadow_head",
         "falcon_head",
         "dragonfang_head",
+        "mil_mage_1_head",
+        "mil_mage_2_head",
+        "mil_mage_3_head",
+        "mil_mage_4_head",
+        "mil_mage_5_head",
+        "mil_mage_6_head",
+        "mil_mage_7_head",
+        "mil_archer_1_head",
+        "mil_archer_2_head",
+        "mil_archer_3_head",
+        "mil_archer_4_head",
+        "mil_archer_5_head",
+        "mil_archer_6_head",
+        "mil_archer_7_head",
         "outfits-v2/female_mail.glb",
         "pioneer_head",
         "garrison_head",
@@ -1357,7 +1670,14 @@
         "oathkeeper_head",
         "dragonspawn_head",
         "mail_head_1",
-        "mail_head_2"
+        "mail_head_2",
+        "mil_adventurer_1_head",
+        "mil_adventurer_2_head",
+        "mil_adventurer_3_head",
+        "mil_adventurer_4_head",
+        "mil_adventurer_5_head",
+        "mil_adventurer_6_head",
+        "mil_adventurer_7_head"
       ]
     },
     "服装/部件/男/游侠/Male_Ranger_Head_Hood.glb": {
@@ -1381,6 +1701,20 @@
         "暗影猎手皮帽",
         "苍鹰守望皮帽",
         "龙牙游侠皮帽",
+        "列兵秘法兜帽",
+        "士官星辉兜帽",
+        "尉官奥术兜帽",
+        "校官裂界兜帽",
+        "将军星辰兜帽",
+        "元帅曜龙兜帽",
+        "大元帅·天启兜帽",
+        "列兵斥候皮帽",
+        "士官猎风皮帽",
+        "尉官追猎皮帽",
+        "校官苍鹰皮帽",
+        "将军神射皮帽",
+        "元帅龙牙皮帽",
+        "大元帅·逐日皮帽",
         "拓荒者锁盔",
         "守备军锁盔",
         "猎风者锁盔",
@@ -1388,7 +1722,14 @@
         "守誓者锁盔",
         "龙裔锁盔",
         "行军锁盔",
-        "戍卫锁盔"
+        "戍卫锁盔",
+        "列兵突击锁盔",
+        "士官猛攻锁盔",
+        "尉官破军锁盔",
+        "校官征服锁盔",
+        "将军战神锁盔",
+        "元帅龙魂锁盔",
+        "大元帅·战神锁盔"
       ],
       "keys": [
         "战士锁甲",
@@ -1411,6 +1752,20 @@
         "shadow_head",
         "falcon_head",
         "dragonfang_head",
+        "mil_mage_1_head",
+        "mil_mage_2_head",
+        "mil_mage_3_head",
+        "mil_mage_4_head",
+        "mil_mage_5_head",
+        "mil_mage_6_head",
+        "mil_mage_7_head",
+        "mil_archer_1_head",
+        "mil_archer_2_head",
+        "mil_archer_3_head",
+        "mil_archer_4_head",
+        "mil_archer_5_head",
+        "mil_archer_6_head",
+        "mil_archer_7_head",
         "outfits-v2/male_mail.glb",
         "pioneer_head",
         "garrison_head",
@@ -1419,7 +1774,14 @@
         "oathkeeper_head",
         "dragonspawn_head",
         "mail_head_1",
-        "mail_head_2"
+        "mail_head_2",
+        "mil_adventurer_1_head",
+        "mil_adventurer_2_head",
+        "mil_adventurer_3_head",
+        "mil_adventurer_4_head",
+        "mil_adventurer_5_head",
+        "mil_adventurer_6_head",
+        "mil_adventurer_7_head"
       ]
     },
     "服装/部件/女/游侠/Female_Ranger_Body.glb": {
@@ -1435,7 +1797,14 @@
         "游侠之风皮甲",
         "暗影猎手皮甲",
         "苍鹰守望皮甲",
-        "龙牙游侠皮甲"
+        "龙牙游侠皮甲",
+        "列兵斥候皮甲",
+        "士官猎风皮甲",
+        "尉官追猎皮甲",
+        "校官苍鹰皮甲",
+        "将军神射皮甲",
+        "元帅龙牙皮甲",
+        "大元帅·逐日皮甲"
       ],
       "keys": [
         "Outfit_chest",
@@ -1450,7 +1819,14 @@
         "gale_chest",
         "shadow_chest",
         "falcon_chest",
-        "dragonfang_chest"
+        "dragonfang_chest",
+        "mil_archer_1_chest",
+        "mil_archer_2_chest",
+        "mil_archer_3_chest",
+        "mil_archer_4_chest",
+        "mil_archer_5_chest",
+        "mil_archer_6_chest",
+        "mil_archer_7_chest"
       ]
     },
     "服装/部件/男/游侠/Male_Ranger_Body.glb": {
@@ -1466,7 +1842,14 @@
         "游侠之风皮甲",
         "暗影猎手皮甲",
         "苍鹰守望皮甲",
-        "龙牙游侠皮甲"
+        "龙牙游侠皮甲",
+        "列兵斥候皮甲",
+        "士官猎风皮甲",
+        "尉官追猎皮甲",
+        "校官苍鹰皮甲",
+        "将军神射皮甲",
+        "元帅龙牙皮甲",
+        "大元帅·逐日皮甲"
       ],
       "keys": [
         "Outfit_chest",
@@ -1481,7 +1864,14 @@
         "gale_chest",
         "shadow_chest",
         "falcon_chest",
-        "dragonfang_chest"
+        "dragonfang_chest",
+        "mil_archer_1_chest",
+        "mil_archer_2_chest",
+        "mil_archer_3_chest",
+        "mil_archer_4_chest",
+        "mil_archer_5_chest",
+        "mil_archer_6_chest",
+        "mil_archer_7_chest"
       ]
     },
     "服装/部件/女/游侠/Female_Ranger_Arms.glb": {
@@ -1494,7 +1884,14 @@
         "游侠之风手套",
         "暗影猎手手套",
         "苍鹰守望手套",
-        "龙牙游侠手套"
+        "龙牙游侠手套",
+        "列兵斥候手套",
+        "士官猎风手套",
+        "尉官追猎手套",
+        "校官苍鹰手套",
+        "将军神射手套",
+        "元帅龙牙手套",
+        "大元帅·逐日手套"
       ],
       "keys": [
         "Outfit_hands",
@@ -1506,7 +1903,14 @@
         "gale_hands",
         "shadow_hands",
         "falcon_hands",
-        "dragonfang_hands"
+        "dragonfang_hands",
+        "mil_archer_1_hands",
+        "mil_archer_2_hands",
+        "mil_archer_3_hands",
+        "mil_archer_4_hands",
+        "mil_archer_5_hands",
+        "mil_archer_6_hands",
+        "mil_archer_7_hands"
       ]
     },
     "服装/部件/男/游侠/Male_Ranger_Arms.glb": {
@@ -1519,7 +1923,14 @@
         "游侠之风手套",
         "暗影猎手手套",
         "苍鹰守望手套",
-        "龙牙游侠手套"
+        "龙牙游侠手套",
+        "列兵斥候手套",
+        "士官猎风手套",
+        "尉官追猎手套",
+        "校官苍鹰手套",
+        "将军神射手套",
+        "元帅龙牙手套",
+        "大元帅·逐日手套"
       ],
       "keys": [
         "Outfit_hands",
@@ -1531,7 +1942,14 @@
         "gale_hands",
         "shadow_hands",
         "falcon_hands",
-        "dragonfang_hands"
+        "dragonfang_hands",
+        "mil_archer_1_hands",
+        "mil_archer_2_hands",
+        "mil_archer_3_hands",
+        "mil_archer_4_hands",
+        "mil_archer_5_hands",
+        "mil_archer_6_hands",
+        "mil_archer_7_hands"
       ]
     },
     "服装/部件/女/游侠/Female_Ranger_Legs.glb": {
@@ -1545,7 +1963,14 @@
         "游侠之风护腿",
         "暗影猎手护腿",
         "苍鹰守望护腿",
-        "龙牙游侠护腿"
+        "龙牙游侠护腿",
+        "列兵斥候护腿",
+        "士官猎风护腿",
+        "尉官追猎护腿",
+        "校官苍鹰护腿",
+        "将军神射护腿",
+        "元帅龙牙护腿",
+        "大元帅·逐日护腿"
       ],
       "keys": [
         "Outfit_legs",
@@ -1558,7 +1983,14 @@
         "gale_legs",
         "shadow_legs",
         "falcon_legs",
-        "dragonfang_legs"
+        "dragonfang_legs",
+        "mil_archer_1_legs",
+        "mil_archer_2_legs",
+        "mil_archer_3_legs",
+        "mil_archer_4_legs",
+        "mil_archer_5_legs",
+        "mil_archer_6_legs",
+        "mil_archer_7_legs"
       ]
     },
     "服装/部件/男/游侠/Male_Ranger_Legs.glb": {
@@ -1572,7 +2004,14 @@
         "游侠之风护腿",
         "暗影猎手护腿",
         "苍鹰守望护腿",
-        "龙牙游侠护腿"
+        "龙牙游侠护腿",
+        "列兵斥候护腿",
+        "士官猎风护腿",
+        "尉官追猎护腿",
+        "校官苍鹰护腿",
+        "将军神射护腿",
+        "元帅龙牙护腿",
+        "大元帅·逐日护腿"
       ],
       "keys": [
         "Outfit_legs",
@@ -1585,7 +2024,14 @@
         "gale_legs",
         "shadow_legs",
         "falcon_legs",
-        "dragonfang_legs"
+        "dragonfang_legs",
+        "mil_archer_1_legs",
+        "mil_archer_2_legs",
+        "mil_archer_3_legs",
+        "mil_archer_4_legs",
+        "mil_archer_5_legs",
+        "mil_archer_6_legs",
+        "mil_archer_7_legs"
       ]
     },
     "服装/部件/女/游侠/Female_Ranger_Feet.glb": {
@@ -1599,7 +2045,14 @@
         "游侠之风猎靴",
         "暗影猎手猎靴",
         "苍鹰守望猎靴",
-        "龙牙游侠猎靴"
+        "龙牙游侠猎靴",
+        "列兵斥候猎靴",
+        "士官猎风猎靴",
+        "尉官追猎猎靴",
+        "校官苍鹰猎靴",
+        "将军神射猎靴",
+        "元帅龙牙猎靴",
+        "大元帅·逐日猎靴"
       ],
       "keys": [
         "Outfit_feet",
@@ -1612,7 +2065,14 @@
         "gale_feet",
         "shadow_feet",
         "falcon_feet",
-        "dragonfang_feet"
+        "dragonfang_feet",
+        "mil_archer_1_feet",
+        "mil_archer_2_feet",
+        "mil_archer_3_feet",
+        "mil_archer_4_feet",
+        "mil_archer_5_feet",
+        "mil_archer_6_feet",
+        "mil_archer_7_feet"
       ]
     },
     "服装/部件/男/游侠/Male_Ranger_Feet_Boots.glb": {
@@ -1626,7 +2086,14 @@
         "游侠之风猎靴",
         "暗影猎手猎靴",
         "苍鹰守望猎靴",
-        "龙牙游侠猎靴"
+        "龙牙游侠猎靴",
+        "列兵斥候猎靴",
+        "士官猎风猎靴",
+        "尉官追猎猎靴",
+        "校官苍鹰猎靴",
+        "将军神射猎靴",
+        "元帅龙牙猎靴",
+        "大元帅·逐日猎靴"
       ],
       "keys": [
         "Outfit_feet",
@@ -1639,7 +2106,14 @@
         "gale_feet",
         "shadow_feet",
         "falcon_feet",
-        "dragonfang_feet"
+        "dragonfang_feet",
+        "mil_archer_1_feet",
+        "mil_archer_2_feet",
+        "mil_archer_3_feet",
+        "mil_archer_4_feet",
+        "mil_archer_5_feet",
+        "mil_archer_6_feet",
+        "mil_archer_7_feet"
       ]
     },
     "服装/部件/女/游侠/Female_Ranger_Acc_Pauldrons.glb": {
@@ -1653,7 +2127,13 @@
         "游侠之风皮甲",
         "暗影猎手皮甲",
         "苍鹰守望皮甲",
-        "龙牙游侠皮甲"
+        "龙牙游侠皮甲",
+        "士官猎风皮甲",
+        "尉官追猎皮甲",
+        "校官苍鹰皮甲",
+        "将军神射皮甲",
+        "元帅龙牙皮甲",
+        "大元帅·逐日皮甲"
       ],
       "keys": [
         "Outfit_shoulders",
@@ -1666,7 +2146,13 @@
         "gale_chest",
         "shadow_chest",
         "falcon_chest",
-        "dragonfang_chest"
+        "dragonfang_chest",
+        "mil_archer_2_chest",
+        "mil_archer_3_chest",
+        "mil_archer_4_chest",
+        "mil_archer_5_chest",
+        "mil_archer_6_chest",
+        "mil_archer_7_chest"
       ]
     },
     "服装/部件/男/游侠/Male_Ranger_Acc_Pauldron.glb": {
@@ -1680,7 +2166,13 @@
         "游侠之风皮甲",
         "暗影猎手皮甲",
         "苍鹰守望皮甲",
-        "龙牙游侠皮甲"
+        "龙牙游侠皮甲",
+        "士官猎风皮甲",
+        "尉官追猎皮甲",
+        "校官苍鹰皮甲",
+        "将军神射皮甲",
+        "元帅龙牙皮甲",
+        "大元帅·逐日皮甲"
       ],
       "keys": [
         "Outfit_shoulders",
@@ -1693,7 +2185,13 @@
         "gale_chest",
         "shadow_chest",
         "falcon_chest",
-        "dragonfang_chest"
+        "dragonfang_chest",
+        "mil_archer_2_chest",
+        "mil_archer_3_chest",
+        "mil_archer_4_chest",
+        "mil_archer_5_chest",
+        "mil_archer_6_chest",
+        "mil_archer_7_chest"
       ]
     },
     "服装/部件/女/法师/Female_Wizard_Body.glb": {
@@ -1708,7 +2206,14 @@
         "裂界法袍",
         "月幕法衣",
         "曜龙法袍",
-        "余烬龙纹法衣"
+        "余烬龙纹法衣",
+        "列兵秘法法衣",
+        "士官星辉法衣",
+        "尉官奥术法衣",
+        "校官裂界法衣",
+        "将军星辰法衣",
+        "元帅曜龙法衣",
+        "大元帅·天启法衣"
       ],
       "keys": [
         "Outfit_chest",
@@ -1722,7 +2227,14 @@
         "riftweaver_chest",
         "moonveil_chest",
         "sundrake_chest",
-        "dragon_cloth"
+        "dragon_cloth",
+        "mil_mage_1_chest",
+        "mil_mage_2_chest",
+        "mil_mage_3_chest",
+        "mil_mage_4_chest",
+        "mil_mage_5_chest",
+        "mil_mage_6_chest",
+        "mil_mage_7_chest"
       ]
     },
     "服装/部件/男/法师/Male_Wizard_Body.glb": {
@@ -1737,7 +2249,14 @@
         "裂界法袍",
         "月幕法衣",
         "曜龙法袍",
-        "余烬龙纹法衣"
+        "余烬龙纹法衣",
+        "列兵秘法法衣",
+        "士官星辉法衣",
+        "尉官奥术法衣",
+        "校官裂界法衣",
+        "将军星辰法衣",
+        "元帅曜龙法衣",
+        "大元帅·天启法衣"
       ],
       "keys": [
         "Outfit_chest",
@@ -1751,7 +2270,14 @@
         "riftweaver_chest",
         "moonveil_chest",
         "sundrake_chest",
-        "dragon_cloth"
+        "dragon_cloth",
+        "mil_mage_1_chest",
+        "mil_mage_2_chest",
+        "mil_mage_3_chest",
+        "mil_mage_4_chest",
+        "mil_mage_5_chest",
+        "mil_mage_6_chest",
+        "mil_mage_7_chest"
       ]
     },
     "服装/部件/女/法师/Female_Wizard_Arms.glb": {
@@ -1766,7 +2292,14 @@
         "流萤手套",
         "裂界护手",
         "月幕护手",
-        "曜龙护手"
+        "曜龙护手",
+        "列兵秘法护腕",
+        "士官星辉护腕",
+        "尉官奥术护腕",
+        "校官裂界护腕",
+        "将军星辰护腕",
+        "元帅曜龙护腕",
+        "大元帅·天启护腕"
       ],
       "keys": [
         "Outfit_hands",
@@ -1780,7 +2313,14 @@
         "firefly_hands",
         "riftweaver_hands",
         "moonveil_hands",
-        "sundrake_hands"
+        "sundrake_hands",
+        "mil_mage_1_hands",
+        "mil_mage_2_hands",
+        "mil_mage_3_hands",
+        "mil_mage_4_hands",
+        "mil_mage_5_hands",
+        "mil_mage_6_hands",
+        "mil_mage_7_hands"
       ]
     },
     "服装/部件/男/法师/Male_Wizard_Arms.glb": {
@@ -1795,7 +2335,14 @@
         "流萤手套",
         "裂界护手",
         "月幕护手",
-        "曜龙护手"
+        "曜龙护手",
+        "列兵秘法护腕",
+        "士官星辉护腕",
+        "尉官奥术护腕",
+        "校官裂界护腕",
+        "将军星辰护腕",
+        "元帅曜龙护腕",
+        "大元帅·天启护腕"
       ],
       "keys": [
         "Outfit_hands",
@@ -1809,7 +2356,14 @@
         "firefly_hands",
         "riftweaver_hands",
         "moonveil_hands",
-        "sundrake_hands"
+        "sundrake_hands",
+        "mil_mage_1_hands",
+        "mil_mage_2_hands",
+        "mil_mage_3_hands",
+        "mil_mage_4_hands",
+        "mil_mage_5_hands",
+        "mil_mage_6_hands",
+        "mil_mage_7_hands"
       ]
     },
     "服装/部件/女/法师/Female_Wizard_Legs.glb": {
@@ -1822,7 +2376,14 @@
         "流萤护腿",
         "裂界腿衣",
         "月幕长裤",
-        "曜龙腿衣"
+        "曜龙腿衣",
+        "列兵秘法长裤",
+        "士官星辉长裤",
+        "尉官奥术长裤",
+        "校官裂界长裤",
+        "将军星辰长裤",
+        "元帅曜龙长裤",
+        "大元帅·天启长裤"
       ],
       "keys": [
         "Outfit_legs",
@@ -1834,7 +2395,14 @@
         "firefly_legs",
         "riftweaver_legs",
         "moonveil_legs",
-        "sundrake_legs"
+        "sundrake_legs",
+        "mil_mage_1_legs",
+        "mil_mage_2_legs",
+        "mil_mage_3_legs",
+        "mil_mage_4_legs",
+        "mil_mage_5_legs",
+        "mil_mage_6_legs",
+        "mil_mage_7_legs"
       ]
     },
     "服装/部件/男/法师/Male_Wizard_Legs.glb": {
@@ -1847,7 +2415,14 @@
         "流萤护腿",
         "裂界腿衣",
         "月幕长裤",
-        "曜龙腿衣"
+        "曜龙腿衣",
+        "列兵秘法长裤",
+        "士官星辉长裤",
+        "尉官奥术长裤",
+        "校官裂界长裤",
+        "将军星辰长裤",
+        "元帅曜龙长裤",
+        "大元帅·天启长裤"
       ],
       "keys": [
         "Outfit_legs",
@@ -1859,7 +2434,14 @@
         "firefly_legs",
         "riftweaver_legs",
         "moonveil_legs",
-        "sundrake_legs"
+        "sundrake_legs",
+        "mil_mage_1_legs",
+        "mil_mage_2_legs",
+        "mil_mage_3_legs",
+        "mil_mage_4_legs",
+        "mil_mage_5_legs",
+        "mil_mage_6_legs",
+        "mil_mage_7_legs"
       ]
     },
     "服装/部件/女/法师/Female_Wizard_Feet.glb": {
@@ -1873,7 +2455,14 @@
         "流萤步履",
         "裂界行靴",
         "月幕软靴",
-        "曜龙软靴"
+        "曜龙软靴",
+        "列兵秘法软靴",
+        "士官星辉软靴",
+        "尉官奥术软靴",
+        "校官裂界软靴",
+        "将军星辰软靴",
+        "元帅曜龙软靴",
+        "大元帅·天启软靴"
       ],
       "keys": [
         "Outfit_feet",
@@ -1886,7 +2475,14 @@
         "firefly_feet",
         "riftweaver_feet",
         "moonveil_feet",
-        "sundrake_feet"
+        "sundrake_feet",
+        "mil_mage_1_feet",
+        "mil_mage_2_feet",
+        "mil_mage_3_feet",
+        "mil_mage_4_feet",
+        "mil_mage_5_feet",
+        "mil_mage_6_feet",
+        "mil_mage_7_feet"
       ]
     },
     "服装/部件/男/法师/Male_Wizard_Feet.glb": {
@@ -1900,7 +2496,14 @@
         "流萤步履",
         "裂界行靴",
         "月幕软靴",
-        "曜龙软靴"
+        "曜龙软靴",
+        "列兵秘法软靴",
+        "士官星辉软靴",
+        "尉官奥术软靴",
+        "校官裂界软靴",
+        "将军星辰软靴",
+        "元帅曜龙软靴",
+        "大元帅·天启软靴"
       ],
       "keys": [
         "Outfit_feet",
@@ -1913,7 +2516,14 @@
         "firefly_feet",
         "riftweaver_feet",
         "moonveil_feet",
-        "sundrake_feet"
+        "sundrake_feet",
+        "mil_mage_1_feet",
+        "mil_mage_2_feet",
+        "mil_mage_3_feet",
+        "mil_mage_4_feet",
+        "mil_mage_5_feet",
+        "mil_mage_6_feet",
+        "mil_mage_7_feet"
       ]
     },
     "服装/部件/女/骑士/Female_Knight_Acc_Scarf.glb": {
@@ -1926,7 +2536,14 @@
         "守誓者锁盔",
         "龙裔锁盔",
         "行军锁盔",
-        "戍卫锁盔"
+        "戍卫锁盔",
+        "列兵突击锁盔",
+        "士官猛攻锁盔",
+        "尉官破军锁盔",
+        "校官征服锁盔",
+        "将军战神锁盔",
+        "元帅龙魂锁盔",
+        "大元帅·战神锁盔"
       ],
       "keys": [
         "战士锁甲",
@@ -1939,7 +2556,14 @@
         "oathkeeper_head",
         "dragonspawn_head",
         "mail_head_1",
-        "mail_head_2"
+        "mail_head_2",
+        "mil_adventurer_1_head",
+        "mil_adventurer_2_head",
+        "mil_adventurer_3_head",
+        "mil_adventurer_4_head",
+        "mil_adventurer_5_head",
+        "mil_adventurer_6_head",
+        "mil_adventurer_7_head"
       ]
     },
     "服装/部件/男/骑士/Male_Knight_Acc_Scarf.glb": {
@@ -1952,7 +2576,14 @@
         "守誓者锁盔",
         "龙裔锁盔",
         "行军锁盔",
-        "戍卫锁盔"
+        "戍卫锁盔",
+        "列兵突击锁盔",
+        "士官猛攻锁盔",
+        "尉官破军锁盔",
+        "校官征服锁盔",
+        "将军战神锁盔",
+        "元帅龙魂锁盔",
+        "大元帅·战神锁盔"
       ],
       "keys": [
         "战士锁甲",
@@ -1965,7 +2596,14 @@
         "oathkeeper_head",
         "dragonspawn_head",
         "mail_head_1",
-        "mail_head_2"
+        "mail_head_2",
+        "mil_adventurer_1_head",
+        "mil_adventurer_2_head",
+        "mil_adventurer_3_head",
+        "mil_adventurer_4_head",
+        "mil_adventurer_5_head",
+        "mil_adventurer_6_head",
+        "mil_adventurer_7_head"
       ]
     },
     "服装/部件/女/骑士/Female_Knight_Body_Cloth.glb": {
@@ -1980,7 +2618,14 @@
         "行军锁甲",
         "戍卫锁甲",
         "河谷战锁",
-        "余烬龙环锁甲"
+        "余烬龙环锁甲",
+        "列兵突击锁甲",
+        "士官猛攻锁甲",
+        "尉官破军锁甲",
+        "校官征服锁甲",
+        "将军战神锁甲",
+        "元帅龙魂锁甲",
+        "大元帅·战神锁甲"
       ],
       "keys": [
         "战士锁甲",
@@ -1995,7 +2640,14 @@
         "mail_chest_1",
         "mail_chest_2",
         "mail_chest_4",
-        "dragon_mail"
+        "dragon_mail",
+        "mil_adventurer_1_chest",
+        "mil_adventurer_2_chest",
+        "mil_adventurer_3_chest",
+        "mil_adventurer_4_chest",
+        "mil_adventurer_5_chest",
+        "mil_adventurer_6_chest",
+        "mil_adventurer_7_chest"
       ]
     },
     "服装/部件/男/骑士/Male_Knight_Body_Cloth.glb": {
@@ -2010,7 +2662,14 @@
         "行军锁甲",
         "戍卫锁甲",
         "河谷战锁",
-        "余烬龙环锁甲"
+        "余烬龙环锁甲",
+        "列兵突击锁甲",
+        "士官猛攻锁甲",
+        "尉官破军锁甲",
+        "校官征服锁甲",
+        "将军战神锁甲",
+        "元帅龙魂锁甲",
+        "大元帅·战神锁甲"
       ],
       "keys": [
         "战士锁甲",
@@ -2025,7 +2684,14 @@
         "mail_chest_1",
         "mail_chest_2",
         "mail_chest_4",
-        "dragon_mail"
+        "dragon_mail",
+        "mil_adventurer_1_chest",
+        "mil_adventurer_2_chest",
+        "mil_adventurer_3_chest",
+        "mil_adventurer_4_chest",
+        "mil_adventurer_5_chest",
+        "mil_adventurer_6_chest",
+        "mil_adventurer_7_chest"
       ]
     },
     "人物/体型/Regular_Female_FullBody.glb": {

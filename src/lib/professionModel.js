@@ -1,4 +1,6 @@
-import { AnimationMixer, LoopOnce } from 'three';
+import { MilitaryGlow } from './militaryGlow.ts';
+import { MILITARY_STYLES } from './militaryStyles.ts';
+import { AnimationMixer, Box3, Color, LoopOnce, Vector3 } from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { makeArmor, handModel, mountQuiver, shieldFingers } from './equipmentFit.js';
 import { ProfessionPose } from './professionPose.ts';
@@ -7,10 +9,11 @@ import { skillSeconds } from './professions.js';
 import { gameSideStep } from './gameGait.js';
 
 const preview = file => '@preview/' + file;
-export function modelPaths(body, gear, action) {
+export function modelPaths(body, gear, action, steel) {
   const paths = new Set([preview(body.file)]);
   for (const item of Object.values(gear)) paths.add(preview(item.worn?.[body.sex].file || item.file));
   if (gear.mainHand?.kind === 'bow') paths.add(preview('quiver.glb'));
+  if (steel) paths.add(preview(steel.file));
   if (action.rig) paths.add(action.rig.path);
   return [...paths];
 }
@@ -33,7 +36,7 @@ function copyMaterials(root, hidden = new Set()) {
 }
 
 // 待全部文件就绪后再替换上一个完整实例。换装时保留源 GLB，实例只拥有自己的骨架和材质。
-export function dressProfession(models, body, gear, action) {
+export function dressProfession(models, body, gear, action, steel) {
   const source = file => models.get(preview(file));
   const human = source(body.file);
   const root = clone(human.scene);
@@ -43,7 +46,9 @@ export function dressProfession(models, body, gear, action) {
   const seams = skinSeams(root);
   seams?.update(hidden);
   const mixer = new AnimationMixer(root);
+  let glow;
   function dispose() {
+    glow?.dispose();
     mixer.stopAllAction();
     mixer.uncacheRoot(root);
     root.removeFromParent();
@@ -55,6 +60,27 @@ export function dressProfession(models, body, gear, action) {
   }
   try {
     for (const item of armor) root.add(makeArmor(root,source(item.worn[body.sex].file).scene,item,body.sex));
+    const uniforms = armor.filter(item => item.style).sort((a,b) => b.tier - a.tier);
+    const second = uniforms[1];
+    if (second && MILITARY_STYLES[second.tier - 1].glow.layers) {
+      glow = new MilitaryGlow(root, { set:second.set, tier:second.tier,
+        pieces:uniforms.filter(i => i.tier >= second.tier).length, glow:MILITARY_STYLES[second.tier - 1].glow },root);
+      glow.setForeground(true);
+    }
+    if (steel) {
+      const prop = source(steel.file).scene.clone();
+      copyMaterials(prop);
+      prop.name = steel.id;
+      prop.traverse(node => {
+        if (node.material) for (const material of [node.material].flat())
+          material.color?.multiply(new Color(...steel.tint));
+      });
+      const size = new Box3().setFromObject(prop).getSize(new Vector3());
+      prop.scale.multiplyScalar(.35 / Math.max(size.x,size.y,size.z));
+      const box = new Box3().setFromObject(prop), center = box.getCenter(new Vector3());
+      prop.position.set(.54 - center.x,.02 - box.min.y,.32 - center.z);
+      root.add(prop);
+    }
     const library = action.rig ? models.get(action.rig.path) : human;
     let bow, hold;
     for (const item of [gear.mainHand,gear.offHand].filter(Boolean)) {
@@ -84,6 +110,7 @@ export function dressProfession(models, body, gear, action) {
     const duration = skillSeconds[action.id] || sequence.reduce((sum,c) => sum + c.duration,0);
     let active;
     function sample(time) {
+      glow?.sample(time);
       pose.restore();
       let index = 0, local = time;
       while (index < sequence.length - 1 && local >= sequence[index].duration) local -= sequence[index++].duration;

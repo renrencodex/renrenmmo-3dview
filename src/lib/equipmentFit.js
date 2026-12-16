@@ -1,3 +1,5 @@
+import { militaryFabric } from './militaryFabric.ts';
+import { MILITARY_STYLES } from './militaryStyles.ts';
 import { Color, Group, Quaternion, Skeleton, SkinnedMesh } from 'three';
 
 // GLTFLoader 为同包的重复骨架追加编号。后缀来自 root，保留原名 spine_01 等。
@@ -17,6 +19,8 @@ function tinted(material, item) {
     copy.color.setHex(0xeccfb8);
     copy.roughness = Math.max(.5,copy.roughness);
     copy.metalness = 0;
+  } else if (item.style) {
+    militaryFabric(copy, MILITARY_STYLES[item.tier - 1], item.tier, item.slot);
   } else if (copy.color) copy.color.multiply(new Color(...item.tint));
   return copy;
 }

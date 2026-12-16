@@ -33,7 +33,7 @@ function frame(ctx, zoom = false) {
   controls.update();
 }
 
-export default function ProfessionStage({ kind, body, gear, action, playback }) {
+export default function ProfessionStage({ kind, body, gear, action, playback, steel }) {
   const canvas = useRef(null);
   const context = useRef(null);
   const options = useRef(playback);
@@ -120,7 +120,7 @@ export default function ProfessionStage({ kind, body, gear, action, playback }) 
     ctx.changing = true;
     setBusy(true);
     setError('');
-    const paths = modelPaths(body,gear,action);
+    const paths = modelPaths(body,gear,action,steel);
     function load(path) {
       if (!ctx.cache.has(path)) ctx.cache.set(path,loader.loadAsync(assetUrl(path)).catch(error => {
         ctx.cache.delete(path);
@@ -130,7 +130,7 @@ export default function ProfessionStage({ kind, body, gear, action, playback }) 
     }
     Promise.all(paths.map(load)).then(results => {
       if (!active) return;
-      const model = dressProfession(new Map(paths.map((p,i) => [p,results[i]])),body,gear,action);
+      const model = dressProfession(new Map(paths.map((p,i) => [p,results[i]])),body,gear,action,steel);
       const time = skill === ctx.skill ? Math.min(ctx.time,model.duration) : 0;
       model.sample(time);
       ctx.model?.dispose();
@@ -150,7 +150,7 @@ export default function ProfessionStage({ kind, body, gear, action, playback }) 
       setBusy(false);
     });
     return () => { active = false; };
-  }, [body,gearKey,skill,attempt]);
+  }, [body,gearKey,skill,attempt,steel]);
 
   function seek(time) {
     const ctx = context.current;

@@ -29,12 +29,12 @@ export const equipmentModels = [
   }),
   ...['male','female'].flatMap(sex => ['knight','ranger','wizard'].map(style => 'outfits-v2/' + sex + '_' + style + '.glb')),
   ...tiers(['item_blade','item_axe','item_hammer','item_pistol','item_mage_staff'], '.glb'),
-  ...tiers(['item_shield'], '.glb', 5), 'item_sword.glb',
+  ...tiers(['item_shield'], '.glb', 5), 'item_sword.glb', 'item_refined_iron.glb',
 ];
 export const equipmentIcons = [
   ...tiers(['pistol','mage_staff','bow'], '.webp'),
   ...tiers(['mail_head','mail_chest','mail_hands','mail_legs','mail_feet'], '.webp', 2),
-  'quaternius-outfits-v2.webp', 'quaternius-weapons.webp', 'sword.webp',
+  'quaternius-outfits-v2.webp', 'quaternius-weapons.webp', 'sword.webp', 'advanced-items.webp',
 ];
 export const equipmentFiles = [...equipmentModels.map(file => file.split('/').at(-1)), ...equipmentIcons];
 
