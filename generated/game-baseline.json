@@ -1,0 +1,460 @@
+{
+  "version": 1,
+  "models": {
+    "characters-v2/human_female.glb": "cdcfa4367fb7301c05c52add55c595e68bcf975c76d4bd59d5850c51dfacf853",
+    "characters-v2/human_female_regular.glb": "de834cf79f8528697c54fcd1d0ce601689856454e7d799e5ae537fbec324cece",
+    "characters-v2/human_female_teen.glb": "4d4f50d5e2fdf5999f317f7cd965eedc9a824d9447d2c71ae14fae1b73dccbb0",
+    "characters-v2/human_male.glb": "694687d4f62168ee9d848f5588d9abe5ee874ea90f5b231900d378c719e127cf",
+    "characters-v2/human_male_regular.glb": "39a15ea958e8e9124e9ee1cc70258bcb0b96cc97cb00e6937c9477d49aa2b254",
+    "characters-v2/human_male_teen.glb": "8acc68cde1c58b640d6d29fe506b64577cb4852f4dbdb2664b2bf7a0f1670d6e",
+    "hair/balding-teen.glb": "5d4f6974c2641f32d95ad4e8d60264da28961d7d90fd354a58fb1eed3f39a62c",
+    "hair/balding.glb": "79fd6ab77f1f1e18fef740d6a5be3b957755cd8d973785188153e752d9d9ad13",
+    "hair/beard-teen.glb": "9d60b56910996e232d93712e635abca9764f943f5d34bd0e04c81ff69e94b5f4",
+    "hair/beard.glb": "eb8f63ccb0b9ff08d5eb405cf5e3e34cefd48a34636a475242fda1739220d85b",
+    "hair/bob-teen.glb": "19879f4d4de98e072c3a0f61b3df5692fc56cd8159bce61c62a27c86358e44a8",
+    "hair/bob.glb": "f6a27f937360fc400ce6c2e6c1dc29019d9e878a93e10429b2783b9e810ceaa5",
+    "hair/buns-teen.glb": "761a79c52c1c0ccc8e97876b8c90b9fbf464e66423c2d1fe49a195fc67aebd59",
+    "hair/buns.glb": "22822d6c7665bceca65d69f31b204ac5f7b97227e24ab1d1d5678c4867d6fd70",
+    "hair/buzzed-female-teen.glb": "89f499818f8d38b717e9faf57d311c0dc56611ded1023e45743942624f6d3cc1",
+    "hair/buzzed-female.glb": "d3e4ce8e80361445db5625a70f3f6af7cbe4c22ccd1fa8fe25a125418fd2a52a",
+    "hair/buzzed-teen.glb": "d8b362c1e782bd1de47475d69df6254cd79d12a9c92a2f2eed57a74986bbb60f",
+    "hair/buzzed.glb": "c648573bc332f009865b84d9d8051d034475cb6abd822c6f971b5ad1af935f82",
+    "hair/dreads-teen.glb": "93ef7422596d1b07c92f6f10a2cb7f1fa86353f8c80ac7a51415aaed017f902f",
+    "hair/dreads.glb": "f1268f6963e39d6af98f64c212769d9bbabab1bd61ecac8dac7069ae5dc50ac7",
+    "hair/long-dreads-teen.glb": "29a560108a964d102569dbd4f7fd9b77814d8b2a16c9afacce8bbc8a624f0e79",
+    "hair/long-dreads.glb": "24932f0067c5712f496ef359980a2e1fb49d87940554c89990e7b0421acddc8d",
+    "hair/long-teen.glb": "6e8d75a04d3dda87ed8cf6b53a03c94de41f15f486052e1612f52afc187e4abe",
+    "hair/long.glb": "dc666e3460b5bfcbf40baefa751e449e0b70ac7a52ebfa2c11fa7fe054fc9429",
+    "hair/mohawk-teen.glb": "7ff1a82ba67a6c69a308dd43c1bd2b3601d38729c0618f6b8deb936363c00031",
+    "hair/mohawk.glb": "bb91890e949c5f6764afe86b3325ceb308516726f306d86a975990f8d437be4d",
+    "hair/moustache-teen.glb": "471d20db8d8bf9d3792eeb56bba49e4909af1990747818785d0141b690f70821",
+    "hair/moustache.glb": "3044ce067f94c65746e9a328384085cab5d83d291f57ea662caa6a690d3230fb",
+    "hair/mutton-chops-teen.glb": "1b50af6cf11c8966d63cfee5965e3a692b595769baed34baef599157e314dce7",
+    "hair/mutton-chops.glb": "dcb7420f3da1b2ee85d9728ec7efcd8df2bd18303cd9e97c0abd28f607a00e6e",
+    "hair/ponytail-2-teen.glb": "27006fcbf30dee39a5da7c4e3c8ab74097c763f9bab536e627f33514aed631ec",
+    "hair/ponytail-2.glb": "8171357484b2f667bcde0b55358d5f1862ac0442abac8f11b634fc4276038485",
+    "hair/ponytail-teen.glb": "bc8ddbcd6cbf8ca765bbb9bb3e79469bdd7fac4a3cf3c635b7321122b108d817",
+    "hair/ponytail.glb": "8f4ec9d74f4fbebd6733c059423782a52eb414c8e9db601e8b5e41d9d6a7f655",
+    "hair/simple-parted-teen.glb": "0a5be7bd2f10383791340527b39eb20b2ee6d3539d1ca509165886b5697fdc40",
+    "hair/simple-parted.glb": "dfa5a9362a04d9e71941277b5c33a85131ee510ccb1696145169cc886f89d533",
+    "hair/slick-back-teen.glb": "65b3fefd20140aa2addc64ceaadccc075bf8ed79ee93ea95ed0c13a067cc3cab",
+    "hair/slick-back.glb": "27325fffe136650659f1a47731d549ba49ab148e094862888946abab2cca21eb",
+    "item_adventurer_bag.glb": "91dfa068d51d3fd7c2d618036aaaf697a03c55efb73b65e9a0cc844764f60a04",
+    "item_axe_1.glb": "8ee90bf9eaf585513f4e790a0276626aac5a0c0a7de7a93fa675bacad4c36f89",
+    "item_axe_2.glb": "d29923134c888d68a392aa2223e930e29deccb00ad17a1afe779896538d5902f",
+    "item_axe_3.glb": "901669c744a2dca5139308cb2542745a989f6467553e12f2a360ded5a602ee60",
+    "item_axe_4.glb": "63a73d0e2e8dcdfef29b52081db360ead1ff8ee4975788c527b8b3c884addd70",
+    "item_axe_5.glb": "a4d154723dd13af6e1ad5aaad47abb1e7122a75b10cd07f24f6bc7255d80ce49",
+    "item_axe_6.glb": "d499af6450b0ed4ed0407cf87ea4ec19804d50602086f4d0377fed1c48cb773b",
+    "item_axe_7.glb": "18b60ed2aa6432bedfc3e3280c9692f251e53a9281a6f782da5d04996634bcef",
+    "item_battle_sigil.glb": "6f6a8b49c0039d4d7421a4ed2bc73fce825c0d13fa1f65fc2739d2f0de7a63a2",
+    "item_blade_1.glb": "16093364d18bb0cfd8048f8482157d49566c55863a0edd1f4c95ec6133a03a9c",
+    "item_blade_2.glb": "2990580fa96adceefa0d493b4a2695258f4e0b2800f4431e9dd13efff7d7bbc9",
+    "item_blade_3.glb": "642bf91c38bb0197607e98b82e136eefb52aced2265b91c6821b3a9200c83bf5",
+    "item_blade_4.glb": "4ffe7119507ecbda3223f929b252b0ec8cb25b68d0683198018fcf11ba97f305",
+    "item_blade_5.glb": "f0f83d76e4befbf55e9d6b9a8e6f1481d1633225c272828fa4e39d0176b64d30",
+    "item_blade_6.glb": "599803e3567dd57f63a258537424d916209086de4ef8bb8e12242ef07927e9c2",
+    "item_blade_7.glb": "1d195844e806a6de94dda178dec59d900731b9a7f916821d3e27a8c0aacf430c",
+    "item_bottle.glb": "615ac810367586459f7c4277f05fc426c796acbffa83843fb9d7c6b6bad445c5",
+    "item_bow_1.glb": "5a3f4c1215e1ba6a7aee8a9a4aa93680954ccc6379f06933353cd00dc32f2fb8",
+    "item_bow_2.glb": "334d492677d88d108be13b5577917eced8650fa6d19f31314cc6836d28e16f29",
+    "item_bow_3.glb": "2a0820d4b513c2bb55c7ee42a58b925d7c9b5a77f3ebf4b4ec1bf221d2a02b69",
+    "item_bow_4.glb": "f15abcc140d5478912d9f6e590a875873d84ed6aadef5e50febe2aaa63b994e0",
+    "item_bow_5.glb": "8507a787c239d083280432245d083441fdc69f7dd9cf42f6471b9daa2fc4fb11",
+    "item_bow_6.glb": "255702f5d865c0116c57da9cbfc6aff23b88375188cf90b17d4c0fdf7fc97ebf",
+    "item_bow_7.glb": "0c3d92b11a27bd8beaae0eb03470c0afa8e9f8faa6a76af6fe6eae75180fd416",
+    "item_bronze_vase.glb": "1bef6b8cf3f468d7c0107ba8b13c6bfa371400865190e98a3ade6c39c427f5c5",
+    "item_candle.glb": "3ded743727b3144f0fa03cc3299d2161b7d18e48caec24963a1473a01512dca0",
+    "item_carrot.glb": "95ea28fb0294954bc96790ffa4b8e009d18ffe57c47eed94ebd348ea73152ffd",
+    "item_chain.glb": "5d583e6e4efd3ddc1c5abba4cfff188352536c1b1bb258e3d7a7a0eac06185df",
+    "item_chalice.glb": "4aabc5e9489708fb301159a43f8b83a9472588f401734ac6066ed5c42242ee4d",
+    "item_coin_relic.glb": "35c3209a6c624a02d4d5885a1de095d8145ef5711af6de08d5e1078d6d57669e",
+    "item_concentrated_potion.glb": "bcc081a50c270dc45ad4436571c8c756a107814f4983d5a6b6d612a6d86a2bc0",
+    "item_cutlery.glb": "70d82a07287083877df41d7e231697dd07be77943f9070e3228e5b3f6203c3ff",
+    "item_dragon_ember.glb": "414060e6b5c6ed006cd68d3a337a9f4979e849f4a8dc2aaaf67eac5d4c26f9a3",
+    "item_fire_resist_potion.glb": "618c3b5e8adc5ab790039d705e57b9880409a0d4f9c0d9061a7e2848e0f54ac9",
+    "item_gold.glb": "9f1cdaac870b11ebbb6c6cf1b47b52fda2e8e4662c39786c283fc5aa8d0e76fe",
+    "item_gold_key.glb": "766fb41e04b5ff9672561258c9da67098cfa6181497f7437337d1927655388f3",
+    "item_greater_mana_potion.glb": "80d27853a9caa592abfedd8ddc7f649bc3b129a33b8284274f54d2eef25ba924",
+    "item_greater_potion.glb": "45ee9ec6b6b36ec61a5fd8fb23b3befb51d957a871604629c67f9d279e46e2a7",
+    "item_guard_bone.glb": "6109a4bd73550a610e1280ae06960dc8dd83025420f93b81b2fa05c828dbfe17",
+    "item_hammer_1.glb": "81f4834f708850462d9182d432cc3fc3fd782cd434f3e802db4178f8a4f941f8",
+    "item_hammer_2.glb": "86cd437376c7dd52cd6528dbc6ca412a45895a1ead0d67d990d8b715c02c366f",
+    "item_hammer_3.glb": "40f21cc2aaf47b68ccb00af5663145cd3660e44eb8bfabcd093668729006b3f1",
+    "item_hammer_4.glb": "e6533a899b7c55c45a28e2b21022eabebfcdde8fa70484bc93211c4c276bbb34",
+    "item_hammer_5.glb": "bb115e8d576a86dd0e6cfcd8ad44979760d4082be23350130e08ad53d4d71d2b",
+    "item_hammer_6.glb": "f67898b2cda3fee94937bea91c86fc56fe9bc135392384a3cefef49471e9a06f",
+    "item_hammer_7.glb": "d9d6a2a7661a9e240e79c26fa921e308c6cde0162a49bc288911fb1c1b7f4382",
+    "item_iron_key.glb": "f0e26704272313d06c8dbf5851370964538da7b4e95fca0d5e3dc4055e007418",
+    "item_iron_pot.glb": "dc1cc81c9323f35cdaa661a5b3d22ba7a0f8cc3b92f1000b046de9d73faf18a3",
+    "item_mage_staff_1.glb": "8ed5d43e2e944f120327cdfa92dc1175911714ddd7d66d4fdaaf9117b538f4a5",
+    "item_mage_staff_2.glb": "bfe4051860ba40acd4d41a3f136d81a3b73c37555905047454d194563b929c28",
+    "item_mage_staff_3.glb": "a59ebe82683c9a2dcfe5db023b47a3990ec524aae8c01eed64d1dccd149c83d1",
+    "item_mage_staff_4.glb": "d4dffeedb1762dc6f2d830e3dbc51f824056bd6ce492f6dce4a5f806fab54869",
+    "item_mage_staff_5.glb": "e97cefba6346e6a88c175d9cd0cd73f9860a618c0e5f5f37aeb1d9e05d6b79b9",
+    "item_mage_staff_6.glb": "88cdf0a8a21596e1baea622207090f8ff5f9205e33a55b3a5805c401de3762b8",
+    "item_mage_staff_7.glb": "90872560bf88fba283c0337a3d8397605878719469fbe1f8c337657aea442fae",
+    "item_mana_potion.glb": "d14140dd38a37a3639a21d912e085f9633233ee139ca2eea29fe0234944b82d9",
+    "item_metal_bucket.glb": "cc0093f7e6b76f098b64767e6f42c93edecb44cf6c0dba2166dbf2dcc2e1fdd8",
+    "item_mug.glb": "07d2605e8e68b6c170f91b2415b4c0da3c3790c2cf0ec992c8df39375a27a907",
+    "item_old_book.glb": "4aaac73a2dbbdf69888da77ab09deb9fecb30eb29bcb6e4247247d3050121ce1",
+    "item_pistol_1.glb": "d9e8eac1644f61b96ec285a0e133ea5827b6d0c4a7f8c8a33dc9af2e7b977513",
+    "item_pistol_2.glb": "b3a43a6ca8e2a198b51f193ed17f6c7235a9ffbbe61f64a1999044fbde737a44",
+    "item_pistol_3.glb": "c7621f2839ee851676bd341944b51b397fcf885d1e3689f3327b4b9df0e2007f",
+    "item_pistol_4.glb": "8767c93798e6498bab9625bca6e689ffb15d776c7121ef07314eeb76a553055f",
+    "item_pistol_5.glb": "b92040b683b0be2112858ad351ace019699d2fdd7cc45f0dd5b0b3ce8e7c1b13",
+    "item_pistol_6.glb": "35a2f234981f85058d20161c96d261d95794ad7f5df945a2125c17942920db10",
+    "item_pistol_7.glb": "ec6a755825c63fe546dc8aa87343e2a68254abc5538a571c98cee2bd5bb1eec6",
+    "item_potion.glb": "022fcd20fcce43d964993ef3f96f8c65cc31ffe075e2f7b261980298f77e7001",
+    "item_pouch.glb": "da4611f1fd0c8b51aac471ce21efcd89d0de85ab5b568eb097c0c4f5b540267f",
+    "item_rations.glb": "985c596b02e309d663db450ee25ad3e0f656118ebf48306cf6ef86e222f6dca3",
+    "item_refined_iron.glb": "7cc78e18cefa8a68f68808ccab06ba8a9d12726ab16f592424dd53ffd1fc58e7",
+    "item_rift_crystal.glb": "ebc2ac38efde97253db713b158f8af80b0705879fe47898d1931f73b213cca6b",
+    "item_rope.glb": "0b6ac500066702102cb68d647ab7d2e8d820f02e086c950c104fb8b421c4bb53",
+    "item_royal_vase.glb": "e89db595edcad796a96e43c44f6895e1794e4a280c76e64d42177f6f751b9982",
+    "item_scroll.glb": "ae64e1a11698351207439c150b1dfc8c0b9e38c5762c75c4ccedfec8cd4bb4ce",
+    "item_sealed_scroll.glb": "184ff5dc717ffd7431be4a21777943f2ef1dd281a01f1fdcac6fdd0b3f116b33",
+    "item_shield_1.glb": "16cddb7347251e98588bd7866a0e36bf85d3e0ce14b22b9a5172366dc932e644",
+    "item_shield_2.glb": "155cabf1d8debc292b6ba28c4548435363c4da1d7c74f477ea11eaf09222b39b",
+    "item_shield_3.glb": "1adb09993754feae10a75beab33c4261a23a27afddcc575809cf985ac54e2754",
+    "item_shield_4.glb": "2bf2d2fe9fa4647c6b1bc8186b98b6d757043209342bee12757404351ea6099b",
+    "item_shield_5.glb": "e792e43755c71d8e5434e5c6c9b33d3f84663c1a34a02b95cbefeef8b40b3ae3",
+    "item_small_bottles.glb": "5ff962808bf7f50ede89d55c84b7e8e99436620b1b3ba5d07e2c74c7300c57e9",
+    "item_spellbook.glb": "477dafee05e1fd6d711b2702b0ab429f483bb33938039cf017d8e7c804ef37a3",
+    "item_sword.glb": "397253464426c85bb5bf7b8bb26eb27e34e6537c699ca1cedc575470884a8afa",
+    "item_torch.glb": "80140f6f8573c8d8146cc58cae0243b21932cccf96e04d6213221c0260866ccd",
+    "item_treasure_scroll.glb": "eb33a6c1590f57d80d41ac24bfb2fb3f2ca46dd31b3e6120c28d962bb6d59116",
+    "item_whetstone.glb": "e379cd88ae304f407a3f472ccb408930c592159c1b6fa6d17230f0d931682d2a",
+    "item_wooden_bucket.glb": "5eea10cfece9921ba0f0ad726328f30e9c0ebf0b16a6d441c851c4a792abf22e",
+    "mage/human_female.glb": "2dbff67ff0a437a347373eded4b5d548872d62eb5e1d2bc5a09188d89d079062",
+    "mage/human_female_regular.glb": "72720dd07de238e94f1c35b9a4c3d08a614c143663bd45037da890e8a5ebd20b",
+    "mage/human_female_teen.glb": "c0f41028ab3659fb16542d6500966fc1f2b70ba52a669cfd56aedeaf32c1fa73",
+    "mage/human_male.glb": "d8cc0aee26f358a51c13bb9526927c3566b431a74fc1699eb38c01883f44c092",
+    "mage/human_male_regular.glb": "3382aa692c6481ec72904b099c9337e2870716f790667731bc67429dd3f09143",
+    "mage/human_male_teen.glb": "ba6f8b7cdf8ad30576726fe6d4c90638eca32bd8267bca649af2080571b7a0e2",
+    "monster_ancientDragon.glb": "2eb7f4a9702dd4936376c3029835b474fd23626302661d3dd4a94bf439e01cce",
+    "monster_bull.glb": "fb9fbe514bef03ead7c2e799bedcbb0cb78281919bfdd5d66b2429c8d4a67573",
+    "monster_demon.glb": "e201fdede4c0c18c08ac2a1ddc7b10a48558f5c01f5ac94c1dda4860c57ca0d8",
+    "monster_demonAzure.glb": "d0e2f0f9d2d6a94a6401851a1292700e74f37d9bde721b4f7cc0153030af7293",
+    "monster_dragonYoung.glb": "210030680c10b3068f3f3664be4579cd648c63297de678592453d1e3e3c84b87",
+    "monster_ghost.glb": "2342833c1545124a55bd2ab0a7eb1e44eba1e8be33b9ddb26e08eb8795219bee",
+    "monster_mushroom.glb": "568043bfecaceeba880facac162f5ec157712fae9347452da84d0e3003d54e2c",
+    "monster_mushroomBloom.glb": "6d1fea52557eb5f00e6ea4e11954e15748a1d38c4cc13bc85c4ff87150b31d67",
+    "monster_mushroomKing.glb": "10a27e891505e3e93ee233285e2fbe5a7380acfde319576a1503957a8f3925cb",
+    "monster_skullGhost.glb": "aa71462dd500b696783a9c59d1cdefa6b3390f67b70aa6a29b396e9be4c8553c",
+    "monster_slime.glb": "3c22e444563072820ecc0e5446988ee782528884a50fdd09e1a8a2127f70bbee",
+    "monster_slimeRose.glb": "bc43a72a256c33edc2c6f43e54217094f2602e863f9918ed431313c6bbe1ebfd",
+    "monster_slimeThorn.glb": "e5350a8351f07ca0face9e57792c03c6d0de6a0ff90ad05007b82ca94e083c12",
+    "monster_wolf.glb": "0a278605494a25dc32ee3fb6a1b3db284203398f5063f57410c1616d25d0b967",
+    "nature/plants.glb": "e533141de4aac60b7afa34a2dced168e353a8f752bd96c4d7b9a9b0f386cc75b",
+    "nature/rocks.glb": "94657bbe1f3746706733dbb2facf3879a09379f4ec325a153708dbaced2ee4e0",
+    "nature/trees.glb": "3809fc4d5f24404e5339cc31e17a6987345d9fe97a95920c67b7424c8746d09c",
+    "outfits-v2/female_knight.glb": "bcbe758f4d6e668ffb965df990b49d8c23fde668d000a3af7a414442eb019f00",
+    "outfits-v2/female_mail.glb": "1a89ec77526fa5a8d143c4b71c069fd5272bf670ff1318f21c56b07be177c3d2",
+    "outfits-v2/female_peasant.glb": "b204626b86c3216279b660c8c1e7e7f7b27c4517c754fb2d80febb10f5a5cdef",
+    "outfits-v2/female_ranger.glb": "f028e6015662c8f3b6b50273c5a6393d083cb98ed83c08b2b498f0b6303b97cf",
+    "outfits-v2/female_wizard.glb": "6334dd1d2fea866385a8d71eb2d0d87356784986a280e4fbc0df0a517a5874e3",
+    "outfits-v2/male_knight.glb": "8e5c32d06398acb295a708e44ff3c52987de88d7338be02ec55d96d87e7ddb2a",
+    "outfits-v2/male_mail.glb": "85bf9ef26efc9b217f548db16d8ec8de51c549ddcfbd9099bb02d8cf01e903b9",
+    "outfits-v2/male_peasant.glb": "e1e806ecca201d3cc85fe6bfa35e9f212cd86691a261956be0ab6e355c881e2f",
+    "outfits-v2/male_ranger.glb": "83724a5aa22549426f83d559849410c857c90ae2f0083f2456126838efb2ac57",
+    "outfits-v2/male_wizard.glb": "b93867ef74479ef8ea2e81c662c35d5048149c960238f3e51edcd5cc5c82f13d",
+    "props/camp.glb": "5c78d53339c0a50d463caf7c67628558df9fe11313e551c1b233b6a3c356bb21",
+    "props/core.glb": "200f23707b8572e3092b16d6a4ca50fa4fa2e50ff5e9dcfa94da7033d8034170",
+    "props/market.glb": "83b9cd326ed6f53797271a9ec43fdb37139e9d8b5651436a8af6de23e23c9093",
+    "props/smith.glb": "f1ca6572631a29eec05782ed7208dfbb26308f171488384f573dc64042ce8ef4",
+    "quest_contract_stand.glb": "e86d65486069878a7e6994ba755eefd51ec984061229edfc7c7694962fa3477a",
+    "quiver.glb": "a2917fe700857683e866648db76a90c317a61f81e8d85fb193238a851242a081",
+    "village/exteriors.glb": "025fa6156a8ce7cd41caaf6552ac97e45ce1d6842482e2f929bab7bfbfac077a",
+    "village/interiors.glb": "4963f0bbee8986006d576232c0f4165ec00073715e87e248db14c2f3bf8a1ead",
+    "combat/staff/human_male_regular.glb": "9306957c0def7ca26cbf78070bc8fbd54cf75d27c1fc213b9dfdc11d67c2bef3",
+    "combat/staff/human_female_regular.glb": "5d5efb4633276df2b981acdf1b722790d1027bcf5a71d0d71147032711fd21a7",
+    "combat/staff/human_male_teen.glb": "d03bd20b2a70047dbe9ef321b7405af2e7585e6f2eeae363fb49d4f1be8d6e7f",
+    "combat/staff/human_female_teen.glb": "e64c0a41ffedf84251ebb50a583bfd942fceb8b03c64790c0e978531da012c60",
+    "combat/staff/human_male.glb": "d842a6ccd14b47a5c1f81e369f74a95070809fbc884b487e4a7c4996a6712c52",
+    "combat/staff/human_female.glb": "7f6a92af9981740f98b553ad240b09892f551fd7ed5fe6abbb194f035369cd06",
+    "combat/two-hand/human_male_regular.glb": "6663fe9f252e9b40b4ca0b3d8e820db417c90523c53d09fbfc5ebbc2e4048f3b",
+    "combat/two-hand/human_female_regular.glb": "9e43e6ecf635ccc61eaef210bca93912dc33bb8c83381ae0ab6ec5def04eabf4",
+    "combat/two-hand/human_male_teen.glb": "fb80c7987ea7278ca138693987c4a33a51388ba4f2bc407f6a2841885babf4a8",
+    "combat/two-hand/human_female_teen.glb": "2f9d769d2590cb66374e257e5b146570bce66daad956ab786e49a419fca8d088",
+    "combat/two-hand/human_male.glb": "8750718b1ff8ba8367848550592b2aa5c248ba83dbbdfbfab78bf6a71a4c5ad4",
+    "combat/two-hand/human_female.glb": "7f8d030b9c01833b7d8ef36f96ca2042c926b036d612c150021c57cb2eabff22"
+  },
+  "legacy": {
+    "human_female.glb": "96d6f150bef7b91459d9ece52b68d7c2f8c28e89906a3fe596c041d5e0f5944a",
+    "human_female_regular.glb": "1efa526dbfb8e9b9290f63d2fb3363996bb110dd13eaabac00c53d3203803f5d",
+    "human_female_teen.glb": "868a6ddc4e387f30b27e6451b60b61eb965f1169d8da87a7d6e0537fa61eac1e",
+    "human_male.glb": "65c396bddaddc59e9cec390f11d186716ae5e6d7eaa7779d0df873ea47e02853",
+    "human_male_regular.glb": "88af951e2dca96d8db8944ee45e681d2f05ed48cf42d6c45f5366fba577653c7",
+    "human_male_teen.glb": "6cd68267a231ec10a66f0939f115ea4bd8c3564c24d4871711195790a94e2d28",
+    "outfits/female_peasant.glb": "76684b945e5091d20dbb232636469ed8a492a34201a9408bcad4747c061cf722",
+    "outfits/female_ranger.glb": "f028e6015662c8f3b6b50273c5a6393d083cb98ed83c08b2b498f0b6303b97cf",
+    "outfits/male_peasant.glb": "e1e806ecca201d3cc85fe6bfa35e9f212cd86691a261956be0ab6e355c881e2f",
+    "outfits/male_ranger.glb": "83724a5aa22549426f83d559849410c857c90ae2f0083f2456126838efb2ac57"
+  },
+  "hair": {
+    "balding-teen": {
+      "input": "Universal Base Characters[Source]/Hairstyles/Origin at 0/glTF (Godot)/Hair_Balding_Teen.gltf",
+      "inputSha256": "5e3d795343e9dda1bf04ed363642da3689c1abc0b8ad484c4df825a2f77fa185",
+      "source": "人物/发型/男/Hair_Balding_Teen.glb",
+      "sourceSha256": "de85b6d6bf425de97682c28dfd94a06a749fcd135b5ba40a033fba317d9ea7eb"
+    },
+    "balding": {
+      "input": "Universal Base Characters[Source]/Hairstyles/Origin at 0/glTF (Godot)/Hair_Balding.gltf",
+      "inputSha256": "2e6b9f3c988a1c875343b36e8fb0552235ab06a8917b148fb02e855698770baa",
+      "source": "人物/发型/男/Hair_Balding.glb",
+      "sourceSha256": "e397e68a3fc0639cc921bb489d47cc10dd9ec488b12324217a24fb9c1ee7fd0c"
+    },
+    "beard-teen": {
+      "input": "Universal Base Characters[Source]/Hairstyles/Origin at 0/glTF (Godot)/Hair_Beard_Teen.gltf",
+      "inputSha256": "d5e11af451bfebf6f3e221496566583a701b8b9d3f89e4c4848731226a2fb35d",
+      "source": "人物/发型/男/Hair_Beard_Teen.glb",
+      "sourceSha256": "9df92b301fef4e123ae6fd4b2d1310ab5e8179705514bc9022c021d8b8fb334f"
+    },
+    "beard": {
+      "input": "Universal Base Characters[Source]/Hairstyles/Origin at 0/glTF (Godot)/Hair_Beard.gltf",
+      "inputSha256": "c91ef54606aad25a9d1191deaba90cb411c0067d8cef262b2f4819f242e5b365",
+      "source": "人物/发型/男/Hair_Beard.glb",
+      "sourceSha256": "e1add3f12a53d960b028172dd69fade693a2add45d289816b2a991f99c2334db"
+    },
+    "bob-teen": {
+      "input": "Universal Base Characters[Source]/Hairstyles/Origin at 0/glTF (Godot)/Hair_Bob_Teen.gltf",
+      "inputSha256": "7ae0326891ddae329d00952ded8f015016135103e9f5a5db6886cc37275b2276",
+      "source": "人物/发型/女/Hair_Bob_Teen.glb",
+      "sourceSha256": "6c1cebd65dcf7a1d8c2cfb730ccd1b5162be53dc3e089888deca943229e7917c"
+    },
+    "bob": {
+      "input": "Universal Base Characters[Source]/Hairstyles/Origin at 0/glTF (Godot)/Hair_Bob.gltf",
+      "inputSha256": "c23abbbbed2db16a598fd4036033becde4ca655a0541c2acd85858a9ad420e88",
+      "source": "人物/发型/女/Hair_Bob.glb",
+      "sourceSha256": "8fcd637fa03b3e8070ac67f4131c3b78bb97fa2df7c52580330b988f864bfd34"
+    },
+    "buns-teen": {
+      "input": "Universal Base Characters[Source]/Hairstyles/Origin at 0/glTF (Godot)/Hair_Buns_Teen.gltf",
+      "inputSha256": "d0e98de622625a2c17b2410d6478afb56f1324e6f71c81db328867a4f0975b93",
+      "source": "人物/发型/女/Hair_Buns_Teen.glb",
+      "sourceSha256": "9a665c7a8f20c1a21cfd14c3995421495f9f8ae68a1ac3e3b09c03a9d941f8fb"
+    },
+    "buns": {
+      "input": "Universal Base Characters[Source]/Hairstyles/Origin at 0/glTF (Godot)/Hair_Buns.gltf",
+      "inputSha256": "2bb3593575e21c9af39a53e48c42c1314b0a894e9577f3f14abffcb145cd56c5",
+      "source": "人物/发型/女/Hair_Buns.glb",
+      "sourceSha256": "a5ab46390148fa5bf2afec75faf4d06d0bbef4c56b450c5e13ce524deabe0b56"
+    },
+    "buzzed-teen": {
+      "input": "Universal Base Characters[Source]/Hairstyles/Origin at 0/glTF (Godot)/Hair_Buzzed_Teen.gltf",
+      "inputSha256": "f9e6c0415987f14787d0558231327b70d333297d6b9b05a22d22a065f5ab9f81",
+      "source": "人物/发型/男/Hair_Buzzed_Teen.glb",
+      "sourceSha256": "87a74c8aa3c026b476a48faadf6a56fc6cd9acae8319fc335c5ad451be6da714"
+    },
+    "buzzed": {
+      "input": "Universal Base Characters[Source]/Hairstyles/Origin at 0/glTF (Godot)/Hair_Buzzed.gltf",
+      "inputSha256": "43752a4c8f2464eb2494a8ab179bf7ad237638a3d47fb3de0a38361db40e1451",
+      "source": "人物/发型/男/Hair_Buzzed.glb",
+      "sourceSha256": "b24897a54e65e362c61fcc235c16611fdc07edcbb8bf521338af8b23ce22fa98"
+    },
+    "buzzed-female-teen": {
+      "input": "Universal Base Characters[Source]/Hairstyles/Origin at 0/glTF (Godot)/Hair_BuzzedFemale_Teen.gltf",
+      "inputSha256": "d6ba5881c51c0bba31801ebf77024ac276ad203086534bb157a8462c146d9e94",
+      "source": "人物/发型/女/Hair_BuzzedFemale_Teen.glb",
+      "sourceSha256": "8770c119dea716f242f0c9cec237c5eea46825ddc86b992779f3d8a9a348b6b9"
+    },
+    "buzzed-female": {
+      "input": "Universal Base Characters[Source]/Hairstyles/Origin at 0/glTF (Godot)/Hair_BuzzedFemale.gltf",
+      "inputSha256": "3f30e5a7b0fc6d04d2980a4e937cc5e4b03ca923c9247869168ef13e1b40b747",
+      "source": "人物/发型/女/Hair_BuzzedFemale.glb",
+      "sourceSha256": "14d4627deb71f6eb1c8b31eed266aee927d397c708e6c2861f47a8a90c8bd18e"
+    },
+    "dreads-teen": {
+      "input": "Universal Base Characters[Source]/Hairstyles/Origin at 0/glTF (Godot)/Hair_Dreads_Teen.gltf",
+      "inputSha256": "b1ef187a07c9e059eccd88a107ef3dd039e39e95e847a3b8aeb1394fa81df874",
+      "source": "人物/发型/男/Hair_Dreads_Teen.glb",
+      "sourceSha256": "607a57bd3f3e5db72bc337d0ffd680467a4f6d5340dfbdd950f2b46c93974b35"
+    },
+    "dreads": {
+      "input": "Universal Base Characters[Source]/Hairstyles/Origin at 0/glTF (Godot)/Hair_Dreads.gltf",
+      "inputSha256": "0e304e927eca2c7cdbcf995d91f5cbc6540d8c08191f6c7f49ce88611e34c86e",
+      "source": "人物/发型/男/Hair_Dreads.glb",
+      "sourceSha256": "c6bd4d59dc3c1cd0c0d66b0167e52a6a07769117f047ff1a6cb3730c282ed33c"
+    },
+    "long-teen": {
+      "input": "Universal Base Characters[Source]/Hairstyles/Origin at 0/glTF (Godot)/Hair_Long_Teen.gltf",
+      "inputSha256": "a8f3586bf23dee5e6cd4768517dd89a95174651cac38302840418e8642064e37",
+      "source": "人物/发型/女/Hair_Long_Teen.glb",
+      "sourceSha256": "05ec175c8a992f54cde6188d2fea304118a7b8d898a1acaa82d71d652fb7ff5c"
+    },
+    "long": {
+      "input": "Universal Base Characters[Source]/Hairstyles/Origin at 0/glTF (Godot)/Hair_Long.gltf",
+      "inputSha256": "94500e2e37e09efc8b8b920b8c6437ef1c76ca35863992b82d0d5de6e77122e9",
+      "source": "人物/发型/女/Hair_Long.glb",
+      "sourceSha256": "6302a0626f1d4b6f3132aea829a349018d3b42a5e3fc934aee5e948437b6b904"
+    },
+    "long-dreads-teen": {
+      "input": "Universal Base Characters[Source]/Hairstyles/Origin at 0/glTF (Godot)/Hair_LongDreads_Teen.gltf",
+      "inputSha256": "95e8c20228ddfdafd27b938c837436efe6646bf686752c00a078f39417baf93e",
+      "source": "人物/发型/女/Hair_LongDreads_Teen.glb",
+      "sourceSha256": "1e12a9d56cc12e8adc1020440adb3e1d37f8ecde4281505d3c17442665b1d01f"
+    },
+    "long-dreads": {
+      "input": "Universal Base Characters[Source]/Hairstyles/Origin at 0/glTF (Godot)/Hair_LongDreads.gltf",
+      "inputSha256": "19b5d935d55bd2091c57e8011b15e37e9e87def7d3df933f2f9e2a1699122e01",
+      "source": "人物/发型/女/Hair_LongDreads.glb",
+      "sourceSha256": "4d0e190383fa3a2e96989e3c768f32052d37ae601d8f1c59f7148fa64433e608"
+    },
+    "mohawk-teen": {
+      "input": "Universal Base Characters[Source]/Hairstyles/Origin at 0/glTF (Godot)/Hair_Mohawk_Teen.gltf",
+      "inputSha256": "22a6f80d8ed1291dbc32964e6e628cc96e5d081c3cbe6ad0dbed6af1a251e458",
+      "source": "人物/发型/男/Hair_Mohawk_Teen.glb",
+      "sourceSha256": "b15532b169a739666549d6a5b24a8a49eb342b26bc4471ba6eb4055b4aebfbf8"
+    },
+    "mohawk": {
+      "input": "Universal Base Characters[Source]/Hairstyles/Origin at 0/glTF (Godot)/Hair_Mohawk.gltf",
+      "inputSha256": "1402c68d34c315cbe3d8d1066450fa1434663f00fa8988df3c7c7a00f5a3b229",
+      "source": "人物/发型/男/Hair_Mohawk.glb",
+      "sourceSha256": "5c001dc2d2214ec2eb3c5477b742e3a32290f6f2b26786dc5add9e5af8aa70c2"
+    },
+    "moustache-teen": {
+      "input": "Universal Base Characters[Source]/Hairstyles/Origin at 0/glTF (Godot)/Hair_Moustache_Teen.gltf",
+      "inputSha256": "1bd96cea3c585a1446d782fe70b69e9ec9431079fd0e38718a9cbd9de7db0d14",
+      "source": "人物/发型/男/Hair_Moustache_Teen.glb",
+      "sourceSha256": "28f52587317157bbb8632caade813d97605c2143b1deeeba5207ba62f04452b5"
+    },
+    "moustache": {
+      "input": "Universal Base Characters[Source]/Hairstyles/Origin at 0/glTF (Godot)/Hair_Moustache.gltf",
+      "inputSha256": "c5188a5d4bc49e190120c7faf0f6d6e14288f254354aad034d52fe2ae697b3e2",
+      "source": "人物/发型/男/Hair_Moustache.glb",
+      "sourceSha256": "92c5c94037dbee95e293ae9d6f17427fa6ea08e0014a40a4d701d630a967f660"
+    },
+    "mutton-chops-teen": {
+      "input": "Universal Base Characters[Source]/Hairstyles/Origin at 0/glTF (Godot)/Hair_MuttonChops_Teen.gltf",
+      "inputSha256": "8ed05a858df1a089d40eeb034f96b2c043ca703f9f06ffcc12455583f7f66e59",
+      "source": "人物/发型/男/Hair_MuttonChops_Teen.glb",
+      "sourceSha256": "0fa61ff200c676f7236f13e0efba51f18090f1bd795fc2a71fd01c82c517f600"
+    },
+    "mutton-chops": {
+      "input": "Universal Base Characters[Source]/Hairstyles/Origin at 0/glTF (Godot)/Hair_MuttonChops.gltf",
+      "inputSha256": "8f710321206bc0964463c60477d178e7cb150c9358a611081ccd93c26df7e6e7",
+      "source": "人物/发型/男/Hair_MuttonChops.glb",
+      "sourceSha256": "6e3a61cbb6205007804219fee2e564a47d59df756629cad25874892be8b31f80"
+    },
+    "ponytail-2-teen": {
+      "input": "Universal Base Characters[Source]/Hairstyles/Origin at 0/glTF (Godot)/Hair_Ponytail_2_Teen.gltf",
+      "inputSha256": "824ce1a184dcc59ef9a280e5b4ae4288a9fd4b9da5c692721d28fcd912a9bcb4",
+      "source": "人物/发型/女/Hair_Ponytail_2_Teen.glb",
+      "sourceSha256": "2fd2ae825f497f83f3543983a3e5494d86aca5b21ca7bf88cf4da6e7141c9265"
+    },
+    "ponytail-2": {
+      "input": "Universal Base Characters[Source]/Hairstyles/Origin at 0/glTF (Godot)/Hair_Ponytail_2.gltf",
+      "inputSha256": "267a7f554faf5eb36654b6c5e4c924137ea862be8da48b1714e897e74c775af2",
+      "source": "人物/发型/女/Hair_Ponytail_2.glb",
+      "sourceSha256": "44578b7828b807eea6af67a3f004f222e222a5d90651255bfac4042598dcf165"
+    },
+    "ponytail-teen": {
+      "input": "Universal Base Characters[Source]/Hairstyles/Origin at 0/glTF (Godot)/Hair_Ponytail_Teen.gltf",
+      "inputSha256": "d81020cdeccf17c72d4b5e8a88188e5cbf45fd6df0148520ca38b9d47ec7b989",
+      "source": "人物/发型/男/Hair_Ponytail_Teen.glb",
+      "sourceSha256": "a13922b7e2f00e5eb31ae7ecd2dae5d997e19e8bf45f1bf66385fc2d15d263f6"
+    },
+    "ponytail": {
+      "input": "Universal Base Characters[Source]/Hairstyles/Origin at 0/glTF (Godot)/Hair_Ponytail.gltf",
+      "inputSha256": "c5f152cd232734f08776243f0e0e3d2406cb18df503eddaefea0cbaa1407fc8c",
+      "source": "人物/发型/男/Hair_Ponytail.glb",
+      "sourceSha256": "e29d1ca5be13166f8d97029e30a4650ac947fb9fd12f9b67ba90830192364c30"
+    },
+    "simple-parted-teen": {
+      "input": "Universal Base Characters[Source]/Hairstyles/Origin at 0/glTF (Godot)/Hair_SimpleParted_Teen.gltf",
+      "inputSha256": "f58c2c852db00736674897132154c7734a45f008e09410228aa0449b346c5ce8",
+      "source": "人物/发型/男/Hair_SimpleParted_Teen.glb",
+      "sourceSha256": "7a5858e5e5137224b29f5fc411bf74140969ef9d518876187b6e28b4f7666900"
+    },
+    "simple-parted": {
+      "input": "Universal Base Characters[Source]/Hairstyles/Origin at 0/glTF (Godot)/Hair_SimpleParted.gltf",
+      "inputSha256": "ce6c666d00bcca2baa0c58d0442505f90f8feff952592effc4697a2341e9e56d",
+      "source": "人物/发型/男/Hair_SimpleParted.glb",
+      "sourceSha256": "85eb7d6e79248f3e48fce1886b025c9cb857a191ace1ae068af519db67b9bd85"
+    },
+    "slick-back-teen": {
+      "input": "Universal Base Characters[Source]/Hairstyles/Origin at 0/glTF (Godot)/Hair_SlickBack_Teen.gltf",
+      "inputSha256": "70f2fecb8d47dc01e6a9a1f52a46baf3a3aef3a652c64cff5da1df8fa7b1a600",
+      "source": "人物/发型/男/Hair_SlickBack_Teen.glb",
+      "sourceSha256": "041a8b295281bd5f1ba64f79453f0f666312048deee20a82c9945be009731823"
+    },
+    "slick-back": {
+      "input": "Universal Base Characters[Source]/Hairstyles/Origin at 0/glTF (Godot)/Hair_SlickBack.gltf",
+      "inputSha256": "e72dcb0ae281f83cae609dc0edb74d8e3616b2b5aec9fced8a448245e8037e48",
+      "source": "人物/发型/男/Hair_SlickBack.glb",
+      "sourceSha256": "6d34b58a1f704d57e7592375d9ac2148afbb62bc82b06e65a591c446cea1b9f2"
+    }
+  },
+  "candle": {
+    "before": "015ba69e6049f3a4239de388e7fcf56019ed837f5b7c43c014eb6422b2871622",
+    "normals": [
+      [
+        115,
+        15518,
+        -19429,
+        -21353
+      ],
+      [
+        117,
+        -15518,
+        -19429,
+        -21353
+      ],
+      [
+        207,
+        -10131,
+        27894,
+        13915
+      ],
+      [
+        218,
+        0,
+        28471,
+        -16287
+      ],
+      [
+        227,
+        0,
+        28471,
+        -16287
+      ],
+      [
+        334,
+        29369,
+        9747,
+        10837
+      ],
+      [
+        345,
+        29369,
+        9747,
+        10837
+      ],
+      [
+        371,
+        -24752,
+        -16159,
+        -14171
+      ],
+      [
+        439,
+        26740,
+        4424,
+        -18403
+      ],
+      [
+        442,
+        26740,
+        4424,
+        -18403
+      ],
+      [
+        493,
+        -128,
+        -1474,
+        -32703
+      ]
+    ]
+  }
+}

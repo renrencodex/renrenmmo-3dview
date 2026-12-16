@@ -47,7 +47,7 @@ material-store/
   …其他原库文件
 material-store-extend/
   manifest.json
-  game-preview/    63 个模型、82 张贴图和图标、equipment.json
+  game-preview/    96 个模型、82 张贴图和图标、equipment.json
   audio/           catalog.json 和 95 条 MP3、WAV
   thumbnails/      1,453 张 WebP
 generated/         Git 维护的动作库、持盾数据和横移数据
@@ -65,7 +65,7 @@ npm start
 
 ### 制作和更新扩展包
 
-**从旧版迁移**时，在保留旧目录和原库的制作机执行 `npm run extend:prepare`。命令从 `generated/game-preview/`、`.material-work/audio/listen/` 和 `.material-work/thumbnails/` 补齐缺少的分组，保留旧文件和已安装的新分组。旧缩略图按当时的原库绝对路径和修改时间匹配，匹配不上时用下面的生成器重建。运行服务只读新目录。
+**从旧版迁移**时，旧包若缺少静态发型和烛台，先运行 `npm run generate:preview -- /游戏仓库绝对路径`，再在保留旧目录和原库的制作机执行 `npm run extend:prepare`。命令从 `generated/game-preview/`、`.material-work/audio/listen/` 和 `.material-work/thumbnails/` 补齐缺少的分组，保留旧文件和已安装的新分组。旧缩略图按当时的原库绝对路径和修改时间匹配，匹配不上时用下面的生成器重建。运行服务只读新目录。
 
 **从头制作**时，先完成[游戏装备导出](#四职业预览)和[音频制作与同步](#七桥之声)。在图鉴根目录依次执行以下命令。单独更新一组时，只需执行对应的生成命令，再校验和打包。
 
@@ -406,6 +406,40 @@ python scripts/audio/preview.py
 2. 在本库执行 `npm test` 和 `npm run build`，在游戏仓库执行 `pnpm typecheck`、`pnpm test` 和 `pnpm build`。涉及原始素材时另运行 `npm run materials:verify`。在两边使用相同体型、装备、动作和画质核对受影响的效果，重点检查挂点、动作时序和材质细节。
 3. 每次新增、修改、替换或删除素材，都在[新增素材记录](新增素材记录.md)中按日期倒序登记。区分第三方原版、原创素材、修改素材和独创性汇编，注明来源及[版权协议](版权协议.md)适用范围。记录两仓同步情况、验证命令和结果，未完成的检查标为待验证。提交时两仓分别包含对应源码、受跟踪的生成物、清单和文档，原始素材和本地预览贴图继续由 Git 忽略。
 
+### 游戏模型基准
+
+`generated/game-baseline.json` 按游戏相对路径记录当前使用的 178 份 GLB 和 10 份旧路径兼容 GLB。前者包含 12 份本地持械动作。兼容模型仅查摘要。32 份静态发型及黄铜烛台的成品由扩展包提供，进入「素材浏览」打开相应素材的「详情」，切换「原始素材」和「游戏成品」。没有对应成品时保留原素材预览。五个盾牌的完整精度握点保存在 `generated/shield-grips.json`。
+
+在图鉴根目录执行日常核对。需要基础库、游戏的持械动作包、职业装配快照和对应的图鉴扩展包。先在游戏仓库根目录用 `npm --prefix tools/models install --no-package-lock` 安装模型工具依赖。最后一步在原始工程齐全的制作机执行，重建当前使用的全部游戏模型并逐字节比对。
+
+请指向可信的游戏仓库。`--check` 与 `--record` 都会调用该仓库的 `tools/models/build-items.mjs`，在游戏的 `test/` 下创建临时目录，从只读基础库的 Pro 版原件独立生成烛台参照，完成后清理。日常核对会重新计算法线差异，即使不传参照文件也能查出校准记录缺失或错误。
+
+```bash
+GAME=/root/workspace/default
+npm run baseline -- "$GAME" --check
+npm run generate:preview -- "$GAME" --check
+python3 scripts/verify-reference.py "$GAME"
+npm run generate:labels -- --check
+(cd "$GAME" && MATERIAL_ORIGINALS=/root/workspace/material-archive-20261213 node tools/models/check-baseline.mjs)
+```
+
+**更新基准**会把游戏当前文件的摘要登记为新标准。先检查差异并在两仓同步来源和制作规则，确认需要接受这组游戏成品后再执行。发型有意变更时，先按游戏 README 的「试做和采用新发型」从原始工程生成并预览候选，用 `--accept-hair` 复核并采用。模型变化涉及装备或图标时，先完成[四职业预览](#四职业预览)中的游戏导出。
+
+登记时必须传入未校准的 Pro 版烛台，禁止直接传入游戏成品。脚本逐字节核对传入文件和本次独立生成的参照，随后只提取参照与游戏成品之间的顶点法线差异。参照不一致、模型结构或其他通道不同都会中止，旧基准保持不变。
+
+```bash
+GAME=/root/workspace/default
+mkdir -p "$GAME/test"
+WORK=$(mktemp -d "$GAME/test/baseline.XXXXXXXX")
+node "$GAME/tools/models/build-items.mjs" "$PWD/material-store" "$WORK" --candle-reference
+npm run baseline -- "$GAME" --record "$WORK/candle-reference.glb"
+npm run generate:preview -- "$GAME"
+npm run extend:verify
+npm run extend:pack
+```
+
+重新执行日常核对。同步更新[游戏素材对照表](游戏素材对照表.md)和 [Excel](游戏素材对照表.xlsx)，执行 `npm run generate:labels` 生成搜索索引。`verify-reference.py` 只用 Python 3 标准库，不带参数时比对两份表的目录、数据、筛选范围和跳转目标，传入游戏目录时还会核对装备快照中的名称、男女款模型、服装节点和反查关系。
+
 ## 开发验证
 
 项目代码位置和按模块运行测试的方法见 [AGENTS.md](AGENTS.md)。首次使用已附带的动画库时可直接预览。修改动画源码后，按需运行对应生成器。命令会覆盖各自目录的 GLB 和清单。
@@ -435,7 +469,7 @@ python scripts/audio/preview.py
 
 各职业都有六套防具和六种体型。五件拾荒者防具共用，去重后共 258 件。复制的链接包含当前职业、体型、动作和各槽位的物品 ID。原有的性别、弓阶位和技能参数仍可用，例如[女游侠使用裂隙追风弓连射](http://localhost:4173/?view=professions&kind=bow&sex=female&tier=7&skill=flurry)。旧版战士持物示例对应游戏同类装备，原始动作道具仍在人物搭配里预览。关联音效打开后需手动试听。
 
-游戏离线导出使用已安装的 pnpm 工作区依赖和 `tools/models` 依赖。装备快照由游戏的物品、职业、套装、图标和穿戴逻辑生成。图鉴核对发布文件摘要，按固定白名单把 63 个模型、34 张图标和 `equipment.json` 写入本机 `material-store-extend/game-preview/`。预览服务不挂载游戏目录。缺少完整包时仍可自由搭配原始人物与服装，普通手持只提供有挂点数据的装备。
+游戏离线导出使用已安装的 pnpm 工作区依赖和 `tools/models` 依赖。装备快照由游戏的物品、职业、套装、图标和穿戴逻辑生成。图鉴核对发布文件摘要，按固定白名单把 63 个职业模型、32 个静态发型、1 个黄铜烛台、34 张图标和 `equipment.json` 写入本机 `material-store-extend/game-preview/`。预览服务不挂载游戏目录。缺少完整包时仍可自由搭配原始人物与服装，普通手持只提供有挂点数据的装备。
 
 设置 `GAME` 为游戏仓库的绝对路径。在图鉴根目录执行下列步骤。更新模型或接缝时先重建职业素材，仅更新游戏物品表时可从导出装备快照开始。
 

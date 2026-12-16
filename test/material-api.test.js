@@ -487,3 +487,24 @@ test('装备与道具分开索引，只允许固定的职业预览文件', async
     assert.equal((await request(url)).status,403);
   }
 });
+
+test('详情只在安装对应成品时提供切换，成品沿用同源预览限制', async () => {
+  const headers = { 'sec-fetch-site':'same-origin', 'sec-fetch-dest':'empty' };
+  for (const [source,file] of [['人物/发型/女/Hair_Bob.glb','hair_bob.glb'],['道具/照明与炉火/CandleStick.glb','item_candle.glb']]) {
+    const data = JSON.parse((await request('/api/assets?path=' + encodeURIComponent(source))).body);
+    const item = data.items.find(a => a.path === source);
+    if (!item) continue;
+    const url = assetUrl('@preview/' + file);
+    const result = await request(url,'GET',headers);
+    if (result.status === 404) {
+      assert.equal(item.gamePath,undefined);
+      continue;
+    }
+    assert.equal(result.status,200);
+    assert.equal(item.gamePath,'@preview/' + file);
+    assert.equal(decode(result.body).json.asset.version,'2.0');
+    assert.equal((await request(url)).status,403);
+    assert.equal((await request(url+'?download=1','GET',headers)).status,403);
+  }
+  assert.equal((await request(assetUrl('@preview/hair_fake.glb'),'GET',headers)).status,404);
+});

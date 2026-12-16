@@ -37,3 +37,21 @@ export const equipmentIcons = [
   'quaternius-outfits-v2.webp', 'quaternius-weapons.webp', 'sword.webp',
 ];
 export const equipmentFiles = [...equipmentModels.map(file => file.split('/').at(-1)), ...equipmentIcons];
+
+// 只接受游戏已使用的静态发型与烛台。扩展清单和游戏目录均不能扩大这份名单。
+const hairFamilies = [
+  'balding','beard','bob','buns','buzzed','buzzed-female','dreads','long','long-dreads','mohawk',
+  'moustache','mutton-chops','ponytail','ponytail-2','simple-parted','slick-back',
+];
+export const referenceModels = [
+  ...hairFamilies.flatMap(id => ['hair/' + id + '.glb', 'hair/' + id + '-teen.glb']),
+  'item_candle.glb',
+];
+export const referenceName = file => file.replace('/', '_');
+export function gameReference(source) {
+  if (source === '道具/照明与炉火/CandleStick.glb') return 'item_candle.glb';
+  const name = source.match(/^人物\/发型\/[男女]\/Hair_(\w+)\.glb$/)?.[1];
+  if (!name) return;
+  const file = 'hair/' + name.replace(/([a-z0-9])([A-Z])/g, '$1-$2').replaceAll('_','-').toLowerCase() + '.glb';
+  if (referenceModels.includes(file)) return referenceName(file);
+}

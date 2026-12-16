@@ -1,7 +1,5 @@
 // 从随库维护的对照表编译，运行时不依赖游戏仓库或 Markdown 解析。
 import fs from 'node:fs';
-import { bows, mailParts } from './professions.mjs';
-import { bowNames } from '../src/lib/professions.js';
 
 const source = fs.readFileSync(new URL('../游戏素材对照表.md', import.meta.url), 'utf8');
 // 未在游戏对照表中单列的 UAL 片段，保留原片段 ID 以供代码检索。
@@ -31,7 +29,7 @@ for (const [id, name] of Object.entries(groups)) {
     for (const [direction, label] of Object.entries(directions)) motions[id + '_' + direction + '_Loop'] = name + ' · ' + label;
   }
 }
-const assets = {}, ids = {}, paths = {}, handSources = new Set();
+const assets = {}, ids = {}, handSources = new Set();
 function rows(heading) {
   const section = source.split('## ' + heading + '\n')[1]?.split('\n## ')[0];
   if (!section) throw Error('缺少对照表章节 ' + heading);
@@ -49,8 +47,8 @@ for (const table of ['主手与盾牌','背包道具','防具']) {
     ids[name] = id;
     if (table !== '防具') {
       if (table === '主手与盾牌' && /^(装备|道具)\/.+\.glb$/.test(path)) handSources.add(path);
-      paths[id] = path;
-      add(path, [name], [id]);
+      const role = id.startsWith('knight_') ? '骑士' : id.startsWith('bow_') ? '游侠' : '';
+      add(path, [name], [id, role]);
     }
   }
 }
@@ -60,7 +58,7 @@ function addOutfit(path, file, node) {
   (outfitSources[path] ??= {})[file] = node;
 }
 for (const [name,,model,node,,path] of rows('服装部件')) {
-  add(path, [name]);
+  add(path, [name], model.endsWith('_mail.glb') ? ['战士锁甲'] : []);
   addOutfit(path, model.split('/').at(-1), node);
 }
 for (const [, path, node, model, labels] of rows('素材反查')) {
@@ -68,24 +66,6 @@ for (const [, path, node, model, labels] of rows('素材反查')) {
   add(path, names, [node, model, ...names.map(name => ids[name])]);
 }
 for (const [name, id] of rows('通用动作')) if (id && !id.includes(' ')) motions[id] = name;
-for (const [i, [path]] of bows.entries()) {
-  handSources.add('装备/' + path + '.glb');
-  add('装备/' + path + '.glb', [bowNames[i]], ['游侠', 'bow_' + (i + 1), 'item_bow_' + (i + 1) + '.glb']);
-}
-// 游戏 equipmentModels 对骑士同阶装备去除 knight_ 前缀后复用近战模型。
-for (const [i, prefix] of ['见习','白银','铁壁','圣堂','黎明','龙誓','王庭'].entries()) {
-  for (const [kind, suffix] of [['blade','佩剑'], ['hammer','权锤']]) {
-    const id = kind + '_' + (i + 1);
-    if (!paths[id]) throw Error('缺少骑士装备来源 ' + id);
-    add(paths[id], [prefix + suffix], ['骑士', 'knight_' + id]);
-  }
-}
-for (const female of [false,true]) {
-  for (const [slot, parts] of Object.entries(mailParts(female))) for (const path of parts) {
-    add(path, [], ['战士锁甲']);
-    addOutfit(path, (female ? 'female' : 'male') + '_mail.glb', 'Outfit_' + slot);
-  }
-}
 const output = new URL('../server/labels.json', import.meta.url);
 const data = JSON.stringify({ assets, motions, handSources:[...handSources], outfitSources }, null, 2) + '\n';
 if (process.argv.includes('--check')) {

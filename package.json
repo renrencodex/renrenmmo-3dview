@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "generate:preview": "node scripts/import-preview.mjs",
+    "baseline": "node scripts/game-baseline.mjs",
     "generate:gaits": "node scripts/bake-gaits.mjs",
     "generate:axe": "node scripts/bake-axe.mjs",
     "generate:staff": "node scripts/bake-staff.mjs",

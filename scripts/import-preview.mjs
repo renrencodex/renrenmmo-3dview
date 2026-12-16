@@ -10,7 +10,7 @@ import { gameDirectory, readExtension } from '../server/extension.js';
 import { publishGroup } from './extension-output.mjs';
 import { characterIds } from '../server/characters.js';
 import { validateEquipment } from '../server/equipment.js';
-import { equipmentModels, equipmentIcons, channels, styles, previewFiles, groundFiles, professionModels, professionReferences } from '../server/preview-files.js';
+import { referenceModels, referenceName, gameReference, equipmentModels, equipmentIcons, channels, styles, previewFiles, groundFiles, professionModels, professionReferences } from '../server/preview-files.js';
 
 const root = fs.realpathSync(getMaterialRoot());
 const client = path.resolve(process.argv.slice(2).find(arg => arg !== '--check') ?? '../renrenmmo', 'packages/client');
@@ -127,6 +127,22 @@ for (const [relative, digest] of Object.entries(professions.sources)) {
 }
 if (professions.assets.length !== professionModels.length) throw Error('职业模型数量不符');
 const models = new Map();
+const baseline = JSON.parse(fs.readFileSync(path.join(generated, 'game-baseline.json')));
+for (const file of referenceModels) {
+  const name = referenceName(file);
+  const data = read(file);
+  verify(data, baseline.models[file], file);
+  const { json } = decode(data);
+  if ([...(json.buffers || []), ...(json.images || [])].some(entry => entry.uri))
+    throw Error('游戏参照模型引用外部文件 ' + file);
+  if (file.startsWith('hair/')) {
+    const entry = baseline.hair[path.basename(file, '.glb')];
+    if (!entry || gameReference(entry.source) !== name || entry.source.includes('..'))
+      throw Error('发型映射不匹配 ' + file);
+    verify(fs.readFileSync(path.join(root, entry.source)), entry.sourceSha256, entry.source);
+  }
+  models.set(name, data);
+}
 for (const name of [...professionModels, ...professionReferences]) {
   const data = read(name);
   if (professionModels.includes(name))
@@ -198,7 +214,10 @@ function replace(file, data) {
   fs.writeFileSync(next, data, {flag:'wx'});
   fs.renameSync(next, file);
 }
-replace(path.join(generated, 'shield-grips.json'), JSON.stringify(grips, (key, value) =>
-  typeof value === 'number' ? Number(value.toFixed(8)) : value, 2).replace(/\[\s+([-0-9.,\s]+)\]/g,
+replace(path.join(generated, 'shield-grips.json'), JSON.stringify({
+  characters: JSON.parse(JSON.stringify(grips.characters, (key, value) =>
+    typeof value === 'number' ? Number(value.toFixed(8)) : value)),
+  shields: grips.shields,
+}, null, 2).replace(/\[\s+([-0-9.,\s]+)\]/g,
   (_, values) => '[' + values.trim().replace(/,\s+/g, ', ') + ']') + '\n');
-if (!process.exitCode) console.log(check ? '已核对' : '已同步', models.size, '个职业模型及参照、', textures.size, '张预览贴图、', characterIds.length, '套持盾手型和', Object.keys(grips.shields).length, '个握点');
+if (!process.exitCode) console.log(check ? '已核对' : '已同步', models.size, '个游戏模型及参照、', textures.size, '张预览贴图、', characterIds.length, '套持盾手型和', Object.keys(grips.shields).length, '个握点');

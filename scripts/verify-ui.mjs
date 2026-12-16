@@ -161,6 +161,20 @@ try {
   assert.equal(await el('.atlas-nav a:visible').count(),4);
   console.log('三行素材、翻页回顶、中文检索、内置动作及关联链接通过');
 
+  for (const [path, name] of [['人物/发型/女/Hair_Bob.glb','hair_bob.glb'],['道具/照明与炉火/CandleStick.glb','item_candle.glb']]) {
+    await go('?view=assets&path=' + encodeURIComponent(path));
+    await ready();
+    if (!await page.getByRole('button',{name:'游戏成品'}).isVisible()) await choose('切换详情');
+    const response = page.waitForResponse(r => r.ok() && decodeURIComponent(r.url()).includes('@preview/' + name));
+    await choose('游戏成品');
+    await response;
+    await ready();
+    assert.equal(await page.getByRole('button',{name:'游戏成品'}).getAttribute('aria-pressed'),'true');
+    await choose('原始素材');
+    await ready();
+  }
+  console.log('发型和烛台的原件与游戏成品切换通过');
+
   await go('?view=audio&track=stepGrass&variant=2');
   await el('.sound-row').first().waitFor();
   assert.equal(await el('.sound-current').getAttribute('data-status'),'idle');

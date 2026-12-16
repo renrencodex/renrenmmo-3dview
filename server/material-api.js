@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { indexEquipment } from './equipment.js';
-import { equipmentFiles, previewFiles, groundFiles, professionFiles } from './preview-files.js';
+import { referenceModels, referenceName, gameReference, equipmentFiles, previewFiles, groundFiles, professionFiles } from './preview-files.js';
 import { gameDirectory, readExtension } from './extension.js';
 import { characterIds, characterLabels } from './characters.js';
 import { walk, indexTextures } from './material-files.js';
@@ -21,6 +21,7 @@ const legacyAnimationPath = 'Universal Animation Library[Pro]/Unreal-Godot/UAL1.
 const axeDirectory = fileURLToPath(new URL('../generated/animations/TwoHandAxe/', import.meta.url));
 const staffDirectory = fileURLToPath(new URL('../generated/animations/Staff/', import.meta.url));
 const gameTextures = new Map(previewFiles.map(name => ['@preview/' + name, name]));
+const modelReferences = new Map(referenceModels.map(file => ['@preview/' + referenceName(file), referenceName(file)]));
 const equipmentAssets = new Map(equipmentFiles.map(name => ['@preview/' + name, name]));
 const professionAssets = new Map(professionFiles.map(name => ['@preview/' + name, name]));
 const groundTextures = new Map(groundFiles.map(name => ['@preview/' + name, name]));
@@ -68,7 +69,11 @@ function makeCatalog() {
     if (!modelsByPackAndStem.has(key)) modelsByPackAndStem.set(key, []);
     modelsByPackAndStem.get(key).push(file);
   }
-  for (const file of files) file.previewPath = preferredPreview(file, modelsByPackAndStem, fileMap);
+  for (const file of files) {
+    file.previewPath = preferredPreview(file, modelsByPackAndStem, fileMap);
+    const ref = gameReference(file.path);
+    if (ref && game.has(ref)) file.gamePath = '@preview/' + ref;
+  }
 
   const packs = new Map();
   const formats = new Map();
@@ -256,7 +261,9 @@ function handleAsset(req, res, url) {
   const staff = staffLibrary && [...Object.values(staffLibrary.rigs), ...staffLibrary.variants]
     .find(r => r.path === relative);
   const generated = axe || staff;
-  const profession = (catalog.summary.config.professionPreview && professionAssets.get(relative)) ||
+  const ref = modelReferences.get(relative);
+  const profession = (ref && catalog.game.has(ref) && ref) ||
+    (catalog.summary.config.professionPreview && professionAssets.get(relative)) ||
     (catalog.summary.config.equipment && equipmentAssets.get(relative));
   const texture = (catalog.summary.config.gamePreview && gameTextures.get(relative)) ||
     (catalog.summary.config.groundPreview && groundTextures.get(relative));

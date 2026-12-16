@@ -27,6 +27,8 @@ async function migrate(group, options) {
     const dir = audio ? path.join(work, 'audio/listen') : path.join(project, 'generated/game-preview');
     if (!fs.existsSync(dir)) throw Error(audio ? '请先导出游戏试听包' : '请先运行 npm run generate:preview -- /游戏仓库绝对路径');
     const names = audio ? audioNames(readAudioCatalog(dir)) : gameFiles;
+    if (!audio && names.some(name => !fs.existsSync(path.join(dir, name))))
+      throw Error('旧预览不完整，请先运行 npm run generate:preview -- /游戏仓库绝对路径 再迁移其余分组');
     for (const name of names) files.set(name, readFile(path.join(dir, name)));
   }
   if (await publishGroup(group, files, options)) console.log('已导入', group, files.size, '个文件');

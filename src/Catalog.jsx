@@ -57,22 +57,26 @@ function ImagePreview({ asset }) {
   </div>;
 }
 
-function AssetInfo({ asset, config, related }) {
+function AssetInfo({ asset, config, related, game, toggle }) {
   const role = assetRole(asset,config);
   return <div className="panel-scroll">
     <h3>素材详情</h3>
     <h2>{titleOf(asset)}</h2>
-    <p>{KIND_LABELS[asset.kind]} · {formatSize(asset.size)} · {asset.extension}</p>
+    <p>{game ? '原始素材 · ' : ''}{KIND_LABELS[asset.kind]} · {formatSize(asset.size)} · {asset.extension}</p>
     {role?.value.bowTier ? <a className="primary" href={professionUrl('bow',{tier:role.value.bowTier})}>前往游侠试穿</a>
       : role && <a className="primary" href={'?equip=' + encodeURIComponent(asset.path)}>加入人物搭配</a>}
-    <h3>文件位置</h3><code className="path">{asset.path}</code>
+    {asset.gamePath && <div className="actions">
+      <button type="button" aria-pressed={!game} onClick={() => toggle('')}>原始素材</button>
+      <button type="button" aria-pressed={game} onClick={() => toggle(asset.path)}>游戏成品</button>
+    </div>}
+    <h3>{game ? '原始素材位置' : '文件位置'}</h3><code className="path">{asset.path}</code>
     <div className="actions"><Copy text={asset.name}>复制文件名</Copy><Copy text={asset.path}>复制路径</Copy></div>
     {asset.names?.length > 0 && <><h3>游戏名称</h3><p>{asset.names.join('、')}</p></>}
     {asset.keys?.length > 0 && <><h3>相关 ID 与节点</h3><code className="path">{asset.keys.join(' · ')}</code></>}
     {!!related.length && <><h3>关联预览</h3><div className="linked">{related.map(item =>
       <a key={item.href} href={item.href}>{item.label} ↗</a>)}</div></>}
     <h3>预览方式</h3>
-    <p>{asset.previewPath && asset.previewPath !== asset.path ? '使用同名导出模型 ' + asset.previewPath :
+    <p>{game ? '正在预览游戏成品。' : asset.previewPath && asset.previewPath !== asset.path ? '使用同名导出模型 ' + asset.previewPath :
       asset.kind === 'source' ? '未找到对应的导出模型。' : '仅供在线预览。'}</p>
   </div>;
 }
@@ -96,6 +100,8 @@ export default function Catalog({ config, summary, reload, busy }) {
   const { usage, profession, scope, q, pack, format, sort, page, pageSize, path, paths, grid } = state;
   const [result, setResult] = useState({ items:[], total:0, related:[] });
   const [asset, select] = useState(null);
+  const [reference, toggle] = useState('');
+  const game = !!asset?.gamePath && reference === asset.path;
   const [loading, wait] = useState(true);
   const [error, fail] = useState('');
   const [attempt, retry] = useState(0);
@@ -219,12 +225,12 @@ export default function Catalog({ config, summary, reload, busy }) {
       <button aria-label="下一页" disabled={page >= pages || loading} onClick={() => filter({ page:page+1 })}><ChevronRight size={16}/></button>
     </div>
   </>;
-  const right = asset && <AssetInfo {...{ asset, config }} related={result.related.filter(item => asset.names?.includes(item.label))}/>;
+  const right = asset && <AssetInfo {...{ asset, config, game, toggle }} related={result.related.filter(item => asset.names?.includes(item.label))}/>;
   return <Studio {...{ left,right,reload,busy }} leftTitle="目录" rightTitle="详情" link={shareUrl({ view:'assets',...(asset ? { path:asset.path } : { q }) })}
     title={asset ? titleOf(asset) : '浏览素材'} subtitle={asset?.name}>
     {!asset ? <div className="status">{loading ? '正在读取目录…' : '从目录选择素材或关联预览'}</div>
       : asset.kind === 'document' ? <DocumentPreview key={asset.path} asset={asset}/>
       : asset.kind === 'image' ? <ImagePreview key={asset.path} asset={asset}/>
-      : <ViewerStage mode="asset" {...{ asset, playback }} materialMaps={config.materialMaps}/>}
+      : <ViewerStage mode="asset" asset={game ? {...asset, previewPath:asset.gamePath} : asset} playback={playback} materialMaps={config.materialMaps}/>}
   </Studio>;
 }
