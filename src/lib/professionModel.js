@@ -1,14 +1,53 @@
 import { MilitaryGlow } from './militaryGlow.ts';
 import { MILITARY_STYLES } from './militaryStyles.ts';
-import { AnimationMixer, Box3, Color, LoopOnce, Vector3 } from 'three';
+import { AnimationMixer, Box3, Color, Group, LoopOnce, Mesh, MeshBasicMaterial, SphereGeometry, Vector3 } from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { makeArmor, handModel, mountQuiver, shieldFingers } from './equipmentFit.js';
-import { ProfessionPose } from './professionPose.ts';
+import { BOW_FLIGHT_MS, mountBowRelease, ProfessionPose } from './professionPose.ts';
 import { skinSeams } from './skinSeams.ts';
 import { skillSeconds } from './professions.js';
 import { gameSideStep } from './gameGait.js';
 
 const preview = file => '@preview/' + file;
+
+// 时间轴允许直接跳到飞行中或倒放。预先用同一套骨骼动作求每次松弦的位置。
+function previewShots(root, bow, action, samplePose) {
+  const anchor = mountBowRelease(bow);
+  const { cycleMs, count, releaseMs } = action.shot;
+  const releases = Array.from({ length:count }, (_, i) => {
+    samplePose((i*cycleMs + releaseMs)/1000);
+    return root.worldToLocal(anchor.getWorldPosition(new Vector3()));
+  });
+  const effect = new Group();
+  effect.name = 'BowFlight';
+  root.add(effect);
+  const geometry = new SphereGeometry(action.pose === 'powerShot' ? .065 : .043, 12, 8);
+  const trails = (action.pose === 'multiShot' ? [0,-.78,.78] : [0]).map(x => ({
+    end:new Vector3(x,1.16,2.6),
+    dots:Array.from({ length:7 }, (_,i) => {
+      const dot = new Mesh(geometry, new MeshBasicMaterial({ color:i ? 0x4de194 : 0xfff5ae }));
+      dot.scale.setScalar(1 - i*.1);
+      effect.add(dot);
+      return dot;
+    }),
+  }));
+  const point = new Vector3();
+  return {
+    dispose:() => geometry.dispose(),
+    sample(time) {
+      const ms = time*1000, index = Math.min(count-1,Math.floor(ms/cycleMs));
+      const t = (ms - index*cycleMs - releaseMs) / BOW_FLIGHT_MS;
+      effect.visible = t < 1;
+      if (!effect.visible) return;
+      const start = t < 0 ? root.worldToLocal(anchor.getWorldPosition(point)) : releases[index];
+      for (const { end,dots } of trails) dots.forEach((dot,i) => {
+        dot.visible = !i || t > (i-1)*.05;
+        if (dot.visible) dot.position.lerpVectors(start,end,Math.max(0,t-i*.05));
+      });
+    },
+  };
+}
+
 export function modelPaths(body, gear, action, steel) {
   const paths = new Set([preview(body.file)]);
   for (const item of Object.values(gear)) paths.add(preview(item.worn?.[body.sex].file || item.file));
@@ -46,8 +85,9 @@ export function dressProfession(models, body, gear, action, steel) {
   const seams = skinSeams(root);
   seams?.update(hidden);
   const mixer = new AnimationMixer(root);
-  let glow;
+  let glow, shots;
   function dispose() {
+    shots?.dispose();
     glow?.dispose();
     mixer.stopAllAction();
     mixer.uncacheRoot(root);
@@ -107,10 +147,10 @@ export function dressProfession(models, body, gear, action, steel) {
       if (!clip) throw Error('缺少动作 ' + name);
       return action.rig ? gameSideStep(clip,body.id) : clip;
     });
-    const duration = skillSeconds[action.id] || sequence.reduce((sum,c) => sum + c.duration,0);
+    const duration = action.shot ? action.shot.cycleMs*action.shot.count/1000 :
+      skillSeconds[action.id] || sequence.reduce((sum,c) => sum + c.duration,0);
     let active;
-    function sample(time) {
-      glow?.sample(time);
+    function samplePose(time) {
       pose.restore();
       let index = 0, local = time;
       while (index < sequence.length - 1 && local >= sequence[index].duration) local -= sequence[index++].duration;
@@ -121,12 +161,19 @@ export function dressProfession(models, body, gear, action, steel) {
         active.clampWhenFinished = true;
       }
       active.paused = false;
-      mixer.setTime(Math.max(0,Math.min(local,clip.duration - 1e-6)));
+      const position = action.shot && clip.name.startsWith('Jog_') ? local % clip.duration : local;
+      mixer.setTime(Math.max(0,Math.min(position,clip.duration - 1e-6)));
       if (action.pose || bow) {
         pose.start(action.pose || '');
         pose.apply(action.pose ? time : 1,root,bow);
       }
       hold?.();
+    }
+    if (bow && action.shot) shots = previewShots(root,bow,action,samplePose);
+    function sample(time) {
+      glow?.sample(time);
+      samplePose(time);
+      shots?.sample(time);
     }
     return { root, duration, sample, dispose };
   } catch (error) {

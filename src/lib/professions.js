@@ -1,7 +1,9 @@
+import { BOW_SHOTS } from './professionPose.ts';
+
 export const professions = { bow: '游侠', shield: '骑士', mail: '战士', staff: '法师' };
 export const bowNames = ['白蜡短弓', '绿荫猎弓', '风语长弓', '暮影猎弓', '苍鹰之翼', '龙牙战弓', '裂隙追风弓'];
 export const skills = {
-  bow: { powerShot: '强力射击', flurry: '疾风连射', arrowRain: '箭雨', backstep: '后跃' },
+  bow: { attack:'站立射击', powerShot:'强力射击', multiShot:'多重射击', flurry:'疾风连射', arrowRain:'箭雨', backstep:'后跃' },
   shield: { shieldBash: '盾击', taunt: '群体嘲讽', bastion: '神圣壁垒' },
 };
 export const sounds = {
@@ -15,7 +17,11 @@ export function professionUrl(kind, extra = {}) {
 export const classIds = { mail:'adventurer', shield:'knight', staff:'mage', bow:'archer' };
 export const slots = { mainHand:'主手', offHand:'副手', head:'头部', chest:'胸部', hands:'手部', legs:'腿部', feet:'足部' };
 export const qualities = { common:'普通', fine:'精良', rare:'稀有', legendary:'传说' };
-export const skillSeconds = { powerShot:.85, flurry:1.2, arrowRain:.85, backstep:.4, shieldBash:.52, taunt:.63, bastion:1.15 };
+export const skillSeconds = { arrowRain:.85, backstep:.4, shieldBash:.52, taunt:.63, bastion:1.15 };
+const runningShots = [
+  ['runShot','前跑射击','Jog_Fwd_Loop'], ['backShot','后退射击','Jog_Bwd_Loop'],
+  ['leftShot','左移射击','Jog_Left_Loop'], ['rightShot','右移射击','Jog_Right_Loop'],
+];
 
 export function professionActions(config, body, gear) {
   const main = gear.mainHand?.kind;
@@ -33,9 +39,13 @@ export function professionActions(config, body, gear) {
     : main && !staff ? { Sword_Idle:gear.offHand ? '剑盾待机' : '持械待机', Sword_Attack:'挥击' } : { Idle_Loop:'待机' };
   const poses = main === 'bow' ? skills.bow : gear.offHand ? skills.shield : {};
   const movement = main === 'bow' ? {} : { Jog_Fwd_Loop:gear.offHand ? '持盾移动' : '跑步' };
-  return Object.entries({ ...base, ...movement, ...poses, Jog_Left_Loop:'向左横移', Jog_Right_Loop:'向右横移' })
-    .map(([id,label]) => ({ id, label, sequence:[poses[id] ? 'Idle_Loop' : id], pose:poses[id] && id }))
-    .filter(action => body.clips.includes(action.sequence[0]));
+  const actions = Object.entries({ ...base, ...movement, ...poses, Jog_Left_Loop:'向左横移', Jog_Right_Loop:'向右横移' })
+    .map(([id,label]) => ({ id, label, sequence:[poses[id] ? 'Idle_Loop' : id], pose:poses[id] && id }));
+  if (main === 'bow') {
+    for (const [id,label,clip] of runningShots) actions.push({ id, label, sequence:[clip], pose:'attack' });
+    for (const action of actions) action.shot = BOW_SHOTS[action.pose];
+  }
+  return actions.filter(action => body.clips.includes(action.sequence[0]));
 }
 
 export function professionLook(config, kind, state = {}) {

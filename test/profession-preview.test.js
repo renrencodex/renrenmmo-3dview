@@ -9,6 +9,7 @@ import { validateEquipment } from '../server/equipment.js';
 import { characterIds } from '../server/characters.js';
 import { professionLook, professionState, classIds } from '../src/lib/professions.js';
 import { dressProfession, modelPaths } from '../src/lib/professionModel.js';
+import { BOW_FLIGHT_MS } from '../src/lib/professionPose.ts';
 import { bindPose, retargetClip } from '../src/lib/retarget.js';
 import { gameSocket } from '../src/lib/equipmentFit.js';
 
@@ -70,6 +71,39 @@ preview('从游戏物品 ID 恢复职业搭配，拒绝跨职业装备、道具�
   assert.ok(pistol.actions.some(a=>a.id === 'Pistol_Reload'));
   assert.ok(!pistol.actions.some(a=>a.id === 'arrowRain'));
   assert.throws(() => validateEquipment({...equipment,items:[{...equipment.items[0],file:'../other.glb'},...equipment.items.slice(1)]}));
+});
+
+preview('七档弓和六体型的松弦帧跟随握点，直接跳到飞行中和倒放得到同一条直线', async () => {
+  for (const body of characterIds) for (let tier = 1; tier <= 7; tier++) {
+    const look = professionLook(config,'bow',{body,tier:String(tier)});
+    const ids = ['attack','runShot','backShot','leftShot','rightShot','powerShot','multiShot','flurry'];
+    const shotActions = look.actions.filter(a => a.shot);
+    assert.deepEqual(shotActions.map(a=>a.id).sort(),ids.sort());
+    for (const action of shotActions) {
+      const { root,sample,dispose } = await dress({...look, action});
+      const release = root.getObjectByName('BowRelease');
+      assert.equal(release.parent.name,'bow_' + tier);
+      const effect = root.getObjectByName('BowFlight');
+      const { cycleMs,count,releaseMs } = action.shot;
+      for (let i=count-1; i>=0; --i) {
+        const ms = i*cycleMs + releaseMs;
+        const frame = time => {
+          sample(time/1000);
+          return effect.children[0].getWorldPosition(new Vector3());
+        };
+        const mid = frame(ms + BOW_FLIGHT_MS/2);
+        const start = frame(ms);
+        assert.ok(start.distanceTo(release.parent.getWorldPosition(new Vector3())) < 1e-5, body+' '+action.id);
+        const before = frame(ms-65);
+        assert.ok(before.distanceTo(release.getWorldPosition(new Vector3())) < 1e-5);
+        assert.ok(mid.distanceTo(frame(ms + BOW_FLIGHT_MS/2)) < 1e-5);
+        assert.ok(frame(ms + BOW_FLIGHT_MS/4).distanceTo(start.lerp(mid,.5)) < 1e-5);
+        frame(ms + BOW_FLIGHT_MS);
+        assert.equal(effect.visible,false);
+      }
+      dispose();
+    }
+  }
 });
 
 preview('四职业六体型、完整套装和全部技能能往返定位，蒙皮直接引用当前人物骨骼', async () => {

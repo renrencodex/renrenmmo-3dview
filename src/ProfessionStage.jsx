@@ -175,6 +175,16 @@ export default function ProfessionStage({ kind, body, gear, action, playback, st
       <div className="stage-hint">拖动旋转 · 滚轮缩放 · 右键平移</div>
       <StageTools context={context} reset={() => frame(context.current)} detail={() => frame(context.current,true)}/>
     </div>
-    <Timeline {...{ playback,seek,duration }} disabled={busy || !!error} sample={() => context.current?.time} finished={ended}/>
+    <Timeline {...{ playback,seek,duration }} disabled={busy || !!error} sample={() => context.current?.time} finished={ended}>
+      {action.shot && <>
+        <strong>{action.label}</strong>
+        <button title="暂停在下一次松弦" onClick={() => {
+          const { count, releaseMs, cycleMs } = action.shot;
+          const times = Array.from({length:count}, (_,i) => (releaseMs + i*cycleMs)/1000);
+          playback.setPaused(true);
+          seek(times.find(t => t > context.current.time + .001) ?? times[0]);
+        }}>松弦帧</button>
+      </>}
+    </Timeline>
   </>;
 }
