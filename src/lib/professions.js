@@ -71,6 +71,10 @@ export function professionLook(config, kind, state = {}) {
   }
   if (gear.mainHand?.twoHanded) delete gear.offHand;
   const actions = professionActions(config,body,gear);
+  if (config.miningPreview && body.clips.includes('Idle_Loop')) {
+    for (const [id,label] of [['pickaxe_bronze','青铜镐采矿'],['pickaxe_steel','钢镐采矿']])
+      actions.push({ id, label, sequence:['Idle_Loop'], tool:id+'.glb' });
+  }
   const action = actions.find(a => a.id === state.skill) || actions[0];
   const slot = Object.hasOwn(ids,state.slot) ? state.slot : 'mainHand';
   return { role, body, gear, ids, items, actions, action, slot };

@@ -126,6 +126,16 @@ for (const [relative, digest] of Object.entries(professions.sources)) {
   verify(fs.readFileSync(file), digest, relative);
 }
 if (professions.assets.length !== professionModels.length) throw Error('职业模型数量不符');
+const mining = JSON.parse(read('mining-manifest.json'));
+verify(fs.readFileSync(new URL('./mining.mjs', import.meta.url)), mining.recipeSha256, '采矿配方');
+verify(fs.readFileSync(new URL('../src/lib/miningPose.ts', import.meta.url)), mining.poseSha256, '挥镐动作原件');
+verify(fs.readFileSync(path.join(client, 'src/miningPose.ts')), mining.poseSha256, '挥镐动作');
+for (const spec of (await import('./mining.mjs')).mining) {
+  const asset = mining.assets.find(a => a.output === spec.output);
+  verify(fs.readFileSync(path.join(root, spec.source)), asset.sourceSha256, spec.source);
+  verify(read(spec.output), asset.sha256, spec.output);
+  verify(fs.readFileSync(path.join(client,'public/ui',spec.id+'.webp')), asset.icon, spec.id);
+}
 const models = new Map();
 const baseline = JSON.parse(fs.readFileSync(path.join(generated, 'game-baseline.json')));
 for (const file of referenceModels) {

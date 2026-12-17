@@ -1,3 +1,4 @@
+import { mining } from '../scripts/mining.mjs';
 import { characterIds } from './characters.js';
 
 // 只对外提供游戏发布后的材质，不接受清单或请求指定的任意路径。
@@ -45,11 +46,13 @@ const hairFamilies = [
 ];
 export const referenceModels = [
   ...hairFamilies.flatMap(id => ['hair/' + id + '.glb', 'hair/' + id + '-teen.glb']),
-  'item_candle.glb',
+  'item_candle.glb', ...mining.map(x => x.output),
 ];
 export const referenceName = file => file.replace('/', '_');
 export function gameReference(source) {
   if (source === '道具/照明与炉火/CandleStick.glb') return 'item_candle.glb';
+  const variant = mining.find(x => x.source === source);
+  if (variant) return variant.output;
   const name = source.match(/^人物\/发型\/[男女]\/Hair_(\w+)\.glb$/)?.[1];
   if (!name) return;
   const file = 'hair/' + name.replace(/([a-z0-9])([A-Z])/g, '$1-$2').replaceAll('_','-').toLowerCase() + '.glb';

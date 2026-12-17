@@ -123,7 +123,7 @@ test('打包与更新串行执行，切换清单失败时恢复原目录并释�
   const { root, directory, read } = fixture(t);
   const project = path.dirname(directory);
   // 生成器固定以项目根目录为输出位置，隔离到临时项目中运行。
-  for (const file of ['package.json', 'server', 'scripts/extension-output.mjs',
+  for (const file of ['package.json', 'server', 'scripts/extension-output.mjs', 'scripts/mining.mjs',
     'scripts/audio/foley.json', 'scripts/materials/catalog.mjs']) {
     fs.cpSync(file, path.join(project, file), { recursive: true });
   }

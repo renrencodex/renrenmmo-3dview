@@ -1,3 +1,4 @@
+import { MiningSwing } from './miningPose.ts';
 import { MilitaryGlow } from './militaryGlow.ts';
 import { MILITARY_STYLES } from './militaryStyles.ts';
 import { AnimationMixer, Box3, Color, Group, LoopOnce, Mesh, MeshBasicMaterial, SphereGeometry, Vector3 } from 'three';
@@ -53,6 +54,7 @@ export function modelPaths(body, gear, action, steel) {
   for (const item of Object.values(gear)) paths.add(preview(item.worn?.[body.sex].file || item.file));
   if (gear.mainHand?.kind === 'bow') paths.add(preview('quiver.glb'));
   if (steel) paths.add(preview(steel.file));
+  if (action.tool) paths.add(preview(action.tool));
   if (action.rig) paths.add(action.rig.path);
   return [...paths];
 }
@@ -122,8 +124,15 @@ export function dressProfession(models, body, gear, action, steel) {
       root.add(prop);
     }
     const library = action.rig ? models.get(action.rig.path) : human;
+    const tool = action.tool && source(action.tool).scene.clone();
+    const swing = tool && new MiningSwing(root);
+    if (tool) {
+      copyMaterials(tool);
+      tool.name = action.id;
+      root.add(tool);
+    }
     let bow, hold;
-    for (const item of [gear.mainHand,gear.offHand].filter(Boolean)) {
+    for (const item of tool ? [] : [gear.mainHand,gear.offHand].filter(Boolean)) {
       const mount = handModel(source(item.file).scene.clone(),item,body,action.rig?.scale);
       let socket = root.getObjectByName(item.socket);
       if (action.rig && item.motion) {
@@ -147,10 +156,11 @@ export function dressProfession(models, body, gear, action, steel) {
       if (!clip) throw Error('缺少动作 ' + name);
       return action.rig ? gameSideStep(clip,body.id) : clip;
     });
-    const duration = action.shot ? action.shot.cycleMs*action.shot.count/1000 :
+    const duration = tool ? 4 : action.shot ? action.shot.cycleMs*action.shot.count/1000 :
       skillSeconds[action.id] || sequence.reduce((sum,c) => sum + c.duration,0);
     let active;
     function samplePose(time) {
+      swing?.restore();
       pose.restore();
       let index = 0, local = time;
       while (index < sequence.length - 1 && local >= sequence[index].duration) local -= sequence[index++].duration;
@@ -161,12 +171,13 @@ export function dressProfession(models, body, gear, action, steel) {
         active.clampWhenFinished = true;
       }
       active.paused = false;
-      const position = action.shot && clip.name.startsWith('Jog_') ? local % clip.duration : local;
+      const position = tool || action.shot && clip.name.startsWith('Jog_') ? local % clip.duration : local;
       mixer.setTime(Math.max(0,Math.min(position,clip.duration - 1e-6)));
       if (action.pose || bow) {
         pose.start(action.pose || '');
         pose.apply(action.pose ? time : 1,root,bow);
       }
+      swing?.apply(root,tool,time);
       hold?.();
     }
     if (bow && action.shot) shots = previewShots(root,bow,action,samplePose);

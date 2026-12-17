@@ -47,7 +47,7 @@ material-store/
   …其他原库文件
 material-store-extend/
   manifest.json
-  game-preview/    97 个模型、83 张贴图和图标、equipment.json
+  game-preview/    121 个模型、83 张贴图和图标、equipment.json
   audio/           catalog.json 和 95 条 MP3、WAV
   thumbnails/      1,453 张 WebP
 generated/         Git 维护的动作库、持盾数据和横移数据
@@ -414,9 +414,15 @@ python scripts/audio/preview.py
 2. 在本库执行 `npm test` 和 `npm run build`，在游戏仓库执行 `pnpm typecheck`、`pnpm test` 和 `pnpm build`。涉及原始素材时另运行 `npm run materials:verify`。在两边使用相同体型、装备、动作和画质核对受影响的效果，重点检查挂点、动作时序和材质细节。
 3. 每次新增、修改、替换或删除素材，都在[新增素材记录](新增素材记录.md)中按日期倒序登记。区分第三方原版、原创素材、修改素材和独创性汇编，注明来源及[版权协议](版权协议.md)适用范围。记录两仓同步情况、验证命令和结果，未完成的检查标为待验证。提交时两仓分别包含对应源码、受跟踪的生成物、清单和文档，原始素材和本地预览贴图继续由 Git 忽略。
 
+### 采矿素材与双手挥镐
+
+「职业装备」中四职业都能切换「青铜镐采矿」和「钢镐采矿」。可用 `?view=professions&kind=bow&skill=pickaxe_steel` 直接预览。采矿时临时隐藏主副手与箭袋，切回原动作后按当前选择恢复。缺少两把镐的成品时隐藏采矿动作。素材浏览可在相应源模型详情打开游戏参照，同源多种配色默认展示配方中的第一种。
+
+`scripts/mining.mjs` 维护原件路径和变体，`src/lib/miningPose.ts` 维护六种身体共用的挥镐和握点。在游戏根目录运行 `node tools/models/build-mining.mjs`，按下节复核基准后执行 `npm run generate:preview -- /游戏仓库` 和 `npm run extend:verify`。游戏的 `models/mining-manifest.json` 记录每个模型、图标、动作与配方的摘要。
+
 ### 游戏模型基准
 
-`generated/game-baseline.json` 按游戏相对路径记录当前使用的 178 份 GLB 和 10 份旧路径兼容 GLB。前者包含 12 份本地持械动作。兼容模型仅查摘要。32 份静态发型及黄铜烛台的成品由扩展包提供，进入「素材浏览」打开相应素材的「详情」，切换「原始素材」和「游戏成品」。没有对应成品时保留原素材预览。五个盾牌的完整精度握点保存在 `generated/shield-grips.json`。
+`generated/game-baseline.json` 按游戏相对路径记录当前使用的 202 份 GLB 和 10 份旧路径兼容 GLB。前者包含 12 份本地持械动作。兼容模型仅查摘要。32 份静态发型、黄铜烛台和 24 份采矿相关成品由扩展包提供，进入「素材浏览」打开相应素材的「详情」，切换「原始素材」和「游戏成品」。没有对应成品时保留原素材预览。五个盾牌的完整精度握点保存在 `generated/shield-grips.json`。
 
 在图鉴根目录执行日常核对。需要基础库、游戏的持械动作包、职业装配快照和对应的图鉴扩展包。先在游戏仓库根目录用 `npm --prefix tools/models install --no-package-lock` 安装模型工具依赖。最后一步在原始工程齐全的制作机执行，重建当前使用的全部游戏模型并逐字节比对。
 

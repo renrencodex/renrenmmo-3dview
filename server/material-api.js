@@ -90,6 +90,7 @@ function makeCatalog() {
   const config = makeConfigurator(files, fileMap);
   const available = name => game.has(name);
   config.gamePreview = previewFiles.every(available);
+  config.miningPreview = ['pickaxe_bronze.glb','pickaxe_steel.glb'].every(available);
   config.groundPreview = groundFiles.every(available);
   config.professionPreview = professionFiles.every(available);
   if (extension.equipment && equipmentFiles.every(available)) config.equipment = extension.equipment;

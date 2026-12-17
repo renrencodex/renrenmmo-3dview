@@ -256,3 +256,24 @@ preview('军衔套装分档试穿，散件没有光环，大元帅金粒、肩�
     }
   }
 });
+
+preview('青铜和钢镐预览复用六种游戏骨架，拖动时间轴不漂移', async () => {
+  for (const body of characterIds) for (const skill of ['pickaxe_bronze','pickaxe_steel']) {
+    const look = professionLook({...config,miningPreview:true},'bow',{body,skill});
+    assert.equal(look.action.id, skill);
+    const {root,duration,sample,dispose} = await dress(look);
+    assert.equal(duration,4);
+    assert.ok(!root.getObjectByName(look.ids.mainHand));
+    const grip = t => {
+      sample(t);
+      const tool = root.getObjectByName(skill);
+      const hand = root.getObjectByName('Weapon_R').getWorldPosition(new Vector3());
+      assert.ok(tool.worldToLocal(hand).distanceTo(new Vector3(0,.005,0)) < .005);
+      return tool.getWorldPosition(new Vector3());
+    };
+    const raised = grip(.56);
+    assert.ok(raised.distanceTo(grip(2.85)) > .2);
+    assert.ok(raised.distanceTo(grip(.56)) < 1e-5);
+    dispose();
+  }
+});
