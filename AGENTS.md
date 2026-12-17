@@ -12,6 +12,7 @@
 | 人物搭配、动作选择、链接参数 | `src/App.jsx` | `src/lib/assets.js`、`src/styles.css` |
 | 模型加载、镜头、播放和资源释放 | `src/ViewerStage.jsx` | `src/lib/costume.js` 同步衣服与身体骨骼 |
 | 游戏效果、皮肤与持盾 | `scripts/import-preview.mjs`、`src/lib/gamePreview.js`、`src/lib/characterFit.js` | `server/characters.js`、`server/preview-files.js`、`generated/shield-grips.json` |
+| 游戏字体 | `scripts/fonts/` | 来源、OFL 授权和字形裁剪规则，游戏传入用字，图鉴在 `.material-work/fonts/` 缓存并生成预览 |
 | 离线音乐与音效 | `scripts/audio/` | `sources.json`、总谱、音效生成、试听和游戏的 `build-audio.mjs` |
 | 地表与脚印 | `scripts/ground.mjs`、`src/lib/groundSurface.js`、`src/lib/groundPreview.js` | 游戏侧 `build-ground.mjs` 导出后再同步预览，两个脚本都支持只读的 `--check` |
 | 跑步节奏、横移和斜跑 | `src/lib/runGaits.json`、`src/lib/stridePose.ts`、`scripts/bake-gaits.mjs` | `generated/side-steps.json`、`src/lib/gameGait.js`、游戏身体导出 |
@@ -66,6 +67,7 @@
 
 | 范围 | 命令 |
 | --- | --- |
+| 游戏字体 | 在游戏仓库运行 `pnpm fonts:build` 和 `pnpm fonts:verify`，核对离线预览及授权。见 [游戏网页字体](README.md#游戏网页字体) |
 | 音频制作 | `python scripts/audio/verify.py`、`python scripts/audio/preview.py`，再在游戏侧运行 `node tools/models/build-audio.mjs --check` |
 | 素材库完整性 | `npm run materials:verify` |
 | 扩展包完整性 | `npm run extend:verify`，打包用 `npm run extend:pack` |

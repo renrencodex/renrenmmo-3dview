@@ -385,6 +385,14 @@ python scripts/audio/preview.py
 - [原版合成声与脚步](scripts/audio/foley.json)保存四种原版打击声、金币入袋声的配方与混音，以及跑步增益，由制作脚本写入 `cues.json`。游戏已执行 `pnpm install` 并同步音效后，可在本库运行 `python scripts/audio/preview.py --game /游戏仓库绝对路径`，由游戏的 `synth.ts` 合成 48 kHz 原声并加入试听包。游戏运行时按设备采样率合成。金币声的两次碰响合在 `coin.wav` 中，采样版仅保留在备选音效选段里。
 - [倒地音效](scripts/audio/falls.py)按体型和材质制作。七种普通怪物和其他玩家各有三个版本，巨龙有两个版本，共 26 段。玩家的衣料声提前 0.10 秒开始，重音对准两种倒地动作的触地帧。混音与动作时刻在 `foley.json` 的 `falls` 中维护。试听包内的 `falls.mp3` 收录全部版本，`fallsCompare.mp3` 逐类对比八种怪物的旧版和新版。游戏短音图集共 64 种采样音效、109 段，试听选段单独存放。
 
+## 游戏网页字体
+
+图鉴的 [scripts/fonts](scripts/fonts/) 维护思源宋体 SC、思源黑体 SC 和六个 Noto 标记的来源、SHA-256、子集生成及离线预览。三组字体均使用 SIL Open Font License 1.1。固定版本与上游授权地址见 [sources.json](scripts/fonts/sources.json)。游戏仓库维护角色界面、剧情、地图等用字，以及发布后的加载方式。
+
+在图鉴根目录运行 `python3 -m venv .material-work/fonts/venv` 和 `.material-work/fonts/venv/bin/python3 -m pip install -r scripts/fonts/requirements.txt`，再到游戏根目录执行 `pnpm fonts:build`。游戏工具把分组字符传给 `build.py`。首次运行按清单下载并校验原件和许可证，缓存于 `.material-work/fonts/sources/`，之后可以断网重建。生成器核对 WOFF2 回读字符表和字重范围，在 `.material-work/fonts/release/` 输出改名后的字体、CSS、清单、授权及 `index.html`。可在本机浏览器打开离线预览，或在该目录启动 `python3 -m http.server 8794 --bind 127.0.0.1`。
+
+由游戏执行 `pnpm fonts:verify` 重新生成，再与游戏的发布文件逐字节比对。调整制作规则时，两个仓库一起核对。原始字库和本地预览留在工作目录中，基础库、扩展包与图鉴服务的公开路径保持不变。
+
 ## 素材同步与验收
 
 **本库与《人人大陆》共用的素材必须在同一任务内同步。** 无论修改始于哪一边，都要保留原始素材，让游戏使用的改进版能重建、能预览。只调整界面或游戏数值且不影响素材的改动无需同步。
