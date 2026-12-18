@@ -6,6 +6,8 @@
 
 查找《人人大陆》中的装备、道具、人物、动作和场景，请看[游戏素材对照表](游戏素材对照表.md)或[可筛选的 Excel 表格](游戏素材对照表.xlsx)。已知素材文件名时，可直接[反查游戏名称](游戏素材对照表.md#素材反查)。
 
+**基础包 `material-store/` 免费获取、免费使用。扩展包 `material-store-extend/` 付费获取授权。** 许可范围见 [LICENSE](LICENSE) 和[素材版权与商业使用许可协议](版权协议.md)。
+
 ## 快速启动
 
 准备 Node.js、npm、支持 WebGL 的浏览器和可读取的素材目录。项目在 Node.js 24 上验证通过，锁定的 Vite 版本要求 Node.js `^20.19.0 || >=22.12.0`。
@@ -23,7 +25,7 @@ test -f .env || cp .env.example .env
 MATERIAL_ROOT=./material-store
 ```
 
-首次使用请先[安装原库和扩展包](#人人大陆素材资源下载地址)。已有素材时，可直接启动开发服务。需要从其他格式首次建库时，参见[从原始素材建库](#从原始素材建库)。
+首次使用可先[安装免费基础包](#人人大陆素材资源下载地址)并启动开发服务。需要完整预览时，再安装已获授权的扩展包。需要从其他格式首次建库时，参见[从原始素材建库](#从原始素材建库)。
 
 ```bash
 npm run dev
@@ -33,11 +35,16 @@ npm run dev
 
 ## 人人大陆素材资源下载地址
 
-完整预览需要图鉴仓库和两个独立的资源包。安装依赖后即可运行，无需游戏仓库、Blender、Python 或 Playwright 的 Chromium，也无需重新生成素材。
+| 资源包 | 获取方式与许可 |
+| --- | --- |
+| 基础包（只读原库） | [免费下载 material-store.zip](https://download.renrencodex.com/material-store.zip)。按各项素材的原许可免费使用，适用 CC0 的原版素材可免费商用。 |
+| 扩展包 | 购买相应授权后，按订单或授权文件获取配套的 `material-store-extend.zip`。已有相应授权的无须重复购买。发行、上线运营和宣传用途须明确授权。 |
 
-1. 下载[只读原库 material-store.zip](https://download.renrencodex.com/material-store.zip)，准备与原库配套的 `material-store-extend.zip`。扩展包由[制作机打包](#制作和更新扩展包)，两个压缩包都放在素材目录之外。
+两个包中的第三方原作都保留原许可。在线预览、取得副本或运行生成脚本不自动授予项目专有内容的使用许可。素材来源及改动见[新增素材记录](新增素材记录.md)。
+
+1. 准备基础包，完整预览还需配套的扩展包。将压缩包放在素材目录之外。运行图鉴无需游戏仓库、Blender、Python 或 Playwright 的 Chromium。
 2. 解压到项目根目录，保留隐藏文件，避免重复嵌套同名目录。若使用自定义 `MATERIAL_ROOT`，只替换原库的路径。扩展目录固定在项目根目录，两者不能相互包含。
-3. 核对目录结构，在项目根目录执行下方命令。`materials:verify` 校验原库，`extend:verify` 校验扩展包与原库清单的对应关系和全部预览文件。
+3. 核对目录结构，在项目根目录执行下方命令。`materials:verify` 校验原库。安装扩展包后，再用 `extend:verify` 校验扩展包与原库清单的对应关系和全部预览文件。
 
 ```text
 material-store/
@@ -56,7 +63,9 @@ generated/         Git 维护的动作库、持盾数据和横移数据
 ```bash
 npm ci
 npm run materials:verify
-npm run extend:verify
+if [ -d material-store-extend ]; then
+  npm run extend:verify
+fi
 npm run build
 npm start
 ```
@@ -64,6 +73,8 @@ npm start
 只安装原库时仍可浏览素材、搭配原有服装和播放动作。完整扩展包提供[四职业预览](#四职业预览)、[游戏效果](#游戏效果预览)、[音乐与音效](#音乐与音效预览)和模型缩略图。原库清单不匹配时，服务停用扩展。单个文件损坏时，服务停用受影响的预览组或显示对应的缩略图占位图标。
 
 ### 制作和更新扩展包
+
+以下步骤供制作和维护扩展包的人员使用。请在购买方下单前提供[素材版权与商业使用许可协议](版权协议.md)和交付清单，列明所授权的专有内容和用途。交付时请附上订单适用的协议版本。`manifest.json` 仅用于文件校验。
 
 **从旧版迁移**时，旧包若缺少静态发型和烛台，先运行 `npm run generate:preview -- /游戏仓库绝对路径`，再在保留旧目录和原库的制作机执行 `npm run extend:prepare`。命令从 `generated/game-preview/`、`.material-work/audio/listen/` 和 `.material-work/thumbnails/` 补齐缺少的分组，保留旧文件和已安装的新分组。旧缩略图按当时的原库绝对路径和修改时间匹配，匹配不上时用下面的生成器重建。运行服务只读新目录。
 
