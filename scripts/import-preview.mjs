@@ -126,7 +126,7 @@ for (const [relative, digest] of Object.entries(professions.sources)) {
   verify(fs.readFileSync(file), digest, relative);
 }
 if (professions.assets.length !== professionModels.length) throw Error('职业模型数量不符');
-for (const file of ['ecology.ts','isleSurface.ts','isleOre.ts','isleScenery.ts']) {
+for (const file of ['harvestFx.ts','ecology.ts','isleSurface.ts','isleOre.ts','isleScenery.ts']) {
   const dir = file === 'isleScenery.ts' ? path.resolve(client, '../shared') : client;
   const original = fs.readFileSync(new URL('../src/lib/' + file, import.meta.url));
   if (!original.equals(fs.readFileSync(path.join(dir, 'src', file)))) throw Error('自然场景规则不同步 ' + file);

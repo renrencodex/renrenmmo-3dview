@@ -48,7 +48,7 @@ material-store/
 material-store-extend/
   manifest.json
   game-preview/    124 个模型、83 张贴图和图标、equipment.json
-  audio/           catalog.json 和 95 条 MP3、WAV
+  audio/           catalog.json 和 99 条 MP3、WAV
   thumbnails/      1,453 张 WebP
 generated/         Git 维护的动作库、持盾数据和横移数据
 ```
@@ -360,7 +360,7 @@ npm start
 ### 部署试听包
 
 1. 使用现成扩展包时，按[部署与排查](#部署与排查)启动服务，代理需保留 `Range` 请求头。服务校验文件名、字节数、SHA-256 和片段边界。缺少试听包仍可使用 3D 图鉴。
-2. 制作机按[七桥之声](#七桥之声)生成音频并同步游戏。执行 `python scripts/audio/preview.py --game /游戏仓库绝对路径` 会包含弓弦回响、四种原版近战声和金币入袋声，并将 `catalog.json` 与其中 `tracks[].file` 列出的音频写入 `material-store-extend/audio/`。已有完整离线试听成品时，可用 `npm run extend:prepare -- --audio` 单独更新这一组。
+2. 制作机按[七桥之声](#七桥之声)生成音频并同步游戏。执行 `python scripts/audio/preview.py --game /游戏仓库绝对路径` 会包含四种凿击、弓弦回响、四种原版近战声和金币入袋声，并将 `catalog.json` 与其中 `tracks[].file` 列出的音频写入 `material-store-extend/audio/`。已有完整离线试听成品时，可用 `npm run extend:prepare -- --audio` 单独更新这一组。
 3. 按[制作和更新扩展包](#制作和更新扩展包)校验并打包。音频更新后一起部署扩展清单，点击「重新扫描素材目录」。不带 `--game` 的导出只用于本机离线试听。原始采样、分段、离线 HTML 和离线试听 ZIP 均留在 `.material-work/audio/`。
 
 ## 七桥之声
@@ -424,6 +424,8 @@ python scripts/audio/preview.py
 - 检查 `npm test`、`npm run build`、`npm run extend:verify` 和游戏侧地形与通路测试。核对四个视角和采尽切换，确认改动未写入原始素材目录。来源见[新增素材记录](新增素材记录.md)。
 
 ### 采矿素材与双手挥镐
+
+`src/lib/isleOre.ts` 取近侧矿晶最高点，`miningPose.ts` 在第 820 毫秒将两把镐的刃尖对准同一接触点。`harvestFx.ts` 复用碎片、石粉与火星。到 `?preview=iron-isle` 旋转查看中央矿脉凿击和采空两种状态。四种声音随 `scripts/audio/foley.json` 重建，在音乐与音效页可试听。
 
 「职业装备」中四职业都能切换「青铜镐采矿」和「钢镐采矿」。可用 `?view=professions&kind=bow&skill=pickaxe_steel` 直接预览。采矿时临时隐藏主副手与箭袋，切回原动作后按当前选择恢复。缺少两把镐的成品时隐藏采矿动作。素材浏览可在相应源模型详情打开游戏参照，同源多种配色默认展示配方中的第一种。
 
@@ -525,7 +527,7 @@ python3 scripts/audio/preview.py --game "$GAME"
 (cd "$GAME" && node tools/models/build-audio.mjs --check)
 ```
 
-重新扫描或重启图鉴服务后，从音乐与音效页搜索「弓弦回响」。试听包来自游戏的同一合成器。当前目录包含 95 条试听轨。动作及声音核验范围见[新增素材记录](新增素材记录.md)。
+重新扫描或重启图鉴服务后，从音乐与音效页搜索「弓弦回响」。试听包来自游戏的同一合成器。当前目录包含 99 条试听轨。动作及声音核验范围见[新增素材记录](新增素材记录.md)。
 
 ### 自然世界预览
 

@@ -11,7 +11,7 @@
 | 素材扫描、筛选、访问控制 | `server/material-api.js` | `vite.config.js`、`test/material-api.test.js` |
 | 人物搭配、动作选择、链接参数 | `src/App.jsx` | `src/lib/assets.js`、`src/styles.css` |
 | 模型加载、镜头、播放和资源释放 | `src/ViewerStage.jsx` | `src/lib/costume.js` 同步衣服与身体骨骼 |
-| 铁心洲与水流 | `src/lib/isleSurface.ts`、`isleOre.ts`、`isleScenery.ts` | `src/IslePreview.jsx`、`test/isle.test.js` |
+| 铁心洲与水流 | `src/lib/isleSurface.ts`、`isleOre.ts`、`harvestFx.ts`、`miningPose.ts`、`isleScenery.ts` | `src/IslePreview.jsx`、`test/isle.test.js` |
 | 游戏效果、皮肤与持盾 | `scripts/import-preview.mjs`、`src/lib/gamePreview.js`、`src/lib/characterFit.js` | `server/characters.js`、`server/preview-files.js`、`generated/shield-grips.json` |
 | 游戏字体 | `scripts/fonts/` | 来源、OFL 授权和字形裁剪规则，游戏传入用字，图鉴在 `.material-work/fonts/` 缓存并生成预览 |
 | 离线音乐与音效 | `scripts/audio/` | `sources.json`、总谱、音效生成、试听和游戏的 `build-audio.mjs` |

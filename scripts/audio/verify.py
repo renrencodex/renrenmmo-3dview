@@ -48,7 +48,7 @@ def check():
     if cues.get('foley') != foley:
         raise ValueError('原版合成声、跑步或倒地参数已变更，请重新制作音效')
     local = set(foley['layers'])
-    if local != {'punch', 'slash', 'claw', 'hurt', 'coin', 'bowString'} or local.intersection(cues['sfx']):
+    if local != {'punch', 'slash', 'claw', 'hurt', 'coin', 'mineIron', 'mineRich', 'mineSilver', 'mineCore', 'bowString'} or local.intersection(cues['sfx']):
         raise ValueError('原版近战声与金币声必须由游戏合成，不能被同名采样覆盖')
     if set(foley['mix']) != local | {'step'} or not all(
             0 < v['gain'] <= 1 and 0 <= v['jitter'] < 1 for v in foley['mix'].values()):

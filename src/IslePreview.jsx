@@ -5,7 +5,9 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { assetUrl } from './lib/assets.js';
 import { ISLE_CAMP, ISLE_OUTCROPS, VEIN_BEDS, VEIN_SITES, mineDebris, quarryRim, QUARRY_TINT } from './lib/isleScenery.ts';
 import { BANK_PADDING, channelAxes, makeWater, riverDetails, smoothBanks, SURFACE_Y } from './lib/isleSurface.ts';
-import { assembleVein, silverOre, veinStyle } from './lib/isleOre.ts';
+import { HarvestFx } from './lib/harvestFx.ts';
+import { strikeNumber } from './lib/miningPose.ts';
+import { assembleVein, exposedSeam, silverOre, veinStyle } from './lib/isleOre.ts';
 import { environmentField, windMaterial, treeGrowth } from './lib/ecology.ts';
 import './islePreview.css';
 
@@ -110,7 +112,10 @@ function populate(scene, [rocks, plants, camp, mineral, trees], details, rand, b
     vein.position.set(x,h*style.height,z);
     vein.scale.setScalar(style.scale);
     scene.add(vein);
-    beds.push(vein);
+    const seam = exposedSeam(mineral.scene,{x,z,at:{x,z:z+1+d/2},rockHeight:h});
+    seam.root.position.add(new THREE.Vector3(x,0,z));
+    scene.add(seam.root);
+    beds.push({vein,seam,kind});
     for (const p of mineDebris(x,z,x===0,rand))
       place('Pebble_Round_2',p.x,-.015,p.z,p.yaw,p.width,p.height,p.depth);
   }
@@ -176,7 +181,8 @@ export default function IslePreview() {
       camera.updateProjectionMatrix();
     });
     resize.observe(canvas);
-    let stopped = false, beds = [], location;
+    let stopped = false, beds = [], location, lastStrike = 0;
+    const chips = new HarvestFx(scene);
     const loader = new GLTFLoader(), files = ['nature_rocks.glb','nature_plants.glb','props_camp.glb','item_refined_iron.glb','nature_trees.glb'];
     const roots = [];
     const texture = new THREE.TextureLoader().load(url('dirt.webp'));
@@ -191,7 +197,7 @@ export default function IslePreview() {
         sun.target.position.set(x,0,z); sun.position.set(x-35,60,z+25);
         controls.update(); location = place;
       }
-      for (const bed of beds) bed.visible = visible;
+      for (const bed of beds) bed.vein.visible = visible;
     };
     show.current(at,full);
     Promise.all(files.map(async file => {
@@ -206,13 +212,23 @@ export default function IslePreview() {
     }).catch(error => { if (!stopped) setStatus('请检查铁心洲扩展预览包。' + error.message); });
     renderer.setAnimationLoop(time => {
       flow.clock.value = time / 1000;
+      const beat = strikeNumber(flow.clock.value);
+      for (const {vein,seam,kind} of beds) {
+        if (kind==='core' && vein.visible && beat>lastStrike) {
+          seam.hit(time,1+(beat-1)%4);
+          chips.hit(seam.point,kind,time,false);
+        }
+        seam.update(time,!vein.visible);
+      }
+      lastStrike = beat;
+      chips.update(time);
       renderer.render(scene,camera);
     });
     return () => {
       stopped=true; show.current=null;
       renderer.setAnimationLoop(null); resize.disconnect(); controls.dispose();
       disposeModels([...roots,scene]); plane.dispose();
-      flow.dispose(); shore.dispose(); reflection.dispose(); sun.shadow.dispose(); renderer.dispose();
+      chips.dispose(); flow.dispose(); shore.dispose(); reflection.dispose(); sun.shadow.dispose(); renderer.dispose();
     };
   }, []);
   useEffect(() => { show.current?.(at,full); }, [at,full,status]);

@@ -1,3 +1,4 @@
+import { seamPoint } from './isleOre.ts';
 import { MiningSwing } from './miningPose.ts';
 import { MilitaryGlow } from './militaryGlow.ts';
 import { MILITARY_STYLES } from './militaryStyles.ts';
@@ -177,7 +178,10 @@ export function dressProfession(models, body, gear, action, steel) {
         pose.start(action.pose || '');
         pose.apply(action.pose ? time : 1,root,bow);
       }
-      swing?.apply(root,tool,time);
+      if (swing) {
+        const tip = seamPoint({x:0,z:1.5,at:{x:0,z:0}});
+        swing.apply(root,tool,time,root.localToWorld(new Vector3(tip.x,tip.y,tip.z)));
+      }
       hold?.();
     }
     if (bow && action.shot) shots = previewShots(root,bow,action,samplePose);
