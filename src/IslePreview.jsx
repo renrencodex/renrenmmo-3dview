@@ -6,11 +6,12 @@ import { assetUrl } from './lib/assets.js';
 import { ISLE_CAMP, ISLE_OUTCROPS, VEIN_BEDS, VEIN_SITES, mineDebris, quarryRim, QUARRY_TINT } from './lib/isleScenery.ts';
 import { BANK_PADDING, channelAxes, makeWater, riverDetails, smoothBanks, SURFACE_Y } from './lib/isleSurface.ts';
 import { assembleVein, silverOre, veinStyle } from './lib/isleOre.ts';
+import { environmentField, windMaterial, treeGrowth } from './lib/ecology.ts';
 import './islePreview.css';
 
 const url = file => assetUrl('@preview/' + file);
 const locations = {
-  中央矿场: [0, 79.5, 13], 河湾: [-53, 75, 17], 废弃营地: [0, 104, 20], 碎石林: [0, 44, 24],
+  中央矿场: [0, 79.5, 13], 河湾: [-53, 75, 17], 废弃营地: [0, 104, 20], 碎石林: [0, 44, 24], 林间浅滩: [-42, 56, 23],
 };
 
 // 预览只需要一个固定河湾。种子和缓流样本不参与游戏地图生成。
@@ -36,13 +37,28 @@ function sampleWater() {
   let n = 17;
   const rand = () => (n = n * 16807 % 2147483647) / 2147483647;
   const details = riverDetails(spans,size,(x,z) => rgba[4*(z*size+x)+3] > 128,rand);
-  const flow = makeWater(geom,size,channelAxes(spans,size),shore,details,rand);
+  const obstacles = ISLE_OUTCROPS.map(([x,z,w,d,h])=>({kind:'rock',x:x+80,z,w,d,h}));
+  const bank = [];
+  for (let z=43;z<104;z+=3) {
+    const x=spans[4*z+1]+1+Math.floor(rand()*4);
+    const h = 3.6 + rand()*2.8;
+    const shape = treeGrowth(542, x, z, z%2 ? 'CommonTree_3' : 'Birch_3', false, true);
+    obstacles.push({kind:'tree',x,z,w:1,d:1,h});
+    bank.push({ x:x-79.5,z:z+.5,h, ...shape });
+  }
+  const terrain = Uint8Array.from({length:size*size},(_,i)=>rgba[4*i+3]>127?1:0);
+  const {mirrors,cover} = environmentField({size,seed:542,terrain,obstacles,bridges:[]},
+    {Water:1,Road:2,Forest:3}, {Pine:1,Grove:2,Marsh:3,Canyon:4,Waste:5,Rift:6});
+  const reflection = new THREE.DataTexture(mirrors,size,size);
+  reflection.magFilter=reflection.minFilter=THREE.LinearFilter;
+  reflection.needsUpdate=true;
+  const flow = makeWater(geom,size,channelAxes(spans,size),shore,details,rand,reflection);
   flow.mesh.position.x = -size / 2;
-  return { flow, details, shore, rand };
+  return { flow, details, shore, rand, reflection, bank, cover };
 }
 
-function populate(scene, [rocks, plants, camp, mineral], details, rand) {
-  const sources = [rocks, plants, camp].map(g => g.scene);
+function populate(scene, [rocks, plants, camp, mineral, trees], details, rand, bank, flow) {
+  const sources = [rocks, plants, camp, trees].map(g => g.scene);
   const templates = new Map();
   const place = (name,x,y,z,yaw,width,height,depth) => {
     if (!templates.has(name)) {
@@ -53,7 +69,14 @@ function populate(scene, [rocks, plants, camp, mineral], details, rand) {
       const center = box.getCenter(new THREE.Vector3());
       object.position.sub(new THREE.Vector3(center.x,box.min.y,center.z));
       object.traverse(child => {
-        if (child.isMesh) child.castShadow = child.receiveShadow = true;
+        if (child.isMesh) {
+          child.castShadow = child.receiveShadow = true;
+          const isTree = trees.scene.getObjectByName(name);
+          if (isTree || plants.scene.getObjectByName(name)) {
+            const wind = material => windMaterial(material, flow.clock, flow.detail, !!isTree, false);
+            child.material = Array.isArray(child.material) ? child.material.map(wind) : wind(child.material);
+          }
+        }
       });
       templates.set(name, { group:new THREE.Group().add(object), size });
     }
@@ -61,12 +84,14 @@ function populate(scene, [rocks, plants, camp, mineral], details, rand) {
     if (width === null) {
       const max = name === 'Wagon' ? 2.8 : .95;
       root.scale.setScalar(Math.min(height / size.y, max / Math.hypot(size.x,size.z)));
-    } else if (plants.scene.getObjectByName(name)) root.scale.set(width/size.y,height/size.y,depth/size.y);
+    } else if (plants.scene.getObjectByName(name) || trees.scene.getObjectByName(name)) root.scale.set(width/size.y,height/size.y,depth/size.y);
     else root.scale.set(width/size.x, height/size.y, depth/size.z);
     root.rotation.y = yaw;
     root.position.set(x,y,z);
     scene.add(root);
   };
+  for (const {x,z,h,model,height,spread} of bank)
+    place(model,x,0,z,z,h*spread,h*height,h*spread);
   for (const {name,position:[x,y,z],yaw,size} of details) {
     if (z > 43 && z < 107) place(name,x-80,y,z,yaw,...size);
   }
@@ -128,14 +153,16 @@ export default function IslePreview() {
     sun.shadow.camera.updateProjectionMatrix();
     sun.shadow.normalBias = .035;
     scene.add(sun,sun.target,new THREE.HemisphereLight(0xfffdf6,0xcab78d,1.56));
-    const {flow,details,shore,rand} = sampleWater();
+    const {flow,details,shore,rand,reflection,bank,cover} = sampleWater();
     scene.add(flow.mesh);
     const plane = new THREE.PlaneGeometry(160,160,160,160).rotateX(-Math.PI/2);
     const colors = [];
     for (let i=0; i<plane.attributes.position.count; i++) {
       const x = plane.attributes.position.getX(i), z = plane.attributes.position.getZ(i);
       const tint = quarryRim(x,z+.5,rand());
-      colors.push(...QUARRY_TINT.map(n => 1 - tint*n));
+      const index = 4*(Math.min(159,Math.max(0,z+80))*160+Math.min(159,x+80));
+      const moss = cover[index]/255, shade = cover[index+1]/255;
+      colors.push(...QUARRY_TINT.map((n,c) => (1-tint*n)*(1-.42*shade)*(1-[.88,.3,.65][c]*moss)));
     }
     plane.setAttribute('color', new THREE.Float32BufferAttribute(colors,3));
     const soil = new THREE.MeshStandardMaterial({vertexColors:true,color:0xdcc39c});
@@ -150,7 +177,7 @@ export default function IslePreview() {
     });
     resize.observe(canvas);
     let stopped = false, beds = [], location;
-    const loader = new GLTFLoader(), files = ['nature_rocks.glb','nature_plants.glb','props_camp.glb','item_refined_iron.glb'];
+    const loader = new GLTFLoader(), files = ['nature_rocks.glb','nature_plants.glb','props_camp.glb','item_refined_iron.glb','nature_trees.glb'];
     const roots = [];
     const texture = new THREE.TextureLoader().load(url('dirt.webp'));
     texture.colorSpace = THREE.SRGBColorSpace;
@@ -174,7 +201,7 @@ export default function IslePreview() {
       return model;
     })).then(models => {
       if (stopped) return;
-      beds = populate(scene,models,details,rand);
+      beds = populate(scene,models,details,rand,bank,flow);
       setStatus('');
     }).catch(error => { if (!stopped) setStatus('请检查铁心洲扩展预览包。' + error.message); });
     renderer.setAnimationLoop(time => {
@@ -184,8 +211,8 @@ export default function IslePreview() {
     return () => {
       stopped=true; show.current=null;
       renderer.setAnimationLoop(null); resize.disconnect(); controls.dispose();
-      disposeModels(roots); floor.material.dispose(); plane.dispose(); texture.dispose();
-      flow.dispose(); shore.dispose(); sun.shadow.dispose(); renderer.dispose();
+      disposeModels([...roots,scene]); plane.dispose();
+      flow.dispose(); shore.dispose(); reflection.dispose(); sun.shadow.dispose(); renderer.dispose();
     };
   }, []);
   useEffect(() => { show.current?.(at,full); }, [at,full,status]);

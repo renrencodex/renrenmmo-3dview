@@ -9,7 +9,7 @@ export const previewFiles = [
   ...styles.flatMap(style => channels.flatMap(channel => ['T_', 'low_T_'].map(p => p + style + '_' + channel + '.webp'))),
 ];
 // 地表包独立校验，旧角色预览包仍可使用。
-export const isleModels = ['nature/rocks.glb', 'nature/plants.glb', 'props/camp.glb'];
+export const isleModels = ['nature/rocks.glb', 'nature/plants.glb', 'props/camp.glb', 'nature/trees.glb'];
 export const groundFiles = ['grass.webp', 'dirt.webp', 'stone.webp', 'field.webp', 'slabs.webp', 'soles.webp'];
 
 // 旧版职业包的十个衍生模型和三个固定挂载参照仍保留独立白名单。

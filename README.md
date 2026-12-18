@@ -526,3 +526,7 @@ python3 scripts/audio/preview.py --game "$GAME"
 ```
 
 重新扫描或重启图鉴服务后，从音乐与音效页搜索「弓弦回响」。试听包来自游戏的同一合成器。当前目录包含 95 条试听轨。动作及声音核验范围见[新增素材记录](新增素材记录.md)。
+
+### 自然世界预览
+
+打开 `?preview=iron-isle` 选择「林间浅滩」。树种、湿度、树冠、风与近水倒影由 `src/lib/ecology.ts` 和 `isleSurface.ts` 维护。游戏执行 `node tools/models/import-isle.mjs` 同步，再加 `--check` 核对。运行 `npm run generate:preview -- /游戏仓库绝对路径` 导入经过基准校验的自然树木，追加 `--check` 检查。固定河湾为预览用地形，预览不写入原始素材。
