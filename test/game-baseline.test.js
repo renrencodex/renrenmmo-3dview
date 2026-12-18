@@ -15,7 +15,9 @@ test('基准按相对路径同时发现改动、新增和移除', () => {
 });
 
 test('每个发型只映射到登记的游戏模型，未登记路径不提供成品', () => {
-  assert.equal(new Set(referenceModels.map(referenceName)).size, 57);
+  assert.equal(new Set(referenceModels.map(referenceName)).size, 60);
+  assert.equal(gameReference('道具/工具/Axe_Bronze.glb'),'logging_axe.glb');
+  for (const name of ['item_wood_log.glb','item_firewood.glb']) assert.ok(referenceModels.includes(name));
   assert.equal(gameReference('道具/工具/Pickaxe_Steel.glb'),'pickaxe_steel.glb');
   for (const [id, source] of Object.entries(baseline.hair)) {
     assert.equal(gameReference(source.source), 'hair_' + id + '.glb');

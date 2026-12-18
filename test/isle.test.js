@@ -8,7 +8,7 @@ import { VEIN_SITES } from '../src/lib/isleScenery.ts';
 import { assembleVein, silverOre } from '../src/lib/isleOre.ts';
 
 test('河湾组合预览只取登记的成品，中央与侧脉共用矿石几何体', () => {
-  assert.deepEqual(isleModels.map(referenceName), ['nature_rocks.glb', 'nature_plants.glb', 'props_camp.glb', 'nature_trees.glb']);
+  assert.deepEqual(isleModels.map(referenceName), ['nature_rocks.glb', 'nature_plants.glb', 'props_camp.glb', 'nature_trees.glb', 'props_core.glb']);
   for (const file of [...isleModels.map(referenceName), 'item_refined_iron.glb']) assert.ok(gameFiles.includes(file));
   assert.equal(new Set(VEIN_SITES.map(([id]) => id)).size, 5);
   const mineral = new Mesh(undefined, new MeshStandardMaterial({name: 'Pink'}));

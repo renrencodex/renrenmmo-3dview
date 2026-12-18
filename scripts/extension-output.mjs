@@ -94,7 +94,8 @@ function installGroup(group, target, files) {
   try {
     fs.mkdirSync(next);
     for (const [name, data] of files) {
-      if (!/^[a-zA-Z0-9_-]+\.(?:json|glb|webp|mp3|wav)$/.test(name)) throw Error('无效扩展文件名 ' + name);
+      if (!/^[a-zA-Z0-9_-]+\.(?:json|glb|webp|mp3|wav)$/.test(name) &&
+          !(group==='game-preview' && name.endsWith('.png') && gameFiles.includes(name))) throw Error('无效扩展文件名 ' + name);
       checkFormat(name, data);
       fs.writeFileSync(path.join(next, name), data, { flag: 'wx' });
       records.push([group + '/' + name, { bytes: data.length, sha256: digest(data) }]);

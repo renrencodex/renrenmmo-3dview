@@ -23,6 +23,7 @@ USES = {
         'charge': '法师星火充满',
     },
     '物品音效': {
+        'chopWood': '伐木落斧', 'splitWood': '劈柴落斧', 'treeFall': '伐木完成后树木倾倒',
         'mineIron': '普通铁矿落镐', 'mineRich': '富铁矿与伴生晶体落镐', 'mineSilver': '精铁矿落镐', 'mineCore': '中央富集矿落镐',
         'coin': '获得金币', 'pickup': '拾取物品', 'equip': '穿戴装备', 'unequip': '卸下装备',
         'chestUnlock': '宝箱开锁', 'chestOpen': '开启宝箱', 'drink': '饮用药水',
@@ -58,6 +59,8 @@ def credits(key, category):
     if category == '环境音效':
         return '环境录音剪辑与混音', 'Thimras · Park Ambiences'
     if key in ('mineIron', 'mineRich', 'mineSilver', 'mineCore',):
+        return '人人大陆 · 原创合成', ''
+    if key in ('chopWood', 'splitWood', 'treeFall',):
         return '人人大陆 · 原创合成', ''
     if key == 'bowString':
         return '人人大陆 · 原创合成', ''

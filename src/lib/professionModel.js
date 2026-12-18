@@ -1,3 +1,4 @@
+import { woodContact } from './forestScene.ts';
 import { seamPoint } from './isleOre.ts';
 import { MiningSwing } from './miningPose.ts';
 import { MilitaryGlow } from './militaryGlow.ts';
@@ -179,8 +180,10 @@ export function dressProfession(models, body, gear, action, steel) {
         pose.apply(action.pose ? time : 1,root,bow);
       }
       if (swing) {
-        const tip = seamPoint({x:0,z:1.5,at:{x:0,z:0}});
-        swing.apply(root,tool,time,root.localToWorld(new Vector3(tip.x,tip.y,tip.z)));
+        const axe = action.id==='logging_axe';
+        const tip = axe ? woodContact({x:0,z:1.13,at:{x:0,z:0},treeHeight:5})
+          : seamPoint({x:0,z:1.5,at:{x:0,z:0}});
+        swing.apply(root,tool,time,root.localToWorld(new Vector3(tip.x,tip.y,tip.z)),axe);
       }
       hold?.();
     }

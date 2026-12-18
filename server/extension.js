@@ -3,12 +3,12 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { extendRoot } from './material-paths.js';
 import { thumbnailModels, thumbnailName } from './thumbnails.js';
-import { isleModels, referenceModels, referenceName, equipmentFiles, groundFiles, previewFiles } from './preview-files.js';
+import { campParticles, isleModels, referenceModels, referenceName, equipmentFiles, groundFiles, previewFiles } from './preview-files.js';
 import { validateEquipment } from './equipment.js';
 import { readAudioCatalog } from './audio-preview.js';
 
 export const gameDirectory = path.join(extendRoot, 'game-preview');
-export const gameFiles = [...previewFiles, ...groundFiles, ...equipmentFiles, ...[...referenceModels, ...isleModels].map(referenceName), 'equipment.json'];
+export const gameFiles = [...previewFiles, ...groundFiles, ...Object.keys(campParticles), ...equipmentFiles, ...[...referenceModels, ...isleModels].map(referenceName), 'equipment.json'];
 export const groups = ['game-preview', 'audio', 'thumbnails'];
 export const digest = data => createHash('sha256').update(data).digest('hex');
 
@@ -35,6 +35,8 @@ export function readManifest(directory, store) {
 
 export function checkFormat(name, data) {
   // 旧缓存没有扩展清单。先核对容器声明的长度，防止给拷贝中断的文件生成新摘要。
+  if (Object.hasOwn(campParticles,name) && digest(data) !== campParticles[name])
+    throw Error('营火贴图不匹配 '+name);
   if (name.endsWith('.webp')) {
     if (data.length <= 20 || data.toString('ascii', 0, 4) !== 'RIFF' || data.readUInt32LE(4) + 8 !== data.length ||
         data.toString('ascii', 8, 12) !== 'WEBP' || !['VP8 ', 'VP8L', 'VP8X'].includes(data.toString('ascii', 12, 16)) ||

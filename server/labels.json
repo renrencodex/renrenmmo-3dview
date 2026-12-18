@@ -460,12 +460,16 @@
     "装备/冒险物品/Mineral.glb": {
       "names": [
         "精铁矿",
-        "军用钢锭"
+        "军用钢锭",
+        "铁矿石",
+        "铁心洲精铁矿"
       ],
       "keys": [
         "refined_iron",
         "military_steel",
-        "item_refined_iron.glb"
+        "iron_ore",
+        "item_refined_iron.glb",
+        "item_iron_ore.glb"
       ]
     },
     "装备/冒险物品/Bone.glb": {
@@ -479,20 +483,32 @@
     },
     "装备/冒险物品/Crystal3.glb": {
       "names": [
-        "裂隙结晶"
+        "裂隙结晶",
+        "红宝石Ⅰ",
+        "绿宝石Ⅰ",
+        "蓝宝石Ⅰ"
       ],
       "keys": [
         "rift_crystal",
-        "item_rift_crystal.glb"
+        "gem_red_1",
+        "gem_green_1",
+        "gem_blue_1",
+        "item_rift_crystal.glb",
+        "item_gem_red_1.glb",
+        "item_gem_green_1.glb",
+        "item_gem_blue_1.glb"
       ]
     },
     "装备/冒险物品/Crystal5.glb": {
       "names": [
-        "龙心余烬"
+        "龙心余烬",
+        "宝石原石"
       ],
       "keys": [
         "dragon_ember",
-        "item_dragon_ember.glb"
+        "raw_gem",
+        "item_dragon_ember.glb",
+        "item_raw_gem.glb"
       ]
     },
     "道具/杂物/Carrot.glb": {
@@ -714,6 +730,98 @@
       "keys": [
         "royal_vase",
         "item_royal_vase.glb"
+      ]
+    },
+    "道具/工具/Anvil_Log.glb": {
+      "names": [
+        "原木",
+        "木柴",
+        "铁砧",
+        "村庄铁匠",
+        "劈柴木墩"
+      ],
+      "keys": [
+        "wood_log",
+        "firewood",
+        "Anvil_Log",
+        "props/core.glb",
+        "item_wood_log.glb",
+        "item_firewood.glb"
+      ]
+    },
+    "装备/冒险物品/Gold_Ingots.glb": {
+      "names": [
+        "锻铁锭"
+      ],
+      "keys": [
+        "forge_ingot",
+        "item_forge_ingot.glb"
+      ]
+    },
+    "装备/冒险物品/Crystal1.glb": {
+      "names": [
+        "红宝石Ⅱ",
+        "绿宝石Ⅱ",
+        "蓝宝石Ⅱ"
+      ],
+      "keys": [
+        "gem_red_2",
+        "gem_green_2",
+        "gem_blue_2",
+        "item_gem_red_2.glb",
+        "item_gem_green_2.glb",
+        "item_gem_blue_2.glb"
+      ]
+    },
+    "装备/冒险物品/Crystal2.glb": {
+      "names": [
+        "红宝石Ⅲ",
+        "绿宝石Ⅲ",
+        "蓝宝石Ⅲ"
+      ],
+      "keys": [
+        "gem_red_3",
+        "gem_green_3",
+        "gem_blue_3",
+        "item_gem_red_3.glb",
+        "item_gem_green_3.glb",
+        "item_gem_blue_3.glb"
+      ]
+    },
+    "道具/书卷与药剂/Runes.glb": {
+      "names": [
+        "锋锐符文Ⅰ",
+        "锋锐符文Ⅱ",
+        "裂伤符文Ⅰ",
+        "裂伤符文Ⅱ",
+        "汲血符文Ⅰ",
+        "汲血符文Ⅱ",
+        "棘甲符文Ⅰ",
+        "棘甲符文Ⅱ",
+        "威慑符文Ⅰ",
+        "威慑符文Ⅱ"
+      ],
+      "keys": [
+        "rune_critRate_1",
+        "rune_critRate_2",
+        "rune_critDamage_1",
+        "rune_critDamage_2",
+        "rune_lifesteal_1",
+        "rune_lifesteal_2",
+        "rune_thorns_1",
+        "rune_thorns_2",
+        "rune_threat_1",
+        "rune_threat_2",
+        "item_rune_critRate_1.glb",
+        "item_rune_critRate_2.glb",
+        "item_rune_critDamage_1.glb",
+        "item_rune_critDamage_2.glb",
+        "item_rune_lifesteal_1.glb",
+        "item_rune_lifesteal_2.glb",
+        "item_rune_thorns_1.glb",
+        "item_rune_thorns_2.glb",
+        "item_rune_threat_1.glb",
+        "item_rune_threat_2.glb"
       ]
     },
     "服装/部件/女/骑士/Female_Knight_Head_Armet.glb": {
@@ -3540,7 +3648,8 @@
     },
     "自然/树木/Birch_4.glb": {
       "names": [
-        "桦树 4"
+        "桦树 4",
+        "可伐桦树"
       ],
       "keys": [
         "Birch_4",
@@ -3630,7 +3739,8 @@
     },
     "自然/树木/Pine_4.glb": {
       "names": [
-        "松树 4"
+        "松树 4",
+        "可伐松树"
       ],
       "keys": [
         "Pine_4",
@@ -4127,16 +4237,6 @@
         "props/market.glb"
       ]
     },
-    "道具/工具/Anvil_Log.glb": {
-      "names": [
-        "铁砧",
-        "村庄铁匠"
-      ],
-      "keys": [
-        "Anvil_Log",
-        "props/core.glb"
-      ]
-    },
     "道具/工具/Axe_Steel.glb": {
       "names": [
         "钢斧"
@@ -4221,7 +4321,8 @@
     "道具/照明与炉火/FirePit.glb": {
       "names": [
         "火塘",
-        "营火休息处"
+        "营火休息处",
+        "野外营火"
       ],
       "keys": [
         "FirePit",
@@ -4300,6 +4401,30 @@
       "keys": [
         "Wagon",
         "props/camp.glb"
+      ]
+    },
+    "道具/工具/Axe_Bronze.glb": {
+      "names": [
+        "青铜伐木斧"
+      ],
+      "keys": [
+        "logging_axe.glb"
+      ]
+    },
+    "道具/工具/Pickaxe_Bronze.glb": {
+      "names": [
+        "青铜矿镐"
+      ],
+      "keys": [
+        "pickaxe_bronze.glb"
+      ]
+    },
+    "道具/工具/Pickaxe_Steel.glb": {
+      "names": [
+        "钢制矿镐"
+      ],
+      "keys": [
+        "pickaxe_steel.glb"
       ]
     }
   },

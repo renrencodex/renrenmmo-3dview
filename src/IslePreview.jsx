@@ -5,6 +5,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { assetUrl } from './lib/assets.js';
 import { ISLE_CAMP, ISLE_OUTCROPS, VEIN_BEDS, VEIN_SITES, mineDebris, quarryRim, QUARRY_TINT } from './lib/isleScenery.ts';
 import { BANK_PADDING, channelAxes, makeWater, riverDetails, smoothBanks, SURFACE_Y } from './lib/isleSurface.ts';
+import { splittingBlock, timberTree, isleSupplies } from './lib/forestScene.ts';
+import { CampEffects } from './lib/campEffects.ts';
 import { HarvestFx } from './lib/harvestFx.ts';
 import { strikeNumber } from './lib/miningPose.ts';
 import { assembleVein, exposedSeam, silverOre, veinStyle } from './lib/isleOre.ts';
@@ -13,8 +15,11 @@ import './islePreview.css';
 
 const url = file => assetUrl('@preview/' + file);
 const locations = {
-  中央矿场: [0, 79.5, 13], 河湾: [-53, 75, 17], 废弃营地: [0, 104, 20], 碎石林: [0, 44, 24], 林间浅滩: [-42, 56, 23],
+  中央矿场: [0, 79.5, 13], 河湾: [-53, 75, 17], 废弃营地: [0, 104, 20], 碎石林: [0, 44, 24], 林间浅滩: [-42, 56, 23], 伐木与劈柴: [-20,119,8.5],
 };
+
+const hearth={id:'preview',kind:'hearth',x:-18.6,z:119.72,at:{x:-19.6,z:120.97}};
+const standing={x:-21.8,z:118.55,treeHeight:4.8,at:{x:-21.8,z:119.68}};
 
 // 预览只需要一个固定河湾。种子和缓流样本不参与游戏地图生成。
 function sampleWater() {
@@ -59,8 +64,8 @@ function sampleWater() {
   return { flow, details, shore, rand, reflection, bank, cover };
 }
 
-function populate(scene, [rocks, plants, camp, mineral, trees], details, rand, bank, flow) {
-  const sources = [rocks, plants, camp, trees].map(g => g.scene);
+function populate(scene, [rocks, plants, camp, mineral, trees, core, log, bundle, pick], details, rand, bank, flow) {
+  const sources = [rocks, plants, camp, trees, core].map(g => g.scene);
   const templates = new Map();
   const place = (name,x,y,z,yaw,width,height,depth) => {
     if (!templates.has(name)) {
@@ -91,6 +96,7 @@ function populate(scene, [rocks, plants, camp, mineral, trees], details, rand, b
     root.rotation.y = yaw;
     root.position.set(x,y,z);
     scene.add(root);
+    return root;
   };
   for (const {x,z,h,model,height,spread} of bank)
     place(model,x,0,z,z,h*spread,h*height,h*spread);
@@ -119,7 +125,21 @@ function populate(scene, [rocks, plants, camp, mineral, trees], details, rand, b
     for (const p of mineDebris(x,z,x===0,rand))
       place('Pebble_Round_2',p.x,-.015,p.z,p.yaw,p.width,p.height,p.depth);
   }
-  return beds;
+  const fir=place('Pine_4',0,0,0,0,1,1,1);
+  fir.removeFromParent();
+  const tree=timberTree(standing,new THREE.Group().add(fir),log.scene);
+  tree.root.position.set(standing.x,0,standing.z);
+  const block=splittingBlock(hearth,log.scene,bundle.scene);
+  block.root.position.set(hearth.x,0,hearth.z);
+  place('FirePit',hearth.x,0,hearth.z,0,null,.65);
+  for (let i=0;i<16;i++) {
+    const angle=2*Math.PI*i/16;
+    const h=3+rand()*3;
+    place(i%2 ? 'Birch_4' : 'Pine_4',-20+Math.cos(angle)*8,0,119+Math.sin(angle)*8,angle,h,h,h);
+  }
+  const supplies=isleSupplies(log.scene,bundle.scene,pick.scene);
+  scene.add(tree.root,block.root,supplies.camp,supplies.quarry);
+  return {beds,tree,block};
 }
 
 function disposeModels(roots) {
@@ -181,9 +201,11 @@ export default function IslePreview() {
       camera.updateProjectionMatrix();
     });
     resize.observe(canvas);
-    let stopped = false, beds = [], location, lastStrike = 0;
+    let stopped = false, beds = [], tree, block, location, lastStrike = 0, cut=false, previous=0;
+    const fire=new CampEffects(scene,[hearth],url), lit=new Set();
     const chips = new HarvestFx(scene);
-    const loader = new GLTFLoader(), files = ['nature_rocks.glb','nature_plants.glb','props_camp.glb','item_refined_iron.glb','nature_trees.glb'];
+    const loader = new GLTFLoader(), files = ['nature_rocks.glb','nature_plants.glb','props_camp.glb','item_refined_iron.glb','nature_trees.glb',
+      'props_core.glb','item_wood_log.glb','item_firewood.glb','pickaxe_bronze.glb'];
     const roots = [];
     const texture = new THREE.TextureLoader().load(url('dirt.webp'));
     texture.colorSpace = THREE.SRGBColorSpace;
@@ -192,10 +214,15 @@ export default function IslePreview() {
     show.current = (place,visible) => {
       if (location !== place) {
         const [x,z,d] = locations[place];
-        controls.target.set(x,.4,z);
+        controls.target.set(x,place==='伐木与劈柴' ? 1.22 : .4,z);
         camera.position.set(x + d * .56,d * .74,z+d*.85);
         sun.target.position.set(x,0,z); sun.position.set(x-35,60,z+25);
         controls.update(); location = place;
+      }
+      if (place==='伐木与劈柴' && tree && cut===visible) {
+        cut=!visible;
+        if (cut) { tree.fell(performance.now()); lit.add(hearth.id); }
+        else lit.clear();
       }
       for (const bed of beds) bed.vein.visible = visible;
     };
@@ -207,7 +234,7 @@ export default function IslePreview() {
       return model;
     })).then(models => {
       if (stopped) return;
-      beds = populate(scene,models,details,rand,bank,flow);
+      ({beds,tree,block}=populate(scene,models,details,rand,bank,flow));
       setStatus('');
     }).catch(error => { if (!stopped) setStatus('请检查铁心洲扩展预览包。' + error.message); });
     renderer.setAnimationLoop(time => {
@@ -220,6 +247,17 @@ export default function IslePreview() {
         }
         seam.update(time,!vein.visible);
       }
+      if (tree && block) {
+        if (location==='伐木与劈柴' && beat>lastStrike) {
+          const target=cut ? block : tree;
+          target.hit(time);
+          chips.hit(target.point,'wood',time,false);
+        }
+        tree.update(time,cut);
+        block.update(time,cut);
+      }
+      fire.update(controls.target.x,controls.target.z,Math.min(.1,(time-previous)/1000),false,lit);
+      previous=time;
       lastStrike = beat;
       chips.update(time);
       renderer.render(scene,camera);
@@ -227,7 +265,7 @@ export default function IslePreview() {
     return () => {
       stopped=true; show.current=null;
       renderer.setAnimationLoop(null); resize.disconnect(); controls.dispose();
-      disposeModels([...roots,scene]); plane.dispose();
+      fire.dispose(); disposeModels([...roots,scene]); plane.dispose();
       chips.dispose(); flow.dispose(); shore.dispose(); reflection.dispose(); sun.shadow.dispose(); renderer.dispose();
     };
   }, []);
@@ -236,7 +274,7 @@ export default function IslePreview() {
     <canvas ref={surface} aria-label="铁心洲三维组合预览"/>
     <header><a href="?view=assets">‹ 返回素材浏览</a><strong>铁心洲</strong>
       {Object.keys(locations).map(key => <button key={key} aria-pressed={at===key} onClick={()=>setAt(key)}>{key}</button>)}
-      <button onClick={()=>setFull(!full)}>{full ? '显示采尽状态' : '恢复矿石'}</button>
+      <button onClick={()=>setFull(!full)}>{at==='伐木与劈柴' ? full ? '伐倒并点火' : '恢复林木' : full ? '显示采尽状态' : '恢复矿石'}</button>
     </header>
     <footer role="status">{status || '拖动旋转 · 滚轮或双指缩放 · 右键平移'}</footer>
   </main>;

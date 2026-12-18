@@ -10,7 +10,7 @@ import { gameDirectory, readExtension } from '../server/extension.js';
 import { publishGroup } from './extension-output.mjs';
 import { characterIds } from '../server/characters.js';
 import { validateEquipment } from '../server/equipment.js';
-import { isleModels, referenceModels, referenceName, gameReference, equipmentModels, equipmentIcons, channels, styles, previewFiles, groundFiles, professionModels, professionReferences } from '../server/preview-files.js';
+import { campParticles, isleModels, referenceModels, referenceName, gameReference, equipmentModels, equipmentIcons, channels, styles, previewFiles, groundFiles, professionModels, professionReferences } from '../server/preview-files.js';
 
 const root = fs.realpathSync(getMaterialRoot());
 const client = path.resolve(process.argv.slice(2).find(arg => arg !== '--check') ?? '../renrenmmo', 'packages/client');
@@ -126,7 +126,12 @@ for (const [relative, digest] of Object.entries(professions.sources)) {
   verify(fs.readFileSync(file), digest, relative);
 }
 if (professions.assets.length !== professionModels.length) throw Error('职业模型数量不符');
-for (const file of ['harvestFx.ts','ecology.ts','isleSurface.ts','isleOre.ts','isleScenery.ts']) {
+for (const [name,digest] of Object.entries(campParticles)) {
+  const data = fs.readFileSync(path.join(client,'public/effects',name));
+  verify(data,digest,name);
+  textures.set(name,data);
+}
+for (const file of ['campEffects.ts','forestScene.ts','harvestFx.ts','ecology.ts','isleSurface.ts','isleOre.ts','isleScenery.ts']) {
   const dir = file === 'isleScenery.ts' ? path.resolve(client, '../shared') : client;
   const original = fs.readFileSync(new URL('../src/lib/' + file, import.meta.url));
   if (!original.equals(fs.readFileSync(path.join(dir, 'src', file)))) throw Error('自然场景规则不同步 ' + file);

@@ -94,7 +94,8 @@ def export(game=None):
         sounds = original_sounds(game)
         for key, name in [('slash', '持械挥击'), ('punch', '徒手与震退'), ('claw', '怪物攻击'),
                           ('hurt', '本人受击'), ('coin', '金币入袋'), ('bowString', '弓弦回响'),
-                          ('mineIron', '铁矿凿击'), ('mineRich', '富矿碎响'), ('mineSilver', '精铁鸣响'), ('mineCore', '矿心回响')]:
+                          ('mineIron', '铁矿凿击'), ('mineRich', '富矿碎响'), ('mineSilver', '精铁鸣响'), ('mineCore', '矿心回响'),
+                          ('chopWood', '斧劈树干'), ('splitWood', '木墩劈柴'), ('treeFall', '树冠倒伏')]:
             path = target / (key+'.wav')
             sf.write(path, np.asarray(sounds[key])*mix[key]['gain'], 48000)
             add('动作音效', path, name, '原版合成 · '+key, *usage(key, name), 'synth.ts · '+key)

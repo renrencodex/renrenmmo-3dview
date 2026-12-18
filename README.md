@@ -54,8 +54,8 @@ material-store/
   …其他原库文件
 material-store-extend/
   manifest.json
-  game-preview/    124 个模型、83 张贴图和图标、equipment.json
-  audio/           catalog.json 和 99 条 MP3、WAV
+  game-preview/    129 个模型、85 张贴图和图标、equipment.json
+  audio/           catalog.json 和 102 条 MP3、WAV
   thumbnails/      1,453 张 WebP
 generated/         Git 维护的动作库、持盾数据和横移数据
 ```
@@ -428,11 +428,17 @@ python scripts/audio/preview.py
 
 ### 铁心洲组合预览
 
-从「素材浏览」选择「铁心洲 · 组合预览」，或打开 `?preview=iron-isle`。可切换中央矿场、河湾、废弃营地和碎石林，拖动旋转，滚轮或双指缩放。「显示采尽状态」只隐藏精铁矿簇，保留岩盘和碎石。河湾使用固定的水域样本，完整双支流的走向、桥面和碰撞由游戏按地图种子生成。
+从「素材浏览」选择「铁心洲 · 组合预览」，或打开 `?preview=iron-isle`。可切换中央矿场、河湾、废弃营地、碎石林、林间浅滩和伐木与劈柴，拖动旋转，滚轮或双指缩放。「显示采尽状态」只隐藏精铁矿簇，保留岩盘和碎石。河湾使用固定的水域样本，完整双支流的走向、桥面和碰撞由游戏按地图种子生成。
 
 - `src/lib/isleSurface.ts` 维护两条流线、岸线平滑、湿生植物、河石、尾流纹理和水面着色器。`src/lib/isleOre.ts` 用已发布的 `item_refined_iron.glb` 组合银蓝色矿簇。`src/lib/isleScenery.ts` 维护矿点与岩盘、遮挡岩石、采场颜色、散石和矿车道具。
-- 在游戏仓库执行 `node tools/models/import-isle.mjs`，再回图鉴执行 `npm run generate:preview -- /游戏仓库绝对路径`。两条命令均可在末尾追加 `--check` 只读核对。预览新增 `nature_rocks.glb`、`nature_plants.glb`、`props_camp.glb`，沿用原地表和精铁矿成品。文件须符合游戏基准和扩展清单；只有预览资源齐全时才显示组合入口。
-- 检查 `npm test`、`npm run build`、`npm run extend:verify` 和游戏侧地形与通路测试。核对四个视角和采尽切换，确认改动未写入原始素材目录。来源见[新增素材记录](新增素材记录.md)。
+- 在游戏仓库执行 `node tools/models/import-isle.mjs`，再回图鉴执行 `npm run generate:preview -- /游戏仓库绝对路径`。两条命令均可在末尾追加 `--check` 只读核对。河谷预览使用自然模型、营地与核心道具包、木料、工具、地表、精铁矿成品和两张火光粒子。文件须符合游戏基准和扩展清单；只有预览资源齐全时才显示组合入口。
+- 检查 `npm test`、`npm run build`、`npm run extend:verify` 和游戏侧地形与通路测试。核对六个视角、采尽、倒树和点火切换，确认改动未写入原始素材目录。来源见[新增素材记录](新增素材记录.md)。
+
+### 林木、木料与野外营火
+
+「伐木与劈柴」视角可切换倒树、树桩和点火。职业装备中使用 [伐木与劈柴](?view=professions&kind=bow&skill=logging_axe) 查看六种体型的临时持斧姿势。三种工具都由 `miningPose.ts` 驱动，两手与工具一起移动。`forestScene.ts` 维护斧刃接触点、木段和树桩尺寸、支护木、矿镐摆放及倒树。木段从 `道具/工具/Anvil_Log.glb` 分离木材表面，保留 UV 和法线，不修改原件。
+
+`campEffects.ts` 维护营火、火星和局部光。`server/preview-files.js` 只接收两份已登记摘要的 Kenney CC0 成品 `flame_01.png` 和 `spark_04.png`，源文件信息见游戏 `public/effects/manifest.json`。运行下一节的采集导入和上一节的场景同步，再重建并核对预览。伐木、劈柴和倒树声按[七桥之声](#七桥之声)重建。
 
 ### 采矿素材与双手挥镐
 
@@ -444,7 +450,7 @@ python scripts/audio/preview.py
 
 ### 游戏模型基准
 
-`generated/game-baseline.json` 按游戏相对路径记录当前使用的 202 份 GLB 和 10 份旧路径兼容 GLB。前者包含 12 份本地持械动作。兼容模型仅查摘要。32 份静态发型、黄铜烛台和 24 份采矿相关成品由扩展包提供，进入「素材浏览」打开相应素材的「详情」，切换「原始素材」和「游戏成品」。没有对应成品时保留原素材预览。五个盾牌的完整精度握点保存在 `generated/shield-grips.json`。
+`generated/game-baseline.json` 按游戏相对路径记录当前使用的 205 份 GLB 和 10 份旧路径兼容 GLB。前者包含 12 份本地持械动作。兼容模型仅查摘要。32 份静态发型、黄铜烛台和 27 份采集相关成品由扩展包提供，进入「素材浏览」打开相应素材的「详情」，切换「原始素材」和「游戏成品」。没有对应成品时保留原素材预览。五个盾牌的完整精度握点保存在 `generated/shield-grips.json`。
 
 在图鉴根目录执行日常核对。需要基础库、游戏的持械动作包、职业装配快照和对应的图鉴扩展包。先在游戏仓库根目录用 `npm --prefix tools/models install --no-package-lock` 安装模型工具依赖。最后一步在原始工程齐全的制作机执行，重建当前使用的全部游戏模型并逐字节比对。
 
@@ -538,7 +544,7 @@ python3 scripts/audio/preview.py --game "$GAME"
 (cd "$GAME" && node tools/models/build-audio.mjs --check)
 ```
 
-重新扫描或重启图鉴服务后，从音乐与音效页搜索「弓弦回响」。试听包来自游戏的同一合成器。当前目录包含 99 条试听轨。动作及声音核验范围见[新增素材记录](新增素材记录.md)。
+重新扫描或重启图鉴服务后，从音乐与音效页搜索「弓弦回响」。试听包来自游戏的同一合成器。当前目录包含 102 条试听轨。动作及声音核验范围见[新增素材记录](新增素材记录.md)。
 
 ### 自然世界预览
 

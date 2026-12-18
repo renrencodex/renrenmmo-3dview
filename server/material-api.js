@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { indexEquipment } from './equipment.js';
-import { isleModels, referenceModels, referenceName, gameReference, equipmentFiles, previewFiles, groundFiles, professionFiles } from './preview-files.js';
+import { campParticles, isleModels, referenceModels, referenceName, gameReference, equipmentFiles, previewFiles, groundFiles, professionFiles } from './preview-files.js';
 import { gameDirectory, readExtension } from './extension.js';
 import { characterIds, characterLabels } from './characters.js';
 import { walk, indexTextures } from './material-files.js';
@@ -24,7 +24,7 @@ const gameTextures = new Map(previewFiles.map(name => ['@preview/' + name, name]
 const modelReferences = new Map([...referenceModels, ...isleModels].map(file => ['@preview/' + referenceName(file), referenceName(file)]));
 const equipmentAssets = new Map(equipmentFiles.map(name => ['@preview/' + name, name]));
 const professionAssets = new Map(professionFiles.map(name => ['@preview/' + name, name]));
-const groundTextures = new Map(groundFiles.map(name => ['@preview/' + name, name]));
+const groundTextures = new Map([...groundFiles,...Object.keys(campParticles)].map(name => ['@preview/' + name, name]));
 const previewKinds = new Set(['model', 'image', 'dependency', 'document']);
 const mimeTypes = {
   '.gltf': 'model/gltf+json', '.glb': 'model/gltf-binary', '.fbx': 'application/octet-stream',
@@ -90,11 +90,13 @@ function makeCatalog() {
   const config = makeConfigurator(files, fileMap);
   const available = name => game.has(name);
   config.gamePreview = previewFiles.every(available);
+  config.forestPreview = ['logging_axe.glb','item_wood_log.glb','item_firewood.glb'].every(available);
   config.miningPreview = ['pickaxe_bronze.glb','pickaxe_steel.glb'].every(available);
   config.groundPreview = groundFiles.every(available);
   config.professionPreview = professionFiles.every(available);
   if (extension.equipment && equipmentFiles.every(available)) config.equipment = extension.equipment;
-  config.islePreview = !!config.equipment && config.groundPreview && isleModels.map(referenceName).every(available);
+  config.islePreview = !!config.equipment && config.groundPreview && config.forestPreview &&
+    Object.keys(campParticles).every(available) && isleModels.map(referenceName).every(available);
   indexEquipment(config, files, labels);
   for (const item of [...config.parts, ...config.hair, ...config.characters, ...config.handItems, ...config.outfits]) {
     const file = fileMap.get(item.full || item.path);
@@ -268,7 +270,7 @@ function handleAsset(req, res, url) {
     (catalog.summary.config.professionPreview && professionAssets.get(relative)) ||
     (catalog.summary.config.equipment && equipmentAssets.get(relative));
   const texture = (catalog.summary.config.gamePreview && gameTextures.get(relative)) ||
-    (catalog.summary.config.groundPreview && groundTextures.get(relative));
+    (catalog.summary.config.groundPreview && catalog.game.has(groundTextures.get(relative)) && groundTextures.get(relative));
   const audio = catalog.audio.files.get(relative);
   const thumbnail = catalog.thumbnails.get(relative);
   const file = relative.startsWith('@thumb/') ? thumbnail : relative.startsWith('@audio/') ? audio

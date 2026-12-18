@@ -91,7 +91,16 @@ def equipment(game):
         if item.get('set'):
             check(row[8].endswith(f"{item['requiredLevel']} 级 · {item['rank']}") and
                   (not item.get('style') or row[8].startswith(item['style'] + ' · ')), '军衔或配色不符 ' + row[1])
-    print('与游戏装配表一致，共', len(by_id), '件装备和军用钢锭')
+    harvest = json.loads((game / 'packages/client/public/models/mining-manifest.json').read_bytes())
+    lookup = {entry[1]: entry for entry in table('背包道具')[1:]}
+    actions = {entry[2]: entry for entry in table('场景交互')[1:]}
+    for entry in harvest['assets']:
+        key = entry['id']
+        ref = lookup.get(key) or actions.get(key)
+        check(ref and ref[3] == entry['output'] and ref[5] == entry['source'] and
+              any(row[1] == ref[5] and row[3] == ref[3] and ref[0] in row[4].split('、') for row in reverse),
+              '采集模型或反查不符 ' + key)
+    print('与游戏装配表一致，共', len(by_id), '件装备和军用钢锭，另核对', len(harvest['assets']), '份采集模型')
 
 
 if __name__ == '__main__':
