@@ -10,7 +10,7 @@ import { gameDirectory, readExtension } from '../server/extension.js';
 import { publishGroup } from './extension-output.mjs';
 import { characterIds } from '../server/characters.js';
 import { validateEquipment } from '../server/equipment.js';
-import { referenceModels, referenceName, gameReference, equipmentModels, equipmentIcons, channels, styles, previewFiles, groundFiles, professionModels, professionReferences } from '../server/preview-files.js';
+import { isleModels, referenceModels, referenceName, gameReference, equipmentModels, equipmentIcons, channels, styles, previewFiles, groundFiles, professionModels, professionReferences } from '../server/preview-files.js';
 
 const root = fs.realpathSync(getMaterialRoot());
 const client = path.resolve(process.argv.slice(2).find(arg => arg !== '--check') ?? '../renrenmmo', 'packages/client');
@@ -138,7 +138,7 @@ for (const spec of (await import('./mining.mjs')).mining) {
 }
 const models = new Map();
 const baseline = JSON.parse(fs.readFileSync(path.join(generated, 'game-baseline.json')));
-for (const file of referenceModels) {
+for (const file of [...referenceModels, ...isleModels]) {
   const name = referenceName(file);
   const data = read(file);
   verify(data, baseline.models[file], file);

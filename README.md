@@ -47,7 +47,7 @@ material-store/
   …其他原库文件
 material-store-extend/
   manifest.json
-  game-preview/    121 个模型、83 张贴图和图标、equipment.json
+  game-preview/    124 个模型、83 张贴图和图标、equipment.json
   audio/           catalog.json 和 95 条 MP3、WAV
   thumbnails/      1,453 张 WebP
 generated/         Git 维护的动作库、持盾数据和横移数据
@@ -403,6 +403,7 @@ python scripts/audio/preview.py
 | 素材库修改模型、骨骼或动作 | 更新源数据或生成规则、对应的 GLB、清单和预览，再在游戏仓库重建受影响的资源。双手持物和施法动作的生成顺序见[游戏效果预览](#游戏效果预览) |
 | 游戏修改皮肤、服装贴图、装备挂点或手型 | 按[四职业预览](#四职业预览)导出游戏装备快照，再在图鉴根目录运行 `npm run generate:preview -- /游戏仓库绝对路径`。核对 `generated/shield-grips.json`、职业预览包和本地贴图，检查「游戏效果」预览 |
 | 人物步频、横移和斜跑 | 修改 `src/lib/runGaits.json`、`src/lib/stridePose.ts` 或 `scripts/bake-gaits.mjs`，运行 `npm run generate:gaits` 和 `npm run generate:gaits -- --check`。在游戏运行 `node tools/models/build.mjs --complete --bodies-only`，比对两边的步频表、斜跑姿势代码与六种体型的落脚 |
+| 水流和铁心洲场景 | 修改下方[铁心洲组合预览](#铁心洲组合预览)的共用规则，在游戏导入后同步预览，在图鉴和游戏比较可采与枯竭状态 |
 | 地表和脚印 | 按[地表和脚印预览](#地表和脚印预览)重建并核对游戏产物和预览包。检查裸足、着靴、湿岸和石板，切回原始素材时恢复展台 |
 | 游戏修改其他素材或改变生成参数 | 把可复用的修正同步到本库的制作规则或导入流程，补齐预览和测试，再重建游戏资源。移除或替换素材时同步清理旧引用 |
 
@@ -413,6 +414,14 @@ python scripts/audio/preview.py
 1. 按完整路径和清单核对来源。完全相同的文件比较 SHA-256。动作经过游戏裁剪和压缩后，分别用游戏 `packages/client/combat-manifest.json` 的 `sourceSha256` 和 `sha256` 核对本库源动作与游戏导出文件。
 2. 在本库执行 `npm test` 和 `npm run build`，在游戏仓库执行 `pnpm typecheck`、`pnpm test` 和 `pnpm build`。涉及原始素材时另运行 `npm run materials:verify`。在两边使用相同体型、装备、动作和画质核对受影响的效果，重点检查挂点、动作时序和材质细节。
 3. 每次新增、修改、替换或删除素材，都在[新增素材记录](新增素材记录.md)中按日期倒序登记。区分第三方原版、原创素材、修改素材和独创性汇编，注明来源及[版权协议](版权协议.md)适用范围。记录两仓同步情况、验证命令和结果，未完成的检查标为待验证。提交时两仓分别包含对应源码、受跟踪的生成物、清单和文档，原始素材和本地预览贴图继续由 Git 忽略。
+
+### 铁心洲组合预览
+
+从「素材浏览」选择「铁心洲 · 组合预览」，或打开 `?preview=iron-isle`。可切换中央矿场、河湾、废弃营地和碎石林，拖动旋转，滚轮或双指缩放。「显示采尽状态」只隐藏精铁矿簇，保留岩盘和碎石。河湾使用固定的水域样本，完整双支流的走向、桥面和碰撞由游戏按地图种子生成。
+
+- `src/lib/isleSurface.ts` 维护两条流线、岸线平滑、湿生植物、河石、尾流纹理和水面着色器。`src/lib/isleOre.ts` 用已发布的 `item_refined_iron.glb` 组合银蓝色矿簇。`src/lib/isleScenery.ts` 维护矿点与岩盘、遮挡岩石、采场颜色、散石和矿车道具。
+- 在游戏仓库执行 `node tools/models/import-isle.mjs`，再回图鉴执行 `npm run generate:preview -- /游戏仓库绝对路径`。两条命令均可在末尾追加 `--check` 只读核对。预览新增 `nature_rocks.glb`、`nature_plants.glb`、`props_camp.glb`，沿用原地表和精铁矿成品。文件须符合游戏基准和扩展清单；只有预览资源齐全时才显示组合入口。
+- 检查 `npm test`、`npm run build`、`npm run extend:verify` 和游戏侧地形与通路测试。核对四个视角和采尽切换，确认改动未写入原始素材目录。来源见[新增素材记录](新增素材记录.md)。
 
 ### 采矿素材与双手挥镐
 

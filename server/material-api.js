@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { indexEquipment } from './equipment.js';
-import { referenceModels, referenceName, gameReference, equipmentFiles, previewFiles, groundFiles, professionFiles } from './preview-files.js';
+import { isleModels, referenceModels, referenceName, gameReference, equipmentFiles, previewFiles, groundFiles, professionFiles } from './preview-files.js';
 import { gameDirectory, readExtension } from './extension.js';
 import { characterIds, characterLabels } from './characters.js';
 import { walk, indexTextures } from './material-files.js';
@@ -21,7 +21,7 @@ const legacyAnimationPath = 'Universal Animation Library[Pro]/Unreal-Godot/UAL1.
 const axeDirectory = fileURLToPath(new URL('../generated/animations/TwoHandAxe/', import.meta.url));
 const staffDirectory = fileURLToPath(new URL('../generated/animations/Staff/', import.meta.url));
 const gameTextures = new Map(previewFiles.map(name => ['@preview/' + name, name]));
-const modelReferences = new Map(referenceModels.map(file => ['@preview/' + referenceName(file), referenceName(file)]));
+const modelReferences = new Map([...referenceModels, ...isleModels].map(file => ['@preview/' + referenceName(file), referenceName(file)]));
 const equipmentAssets = new Map(equipmentFiles.map(name => ['@preview/' + name, name]));
 const professionAssets = new Map(professionFiles.map(name => ['@preview/' + name, name]));
 const groundTextures = new Map(groundFiles.map(name => ['@preview/' + name, name]));
@@ -94,6 +94,7 @@ function makeCatalog() {
   config.groundPreview = groundFiles.every(available);
   config.professionPreview = professionFiles.every(available);
   if (extension.equipment && equipmentFiles.every(available)) config.equipment = extension.equipment;
+  config.islePreview = !!config.equipment && config.groundPreview && isleModels.map(referenceName).every(available);
   indexEquipment(config, files, labels);
   for (const item of [...config.parts, ...config.hair, ...config.characters, ...config.handItems, ...config.outfits]) {
     const file = fileMap.get(item.full || item.path);

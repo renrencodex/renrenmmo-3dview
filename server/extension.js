@@ -3,12 +3,12 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { extendRoot } from './material-paths.js';
 import { thumbnailModels, thumbnailName } from './thumbnails.js';
-import { referenceModels, referenceName, equipmentFiles, groundFiles, previewFiles } from './preview-files.js';
+import { isleModels, referenceModels, referenceName, equipmentFiles, groundFiles, previewFiles } from './preview-files.js';
 import { validateEquipment } from './equipment.js';
 import { readAudioCatalog } from './audio-preview.js';
 
 export const gameDirectory = path.join(extendRoot, 'game-preview');
-export const gameFiles = [...previewFiles, ...groundFiles, ...equipmentFiles, ...referenceModels.map(referenceName), 'equipment.json'];
+export const gameFiles = [...previewFiles, ...groundFiles, ...equipmentFiles, ...[...referenceModels, ...isleModels].map(referenceName), 'equipment.json'];
 export const groups = ['game-preview', 'audio', 'thumbnails'];
 export const digest = data => createHash('sha256').update(data).digest('hex');
 

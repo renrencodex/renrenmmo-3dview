@@ -3,8 +3,9 @@ import { createRoot } from 'react-dom/client';
 import { titles, view } from './lib/workspace.js';
 import './styles.css';
 
-document.title = titles[view] + ' · 人人大陆 · 材质图鉴';
-const App = React.lazy(() => view === 'audio' ? import('./audio/AudioPage.jsx') : import('./App.jsx'));
+const isle = new URLSearchParams(location.search).get('preview') === 'iron-isle';
+document.title = (isle ? '铁心洲' : titles[view]) + ' · 人人大陆 · 材质图鉴';
+const App = React.lazy(() => isle ? import('./IslePreview.jsx') : view === 'audio' ? import('./audio/AudioPage.jsx') : import('./App.jsx'));
 
 let pressing = false;
 function resize() {
