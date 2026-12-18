@@ -75,8 +75,10 @@ export function professionLook(config, kind, state = {}) {
     for (const [id,label] of [['pickaxe_bronze','青铜镐采矿'],['pickaxe_steel','钢镐采矿']])
       actions.push({ id, label, sequence:['Idle_Loop'], tool:id+'.glb' });
   }
-  if (config.forestPreview && body.clips.includes('Idle_Loop'))
-    actions.push({id:'logging_axe',label:'伐木与劈柴',sequence:['Idle_Loop'],tool:'logging_axe.glb'});
+  if (config.forestPreview && body.clips.includes('Idle_Loop')) {
+    actions.push({id:'logging_axe',label:'挥斧伐木',sequence:['Idle_Loop'],tool:'logging_axe.glb'});
+    actions.push({id:'split_wood',label:'木墩劈柴',sequence:['Idle_Loop'],tool:'logging_axe.glb'});
+  }
   const action = actions.find(a => a.id === state.skill) || actions[0];
   const slot = Object.hasOwn(ids,state.slot) ? state.slot : 'mainHand';
   return { role, body, gear, ids, items, actions, action, slot };

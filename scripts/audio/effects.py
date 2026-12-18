@@ -148,12 +148,32 @@ def creatures():
     clip('roar',1.6,(0,.97,throat(1.6,60,132,23)),(.06,.58,throat(1.42,127,96,13)),(0,.56,note('gong',-5,1.6)))
 
 
+def night_air(wind):
+    # 独立随机序列，重做夜虫不会改变短音与倒地音。稀疏的两组鸣声错开，留出安静的风声。
+    local = np.random.default_rng(3187)
+    x = band(wind, 115, 1750)
+    x = x * (.13 / rms(x))
+    for hz, start, gap, strength in [(3260, .52, 2.26, .082), (4090, 1.41, 3.08, .052)]:
+        for call in np.arange(start, 10.4, gap):
+            at = call + local.uniform(-.19, .19)
+            level = strength * local.uniform(.55, 1.12)
+            for _ in range(local.integers(3, 7)):
+                t = time(.062)
+                f = hz + local.uniform(-34, 34)
+                signal = np.sin(2*np.pi*(f*t + 760*t**2)) * np.sin(t*np.pi/.062)**2
+                mix(x, at, signal, level)
+                at += local.uniform(.072, .097)
+    return x
+
+
 def ambience():
     for name, source, start in [('birds','birds',14),('forest','birds',2),('river','river',8),
-                                 ('wind','wind',3),('waste','wind',21),('rift','wind',10),('fire','wind',2)]:
+                                 ('wind','wind',3),('waste','wind',21),('rift','wind',10),('fire','wind',2),('night','wind',15)]:
         x = read('park_'+source+'.wav')[seconds(start):seconds(start+11)].copy()
         if name in ('forest','birds'):
             x = band(x,240,10500) + noise(11,380,2900,0)*.009
+        if name == 'night':
+            x = night_air(x)
         if name == 'waste':
             x = band(x,74,1040)+gust(11,400,1500)*.05
         if name == 'rift':

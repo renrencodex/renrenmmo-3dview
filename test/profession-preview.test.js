@@ -258,7 +258,7 @@ preview('军衔套装分档试穿，散件没有光环，大元帅金粒、肩�
 });
 
 preview('青铜镐、钢镐和伐木斧预览复用六种游戏骨架，拖动时间轴不漂移', async () => {
-  for (const body of characterIds) for (const skill of ['pickaxe_bronze','pickaxe_steel','logging_axe']) {
+  for (const body of characterIds) for (const skill of ['pickaxe_bronze','pickaxe_steel','logging_axe','split_wood']) {
     const look = professionLook({...config,miningPreview:true,forestPreview:true},'bow',{body,skill});
     assert.equal(look.action.id, skill);
     const {root,duration,sample,dispose} = await dress(look);

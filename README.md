@@ -54,8 +54,8 @@ material-store/
   …其他原库文件
 material-store-extend/
   manifest.json
-  game-preview/    129 个模型、85 张贴图和图标、equipment.json
-  audio/           catalog.json 和 102 条 MP3、WAV
+  game-preview/    132 个模型、85 张贴图和图标、equipment.json
+  audio/           catalog.json 和 103 条 MP3、WAV
   thumbnails/      1,453 张 WebP
 generated/         Git 维护的动作库、持盾数据和横移数据
 ```
@@ -428,15 +428,23 @@ python scripts/audio/preview.py
 
 ### 铁心洲组合预览
 
-从「素材浏览」选择「铁心洲 · 组合预览」，或打开 `?preview=iron-isle`。可切换中央矿场、河湾、废弃营地、碎石林、林间浅滩和伐木与劈柴，拖动旋转，滚轮或双指缩放。「显示采尽状态」只隐藏精铁矿簇，保留岩盘和碎石。河湾使用固定的水域样本，完整双支流的走向、桥面和碰撞由游戏按地图种子生成。
+从「素材浏览」选择「铁心洲 · 组合预览」，或打开 `?preview=iron-isle`。可切换中央矿场、两岸矿脉、河湾、废弃营地、碎石林、林间浅滩、伐木与劈柴、村屋灯火，拖动旋转，滚轮或双指缩放。转屏时，`src/lib/isleCamera.js` 按画幅调整距离，保留手动旋转、平移和相对缩放。新画幅的镜头若触及 3 米或 66 米的限位，转回原画幅时可恢复之前的距离。竖屏也能同时对照两座矿床或观察村屋和铁匠摊。「两岸矿脉」同时展示普通铁矿和带宝石的富铁矿。岩盘后收，近侧留出镐尖落点。「显示采尽状态」收起顶部矿簇，近侧矿晶下沉变暗，岩盘和碎石保留。矿脉和树木状态分别切换。河湾使用固定的水域样本，完整双支流的走向、桥面和碰撞由游戏按地图种子生成。
 
 - `src/lib/isleSurface.ts` 维护两条流线、岸线平滑、湿生植物、河石、尾流纹理和水面着色器。`src/lib/isleOre.ts` 用已发布的 `item_refined_iron.glb` 组合银蓝色矿簇。`src/lib/isleScenery.ts` 维护矿点与岩盘、遮挡岩石、采场颜色、散石和矿车道具。
-- 在游戏仓库执行 `node tools/models/import-isle.mjs`，再回图鉴执行 `npm run generate:preview -- /游戏仓库绝对路径`。两条命令均可在末尾追加 `--check` 只读核对。河谷预览使用自然模型、营地与核心道具包、木料、工具、地表、精铁矿成品和两张火光粒子。文件须符合游戏基准和扩展清单；只有预览资源齐全时才显示组合入口。
-- 检查 `npm test`、`npm run build`、`npm run extend:verify` 和游戏侧地形与通路测试。核对六个视角、采尽、倒树和点火切换，确认改动未写入原始素材目录。来源见[新增素材记录](新增素材记录.md)。
+- 在游戏仓库执行 `node tools/models/import-isle.mjs`，再回图鉴执行 `npm run generate:preview -- /游戏仓库绝对路径`。两条命令均可在末尾追加 `--check` 只读核对。河谷预览使用自然模型、营地与核心道具包、木料、工具、地表、铁矿石、宝石原石、精铁矿成品、村屋外观、铁匠和集市道具及两张火光粒子。文件须符合游戏基准和扩展清单；只有预览资源齐全时才显示组合入口。
+- 检查 `npm test`、`npm run build`、`npm run extend:verify` 和游戏侧地形与通路测试。核对八个视角、四种天色、采尽、倒树和点火切换，确认改动未写入原始素材目录。来源见[新增素材记录](新增素材记录.md)。
+
+### 村屋灯火与昼夜
+
+组合预览的「黎明」「白昼」「黄昏」「夜晚」按钮固定到同一轮中的第 2.5、22.5、42.5、52.5 分钟。切到「村屋灯火」查看铁匠壁灯、门前的光斑和发光玻璃，再切到「河湾」核对水面天空。游戏由服务器入场时刻驱动，跨时段连续过渡。试听页的「夜风与虫鸣」使用十秒循环。
+
+- `src/lib/valleyClock.ts` 维护四个时段、过渡曲线和日月方向。`valleyLight.ts` 维护日月光、半球光、雾色、水面反射与村窗玻璃。`campEffects.ts` 为营火、村屋和铁匠铺共用一盏近距离点光。流畅画质保留外窗与火焰的发光效果。
+- `scripts/village.mjs` 选用敞开宽窗板和木框玻璃窗。修改后在游戏运行 `node tools/models/build-village.mjs` 和 `node tools/models/import-isle.mjs`。按[游戏模型基准](#游戏模型基准)重新核对和登记，再导入预览。预览包新增村屋外观、铁匠摊位和集市道具。墙体玻璃与铁匠壁灯都复用游戏已加工的模型。
+- 两份素材对照表登记每个构件及其反查。运行 `python3 scripts/verify-reference.py /游戏仓库绝对路径`，再运行 `npm run generate:labels` 和 `node scripts/labels.mjs --check`。
 
 ### 林木、木料与野外营火
 
-「伐木与劈柴」视角可切换倒树、树桩和点火。职业装备中使用 [伐木与劈柴](?view=professions&kind=bow&skill=logging_axe) 查看六种体型的临时持斧姿势。三种工具都由 `miningPose.ts` 驱动，两手与工具一起移动。`forestScene.ts` 维护斧刃接触点、木段和树桩尺寸、支护木、矿镐摆放及倒树。木段从 `道具/工具/Anvil_Log.glb` 分离木材表面，保留 UV 和法线，不修改原件。
+「伐木与劈柴」视角可切换倒树、树桩和点火。职业装备中使用 [挥斧伐木](?view=professions&kind=bow&skill=logging_axe) 和 [木墩劈柴](?view=professions&kind=bow&skill=split_wood) 查看六种体型的侧劈、下劈动作。三种工具都由 `miningPose.ts` 驱动，两手与工具一起移动。`forestScene.ts` 维护松树与白桦下段树皮、斧刃接触点、木段和树桩尺寸、支护木、矿镐摆放及倒树。木段从 `道具/工具/Anvil_Log.glb` 分离木材表面，保留 UV 和法线，不修改原件。
 
 `campEffects.ts` 维护营火、火星和局部光。`server/preview-files.js` 只接收两份已登记摘要的 Kenney CC0 成品 `flame_01.png` 和 `spark_04.png`，源文件信息见游戏 `public/effects/manifest.json`。运行下一节的采集导入和上一节的场景同步，再重建并核对预览。伐木、劈柴和倒树声按[七桥之声](#七桥之声)重建。
 
@@ -544,7 +552,7 @@ python3 scripts/audio/preview.py --game "$GAME"
 (cd "$GAME" && node tools/models/build-audio.mjs --check)
 ```
 
-重新扫描或重启图鉴服务后，从音乐与音效页搜索「弓弦回响」。试听包来自游戏的同一合成器。当前目录包含 102 条试听轨。动作及声音核验范围见[新增素材记录](新增素材记录.md)。
+重新扫描或重启图鉴服务后，从音乐与音效页搜索「弓弦回响」。试听包来自游戏的同一合成器。当前目录包含 103 条试听轨。动作及声音核验范围见[新增素材记录](新增素材记录.md)。
 
 ### 自然世界预览
 

@@ -9,7 +9,8 @@ export const previewFiles = [
   ...styles.flatMap(style => channels.flatMap(channel => ['T_', 'low_T_'].map(p => p + style + '_' + channel + '.webp'))),
 ];
 // 地表包独立校验，旧角色预览包仍可使用。
-export const isleModels = ['nature/rocks.glb', 'nature/plants.glb', 'props/camp.glb', 'nature/trees.glb', 'props/core.glb'];
+export const isleModels = ['nature/rocks.glb', 'nature/plants.glb', 'props/camp.glb', 'nature/trees.glb', 'props/core.glb',
+  'village/exteriors.glb', 'props/smith.glb', 'props/market.glb'];
 // 游戏 tools/models/build-effects.mjs 处理后的 Kenney CC0 粒子。固定文件名和摘要。
 export const campParticles = {
   'flame_01.png':'9ee8fec6d79ed3cda4184cddfa774d9358cb68b474f5a92305b7cf999ef1c374',

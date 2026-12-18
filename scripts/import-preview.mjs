@@ -10,6 +10,7 @@ import { gameDirectory, readExtension } from '../server/extension.js';
 import { publishGroup } from './extension-output.mjs';
 import { characterIds } from '../server/characters.js';
 import { validateEquipment } from '../server/equipment.js';
+import { windowParts } from './village.mjs';
 import { campParticles, isleModels, referenceModels, referenceName, gameReference, equipmentModels, equipmentIcons, channels, styles, previewFiles, groundFiles, professionModels, professionReferences } from '../server/preview-files.js';
 
 const root = fs.realpathSync(getMaterialRoot());
@@ -131,10 +132,16 @@ for (const [name,digest] of Object.entries(campParticles)) {
   verify(data,digest,name);
   textures.set(name,data);
 }
-for (const file of ['campEffects.ts','forestScene.ts','harvestFx.ts','ecology.ts','isleSurface.ts','isleOre.ts','isleScenery.ts']) {
-  const dir = file === 'isleScenery.ts' ? path.resolve(client, '../shared') : client;
+for (const file of ['valleyLight.ts','valleyClock.ts','campEffects.ts','forestScene.ts','harvestFx.ts','ecology.ts','isleSurface.ts','isleOre.ts','isleScenery.ts']) {
+  const dir = file === 'isleScenery.ts' || file === 'valleyClock.ts' ? path.resolve(client, '../shared') : client;
   const original = fs.readFileSync(new URL('../src/lib/' + file, import.meta.url));
   if (!original.equals(fs.readFileSync(path.join(dir, 'src', file)))) throw Error('自然场景规则不同步 ' + file);
+}
+const exterior = JSON.parse(read('village/manifest.json'));
+for (const part of windowParts) {
+  const panel = exterior.sources.find(a => a.name === part.name);
+  if (panel?.source !== part.source) throw Error('村屋窗户来源不符 ' + part.name);
+  verify(fs.readFileSync(path.join(root, part.source)), panel.sourceSha256, part.name);
 }
 const mining = JSON.parse(read('mining-manifest.json'));
 verify(fs.readFileSync(new URL('./mining.mjs', import.meta.url)), mining.recipeSha256, '采矿配方');

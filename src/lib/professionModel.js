@@ -180,10 +180,12 @@ export function dressProfession(models, body, gear, action, steel) {
         pose.apply(action.pose ? time : 1,root,bow);
       }
       if (swing) {
-        const axe = action.id==='logging_axe';
-        const tip = axe ? woodContact({x:0,z:1.13,at:{x:0,z:0},treeHeight:5})
+        const axe = action.tool==='logging_axe.glb';
+        const tip = axe ? woodContact({x:0,z:1.13,at:{x:0,z:0},treeHeight:action.id==='logging_axe' ? 5 : undefined})
           : seamPoint({x:0,z:1.5,at:{x:0,z:0}});
-        swing.apply(root,tool,time,root.localToWorld(new Vector3(tip.x,tip.y,tip.z)),axe);
+        // 职业预览正面固定朝 +Z，游戏按落脚点朝向树或木墩。
+        const point=root.localToWorld(new Vector3(0,tip.y,Math.hypot(tip.x,tip.z)));
+        swing.apply(root,tool,time,{x:point.x,y:point.y,z:point.z,chop:tip.chop},axe);
       }
       hold?.();
     }

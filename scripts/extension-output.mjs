@@ -12,7 +12,7 @@ import { checkSeparateOutput, source, work } from './materials/catalog.mjs';
 const requiredAudio = [
   ...[
     'title', 'stonewatch', 'tidebound', 'valley', 'ruins', 'dragon', 'pursuit', 'fury',
-    'birds', 'wind', 'forest', 'river', 'fire', 'waste', 'rift', 'effects', 'falls', 'fallsCompare',
+    'birds', 'wind', 'forest', 'night', 'river', 'fire', 'waste', 'rift', 'effects', 'falls', 'fallsCompare',
   ].map(id => id + '.mp3'),
   ...[
     'levelUp', 'chapter', 'legendary', 'discover', 'fallen', 'victory', 'run',

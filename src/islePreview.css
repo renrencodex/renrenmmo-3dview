@@ -1,6 +1,6 @@
 .isle-preview { position:relative; height:var(--viewport); }
 .isle-preview canvas { width:100%; height:100%; display:block; touch-action:none; }
-.isle-preview header,.isle-preview footer {
+.isle-preview header,.isle-preview footer,.isle-preview nav {
   position:absolute; display:flex; justify-content:center; flex-wrap:wrap; align-items:center; gap:8px;
   left:50%; transform:translateX(-50%); background:#14211ff0; border:1px solid #ffffff24;
   box-shadow:0 5px 24px #0d241f44; border-radius:12px; width:max-content; max-width:96%; padding:8px 14px;
@@ -11,3 +11,11 @@
 .isle-preview button { padding:7px 11px; border-radius:6px; color:var(--ink); background:#ffffff10; }
 .isle-preview button[aria-pressed=true] { color:#1b271e; background:#e5c186; }
 .isle-preview button:hover,.isle-preview a:hover { box-shadow:inset 0 0 0 1px var(--gold); }
+.isle-preview nav { bottom:64px; }
+@media(max-width:650px), (max-height:530px) {
+  .isle-preview header, .isle-preview nav { gap:4px; padding:5px; }
+  .isle-preview button { padding:5px 7px; }
+  .isle-preview header { top:5px; }
+  .isle-preview nav { bottom:41px; }
+  .isle-preview footer { bottom:4px; padding:4px 8px; }
+}

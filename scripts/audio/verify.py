@@ -7,7 +7,7 @@ from sources import HERE, OUTPUT, WORK
 
 TRACKS = {'title': 12, 'stonewatch': 10, 'tidebound': 10, 'valley': 15, 'ruins': 12, 'dragon': 15,
           'pursuit': 1, 'fury': 1}
-SCENES = ['birds', 'wind', 'forest', 'river', 'waste', 'fire', 'rift']
+SCENES = ['birds', 'wind', 'forest', 'river', 'waste', 'fire', 'rift', 'night']
 
 
 def check():

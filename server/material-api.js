@@ -96,6 +96,7 @@ function makeCatalog() {
   config.professionPreview = professionFiles.every(available);
   if (extension.equipment && equipmentFiles.every(available)) config.equipment = extension.equipment;
   config.islePreview = !!config.equipment && config.groundPreview && config.forestPreview &&
+    ['item_iron_ore.glb','item_raw_gem.glb','pickaxe_bronze.glb'].every(available) &&
     Object.keys(campParticles).every(available) && isleModels.map(referenceName).every(available);
   indexEquipment(config, files, labels);
   for (const item of [...config.parts, ...config.hair, ...config.characters, ...config.handItems, ...config.outfits]) {

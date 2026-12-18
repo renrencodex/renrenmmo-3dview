@@ -3520,9 +3520,9 @@
         "village/exteriors.glb"
       ]
     },
-    "村庄/门窗/WindowShutters_Wide_Flat_Closed.glb": {
+    "村庄/门窗/WindowShutters_Wide_Flat_Open.glb": {
       "names": [
-        "闭合宽窗板"
+        "敞开宽窗板"
       ],
       "keys": [
         "wall_*",
@@ -4425,6 +4425,15 @@
       ],
       "keys": [
         "pickaxe_steel.glb"
+      ]
+    },
+    "村庄/门窗/Window_Wide_Flat1.glb": {
+      "names": [
+        "木框玻璃窗"
+      ],
+      "keys": [
+        "wall_*",
+        "village/exteriors.glb"
       ]
     }
   },

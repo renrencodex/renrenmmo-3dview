@@ -22,7 +22,7 @@ ALBUM = {
 }
 SHORT = {'levelUp': '升级', 'chapter': '新章节', 'legendary': '传奇入手', 'discover': '初见地标',
          'fallen': '倒下', 'victory': '巨龙战胜利'}
-SCENE = {'birds': '村落鸟鸣', 'wind': '河谷清风', 'forest': '林梢虫鸣', 'river': '桥下流水',
+SCENE = {'birds': '村落鸟鸣', 'night': '夜风与虫鸣', 'wind': '河谷清风', 'forest': '林梢虫鸣', 'river': '桥下流水',
          'fire': '营火', 'waste': '荒地风声', 'rift': '裂隙低鸣'}
 SOUNDS = dict(zip(
     ('slash axeSwing greatAxeSwing hammerSwing maulSwing fistSwing bladeHit axeHit greatAxeHit '

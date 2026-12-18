@@ -103,7 +103,20 @@ def equipment(game):
     print('与游戏装配表一致，共', len(by_id), '件装备和军用钢锭，另核对', len(harvest['assets']), '份采集模型')
 
 
+def village(game):
+    manifest = json.loads((game / 'packages/client/public/models/village/manifest.json').read_bytes())
+    parts = table('建筑部件')[1:]
+    reverse = table('素材反查')[1:]
+    sources = {s['source']: Path(s['input']).name for s in manifest['sources']}
+    check(len(sources) == len(parts) and set(sources) == {r[5] for r in parts}, '建筑部件与村庄清单不符')
+    for name, _, model, group, original, path, _ in parts:
+        check(sources[path] == original and any(row[1:4] == [path, group, model] and
+              name in row[4].split('、') and row[6] == '建筑部件' for row in reverse), '建筑部件或反查不符 ' + name)
+    print('核对村庄清单与反查，共', len(sources), '种建筑部件')
+
+
 if __name__ == '__main__':
     workbook()
     if len(sys.argv) > 1:
         equipment(Path(sys.argv[1]))
+        village(Path(sys.argv[1]))
