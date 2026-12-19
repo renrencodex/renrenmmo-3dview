@@ -11,6 +11,7 @@ import { publishGroup } from './extension-output.mjs';
 import { characterIds } from '../server/characters.js';
 import { validateEquipment } from '../server/equipment.js';
 import { windowParts } from './village.mjs';
+import meadowFlowers from '../src/lib/meadowFlowers.json' with { type: 'json' };
 import { campParticles, isleModels, referenceModels, referenceName, gameReference, equipmentModels, equipmentIcons, channels, styles, previewFiles, groundFiles, professionModels, professionReferences } from '../server/preview-files.js';
 
 const root = fs.realpathSync(getMaterialRoot());
@@ -132,7 +133,7 @@ for (const [name,digest] of Object.entries(campParticles)) {
   verify(data,digest,name);
   textures.set(name,data);
 }
-for (const file of ['valleyLight.ts','valleyClock.ts','campEffects.ts','forestScene.ts','harvestFx.ts','ecology.ts','isleSurface.ts','isleOre.ts','isleScenery.ts']) {
+for (const file of ['valleyLight.ts','valleyClock.ts','campEffects.ts','forestScene.ts','harvestFx.ts','ecology.ts','meadowFlowers.json','isleSurface.ts','isleOre.ts','isleScenery.ts']) {
   const dir = file === 'isleScenery.ts' || file === 'valleyClock.ts' ? path.resolve(client, '../shared') : client;
   const original = fs.readFileSync(new URL('../src/lib/' + file, import.meta.url));
   if (!original.equals(fs.readFileSync(path.join(dir, 'src', file)))) throw Error('自然场景规则不同步 ' + file);
@@ -162,6 +163,11 @@ for (const file of [...referenceModels, ...isleModels]) {
   const { json } = decode(data);
   if ([...(json.buffers || []), ...(json.images || [])].some(entry => entry.uri))
     throw Error('游戏参照模型引用外部文件 ' + file);
+  if (file === 'nature/plants.glb') {
+    const flowers = json.scenes[json.scene].nodes.map(i => json.nodes[i].name).filter(name => name?.startsWith('Flower_'));
+    if (flowers.length !== meadowFlowers.length || flowers.some((name, i) => name !== meadowFlowers[i]))
+      throw Error('草地花卉与植被包不一致，请在游戏仓库导入场景规则并重建自然模型');
+  }
   if (file.startsWith('hair/')) {
     const entry = baseline.hair[path.basename(file, '.glb')];
     if (!entry || gameReference(entry.source) !== name || entry.source.includes('..'))

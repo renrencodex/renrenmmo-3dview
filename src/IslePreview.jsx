@@ -14,6 +14,7 @@ import { HarvestFx } from './lib/harvestFx.ts';
 import { strikeNumber } from './lib/miningPose.ts';
 import { assembleVein, exposedSeam, silverOre, veinBed, veinGem, veinStyle } from './lib/isleOre.ts';
 import { environmentField, windMaterial, treeGrowth } from './lib/ecology.ts';
+import meadowFlowers from './lib/meadowFlowers.json';
 import './islePreview.css';
 
 const url = file => assetUrl('@preview/' + file);
@@ -163,6 +164,11 @@ function populate(scene, [rocks, plants, camp, mineral, trees, core, log, bundle
   home.traverse(c=>{if (c.isMesh) c.castShadow = c.receiveShadow = true;});
   windows.bind(home);
   scene.add(home);
+  // 屋前草地展示游戏合包里的花丛，避开门口和铁匠摊位。
+  meadowFlowers.filter(name => name.endsWith('_Group')).forEach((name, i) => {
+    if (!plants.scene.getObjectByName(name)) return; // 旧扩展包仍可预览村屋。
+    place(name, -10 + i * .84, .006, 139.65 + .28 * (i % 2), i * 2.4, .42, .42, .42);
+  });
   const shop = place('Stall_Blacksmith',smith.x,0,smith.z,0,1,1,1);
   const dims = templates.get('Stall_Blacksmith').size;
   shop.scale.setScalar(1.8/dims.y);

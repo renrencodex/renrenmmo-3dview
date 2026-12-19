@@ -32,7 +32,7 @@
 - 前端使用 `assetUrl(path)` 逐段编码目录相对路径。新增格式时一起检查服务端分类、预览映射、MIME、前端筛选和加载器。保留索引匹配、路径边界检查、只读方法和预览限制，不添加下载入口。
 - 项目生成的 GLB 通过 `config.axeLibrary` 和 `config.staffLibrary` 公布。保持 `@animations/` 路径的文件允许列表，避免把整个生成目录作为静态目录暴露。保持 Vite 开发和预览服务的域名配置一致。
 - `npm run generate:preview -- /游戏仓库绝对路径` 仅离线读取《人人大陆》发布的衍生数据。持盾手型和五款盾牌的握点由游戏模型导入，维护生成的 JSON，勿在查看器手调坐标。42 张角色贴图和 6 张地表贴图由 Git 忽略，服务分别通过 `config.gamePreview`、`config.groundPreview` 和 `@preview/` 白名单开放完整包。保留缺包时的原材质预览，不能将游戏仓库挂载到服务。
-- 生境遮罩、林下色彩、植被和风的维护源为 `src/lib/ecology.ts`，铁心洲预览使用同一份规则。新增场景规则需同时登记游戏导入和预览校验。
+- 生境遮罩、林下色彩、植被和风的维护源为 `src/lib/ecology.ts`，草地花卉顺序由 `src/lib/meadowFlowers.json` 维护。铁心洲预览使用同一份规则。新增场景规则需同时登记游戏导入和预览校验。
 - 林场的斧头、原木和木柴来自 `scripts/mining.mjs`。游戏 `build-mining.mjs` 导入工具和姿势，`import-isle.mjs` 导入树木、木料、火光和粒子。图鉴火光贴图只接收 `campParticles` 的两个文件名及摘要。核对六种体型的侧劈与下劈、树皮与木墩落点、点火与熄灭和图鉴的林场预览。
 - `src/lib/valleyClock.ts`、`valleyLight.ts` 维护昼夜曲线、光色和外墙玻璃，`campEffects.ts` 维护村屋、摊位和火塘的局部光。游戏用 `import-isle.mjs` 同步，图鉴按同一规则展示四个时段。村窗构件统一在 `scripts/village.mjs` 定义。改动后从游戏重建村屋、更新模型基准与预览，核对素材对照表、建筑清单和双向索引，检查夜景、入屋及流畅画质。试听「夜风与虫鸣」使用 `scripts/audio/effects.py` 中的独立随机序列。
 - 铁心洲的河岸、尾流、矿石造型、散石和道具布点在本库维护。两岸岩盘与顶部矿晶共用 `isleOre.ts` 的 `veinBed`，预览同时验证普通铁矿和富铁矿的近侧矿层。游戏用 `node tools/models/import-isle.mjs` 导入，`--check` 核对。图鉴 `?preview=iron-isle` 仅读取扩展包白名单中的预览模型和地表，入口受 `config.islePreview` 控制。

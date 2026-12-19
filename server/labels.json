@@ -3873,21 +3873,21 @@
         "nature/plants.glb"
       ]
     },
-    "自然/花草与灌木/Flower_6.glb": {
+    "自然/花草与灌木/Flower_1_Group.glb": {
       "names": [
-        "花卉 6"
+        "花卉 1（浅杏花丛）"
       ],
       "keys": [
-        "Flower_6",
+        "Flower_1_Group",
         "nature/plants.glb"
       ]
     },
-    "自然/花草与灌木/Flower_6_2.glb": {
+    "自然/花草与灌木/Flower_2_Group.glb": {
       "names": [
-        "花卉 6-2"
+        "花卉 2（淡紫花丛）"
       ],
       "keys": [
-        "Flower_6_2",
+        "Flower_2_Group",
         "nature/plants.glb"
       ]
     },
