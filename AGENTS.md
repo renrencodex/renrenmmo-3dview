@@ -17,6 +17,7 @@
 | 离线音乐与音效 | `scripts/audio/` | `sources.json`、总谱、音效生成、试听和游戏的 `build-audio.mjs` |
 | 地表与脚印 | `scripts/ground.mjs`、`src/lib/groundSurface.js`、`src/lib/groundPreview.js` | 游戏侧 `build-ground.mjs` 导出后再同步预览，两个脚本都支持只读的 `--check` |
 | 跑步节奏、横移和斜跑 | `src/lib/runGaits.json`、`src/lib/stridePose.ts`、`scripts/bake-gaits.mjs` | `generated/side-steps.json`、`src/lib/gameGait.js`、游戏身体导出 |
+| 地面怪物步态 | `src/lib/creatureGait.ts`、`src/ViewerStage.jsx` | `test/creature-gait.test.js`、游戏 `node tools/models/import-creature-gait.mjs` 和 `entityAnimation.test.ts` 的真实支撑脚采样 |
 | 双手持物 | `scripts/axe/`、`scripts/bake-axe.mjs` | `src/lib/axe.js`、`src/lib/combat.js`、`src/lib/stump.js` |
 | 法师施法 | `scripts/staff/`、`scripts/bake-staff.mjs` | `src/lib/staff.js`、`src/lib/magic.js` |
 | 共用骨架、插值和 GLB 编码 | `scripts/rig.mjs`、`scripts/animation.mjs` | 两套动作的生成结果与对应测试 |

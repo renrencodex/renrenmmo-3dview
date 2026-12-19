@@ -188,7 +188,7 @@ const atlasDir = path.resolve(client, '../../local-assets/atlas');
 const atlas = JSON.parse(fs.readFileSync(path.join(atlasDir, 'manifest.json')));
 const { files, ...equipment } = atlas;
 verify(fs.readFileSync(new URL('../src/lib/skinSeams.ts', import.meta.url)), sha(fs.readFileSync(path.join(client,'src/skinSeams.ts'))), '服装接缝');
-for (const file of ['militaryStyles.ts', 'militaryFabric.ts', 'militaryGlow.ts']) {
+for (const file of ['militaryStyles.ts', 'militaryFabric.ts', 'militaryGlow.ts', 'creatureGait.ts']) {
   const source = new URL('../src/lib/' + file, import.meta.url);
   const target = file === 'militaryStyles.ts' ? '../shared/src' : 'src';
   verify(fs.readFileSync(source), sha(fs.readFileSync(path.join(client,target,file))), file);

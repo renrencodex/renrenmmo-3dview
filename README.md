@@ -414,6 +414,7 @@ python scripts/audio/preview.py
 | 素材库修改模型、骨骼或动作 | 更新源数据或生成规则、对应的 GLB、清单和预览，再在游戏仓库重建受影响的资源。双手持物和施法动作的生成顺序见[游戏效果预览](#游戏效果预览) |
 | 游戏修改皮肤、服装贴图、装备挂点或手型 | 按[四职业预览](#四职业预览)导出游戏装备快照，再在图鉴根目录运行 `npm run generate:preview -- /游戏仓库绝对路径`。核对 `generated/shield-grips.json`、职业预览包和本地贴图，检查「游戏效果」预览 |
 | 人物步频、横移和斜跑 | 修改 `src/lib/runGaits.json`、`src/lib/stridePose.ts` 或 `scripts/bake-gaits.mjs`，运行 `npm run generate:gaits` 和 `npm run generate:gaits -- --check`。在游戏运行 `node tools/models/build.mjs --complete --bodies-only`，比对两边的步频表、斜跑姿势代码与六种体型的落脚 |
+| 地面怪物步态 | 在 `src/lib/creatureGait.ts` 维护基准步幅、走跑相位和弹跳缓冲。游戏运行 `node tools/models/import-creature-gait.mjs` 和同命令的 `--check`，再在图鉴用 `npm run generate:preview -- /游戏仓库绝对路径 --check` 比对。素材浏览中选择狼、蛮牛、恶魔、菇怪或软泥的 `Walk`、`Gallop` 或 `Run`，展开画布设置，在原始步频、基准体型每秒 2 米与 3.5 米间切换。展台原地演示，播放倍率仍可另调，等级体型与实时变速由游戏处理 |
 | 水流和铁心洲场景 | 修改下方[铁心洲组合预览](#铁心洲组合预览)的共用规则，在游戏导入后同步预览，在图鉴和游戏比较可采与枯竭状态 |
 | 地表和脚印 | 按[地表和脚印预览](#地表和脚印预览)重建并核对游戏产物和预览包。检查裸足、着靴、湿岸和石板，切回原始素材时恢复展台 |
 | 游戏修改其他素材或改变生成参数 | 把可复用的修正同步到本库的制作规则或导入流程，补齐预览和测试，再重建游戏资源。移除或替换素材时同步清理旧引用 |
