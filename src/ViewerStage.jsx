@@ -19,7 +19,7 @@ import { coverBody, mountShield } from './lib/characterFit.js';
 import { mountedShoes, showGround } from './lib/groundPreview.js';
 import { gameMaterials, showGameMaterials } from './lib/gamePreview.js';
 import { gameRunRate, gameSideStep, runGait, sideClip } from './lib/gameGait.js';
-import { bounceOffset, creatureGait, creatureRate } from './lib/creatureGait.ts';
+import { creatureRate } from './lib/creatureGait.ts';
 import { StridePose } from './lib/stridePose.ts';
 import { createAxePlayer, fitAxe } from './lib/axe.js';
 import { createStaffPlayer } from './lib/staff.js';
@@ -32,13 +32,13 @@ const characterAnimationCache = new Map();
 const sourcePoses = new WeakMap();
 const sharedTextures = new WeakMap();
 const textureOwners = new WeakMap();
-const creatureModels = new Map([
-  ['动物/Wolf.glb', 'wolf'], ['动物/Bull.glb', 'bull'],
-  ['怪物/大型/Demon.glb', 'demon'], ['怪物/大型/BlueDemon.glb', 'demonAzure'],
-  ['怪物/大型/MushroomKing.glb', 'mushroomKing'],
-  ['怪物/团状/GreenBlob.glb', 'slime'], ['怪物/团状/PinkBlob.glb', 'slimeRose'],
-  ['怪物/团状/GreenSpikyBlob.glb', 'slimeThorn'],
-  ['怪物/团状/Mushnub.glb', 'mushroom'], ['怪物/团状/Mushnub_Evolved.glb', 'mushroomBloom'],
+// 图鉴原片段名对应游戏的 Walk 或 Move。软泥和小菇只有一个移动片段。
+const walkingCreatures = new Set([
+  '动物/Wolf.glb', '动物/Bull.glb', '怪物/大型/Demon.glb', '怪物/大型/BlueDemon.glb', '怪物/大型/MushroomKing.glb',
+]);
+const hoppingCreatures = new Set([
+  '怪物/团状/GreenBlob.glb', '怪物/团状/PinkBlob.glb', '怪物/团状/GreenSpikyBlob.glb',
+  '怪物/团状/Mushnub.glb', '怪物/团状/Mushnub_Evolved.glb',
 ]);
 
 function textureSignature(texture) {
@@ -205,7 +205,6 @@ function fitSingleModel(root) {
     root.position.x -= center.x;
     root.position.z -= center.z;
     root.position.y += groundHeight - scaledBox.min.y;
-    return scaledBox.max.y - scaledBox.min.y;
   }
 }
 
@@ -309,8 +308,10 @@ export default function ViewerStage({ mode, gameView, groundPreview, asset, char
   const [activeClip, setActiveClip] = useState(0);
   const [pace, setPace] = useState(0);
   const clip = clips[activeClip];
-  const creature = mode === 'asset' && creatureModels.get(asset?.path);
-  const gait = creature && ['Gallop', 'Run', 'Walk'].includes(clip?.name) ? creatureGait(creature) : undefined;
+  const walk = walkingCreatures.has(asset?.path) && clip?.name === 'Walk';
+  const showPace = mode === 'asset' && (walk ||
+    (walkingCreatures.has(asset?.path) && ['Gallop', 'Run'].includes(clip?.name)) ||
+    (hoppingCreatures.has(asset?.path) && clip?.name === 'Walk'));
   const [showGrid, setShowGrid] = useMemory('grid', true);
   const [ground, setGround] = useMemory('ground', '');
   const [strideDegrees, setStrideDegrees] = useMemory('stride', 0);
@@ -388,9 +389,7 @@ export default function ViewerStage({ mode, gameView, groundPreview, asset, char
       controls.update();
       // 只在渲染这帧时应用，暂停、换动作和切回原素材均不改变混合器的输入。
       const strides = context.strideAngle && context.strides;
-      const hop = context.hop;
       try {
-        if (hop && context.duration) root.position.z = bounceOffset(hop, sampleTime(context) / context.duration, context.assetHeight);
         if (strides) {
           if (context.motionPlayer?.applyStride) context.motionPlayer.applyStride(strides, context.strideAngle);
           else for (const pose of strides) pose.apply(context.strideAngle);
@@ -398,7 +397,6 @@ export default function ViewerStage({ mode, gameView, groundPreview, asset, char
         if (lighting.shadow.needsUpdate) stageFloor.update(root.children[0]);
         renderer.render(scene, camera);
       } finally {
-        if (hop) root.position.z = 0;
         if (strides) {
           for (const pose of strides) pose.restore();
           context.motionPlayer?.restoreStride?.();
@@ -463,7 +461,6 @@ export default function ViewerStage({ mode, gameView, groundPreview, asset, char
     context.preview?.dispose();
     context.holdShield = null;
     context.strides = null;
-    context.hop = null;
     setEntries(null);
     context.motionPlayer = null;
     context.hasOpponent = false;
@@ -636,7 +633,7 @@ export default function ViewerStage({ mode, gameView, groundPreview, asset, char
           skeleton.material = new THREE.LineBasicMaterial({ color: '#d8be86', depthTest: false });
           staged.add(skeleton);
         }
-        context.assetHeight = fitSingleModel(staged);
+        fitSingleModel(staged);
         const animationList = valid[0].animations;
         if (animationList.length) {
           const mixer = new THREE.AnimationMixer(valid[0].object);
@@ -849,12 +846,11 @@ export default function ViewerStage({ mode, gameView, groundPreview, asset, char
         }
       }
       const rate = mode === 'character' ? gameRunRate(body, characterAnimation)
-        : gait && pace ? creatureRate(gait, clip.name === 'Walk', clip.duration, 1, pace) : 1;
+        : showPace && pace ? creatureRate(walk, pace) : 1;
       context.playbackSpeed = animationSpeed * rate;
-      context.hop = pace && gait?.bounce ? gait : null;
       context.lighting.shadow.needsUpdate = true;
     }
-  }, [animationPaused, animationSpeed, mode, gameView, character?.id, characterAnimation, playback.loop, gait, pace, clip]);
+  }, [animationPaused, animationSpeed, mode, gameView, character?.id, characterAnimation, playback.loop, showPace, pace, walk]);
   useEffect(() => {
     const context = contextRef.current;
     if (!context) return;
@@ -925,11 +921,11 @@ export default function ViewerStage({ mode, gameView, groundPreview, asset, char
           ctx.controls.update();
           rememberCamera(ctx);
         } : undefined}>
-          {gait && <label className="quality-picker">
+          {showPace && <label className="quality-picker">
             <select aria-label="怪物步频" value={pace} onChange={event => setPace(Number(event.target.value))}>
               <option value="0">原始步频</option>
-              <option value="2">步频 · 2 米/秒</option>
-              <option value="3.5">步频 · 3.5 米/秒</option>
+              <option value="0.6">游戏移速 60%</option>
+              <option value="1">游戏移速 100%</option>
             </select>
           </label>}
           {showStride && <label className="quality-picker stride-picker">
