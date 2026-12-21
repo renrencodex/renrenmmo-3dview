@@ -1,3 +1,4 @@
+import { professionLod } from './professionLod.js';
 import { woodContact } from './forestScene.ts';
 import { seamPoint } from './isleOre.ts';
 import { MiningSwing } from './miningPose.ts';
@@ -89,13 +90,14 @@ export function dressProfession(models, body, gear, action, steel) {
   const seams = skinSeams(root);
   seams?.update(hidden);
   const mixer = new AnimationMixer(root);
-  let glow, shots;
+  let glow, shots, lod;
   function dispose() {
     shots?.dispose();
     glow?.dispose();
     mixer.stopAllAction();
     mixer.uncacheRoot(root);
     root.removeFromParent();
+    lod?.dispose();
     seams?.dispose();
     root.traverse(node => {
       node.skeleton?.dispose();
@@ -103,7 +105,12 @@ export function dressProfession(models, body, gear, action, steel) {
     });
   }
   try {
-    for (const item of armor) root.add(makeArmor(root,source(item.worn[body.sex].file).scene,item,body.sex));
+    const clothing = [];
+    for (const item of armor) {
+      const group = makeArmor(root,source(item.worn[body.sex].file).scene,item,body.sex);
+      clothing.push(group);
+      root.add(group);
+    }
     const uniforms = armor.filter(item => item.style).sort((a,b) => b.tier - a.tier);
     const second = uniforms[1];
     if (second && MILITARY_STYLES[second.tier - 1].glow.layers) {
@@ -195,7 +202,11 @@ export function dressProfession(models, body, gear, action, steel) {
       samplePose(time);
       shots?.sample(time);
     }
-    return { root, duration, sample, dispose };
+    function previewLod(reduced) {
+      if (reduced) lod ??= professionLod(root,clothing);
+      return lod?.setReduced(reduced) ?? '';
+    }
+    return { root, duration, sample, previewLod, dispose };
   } catch (error) {
     dispose();
     throw error;

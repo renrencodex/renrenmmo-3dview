@@ -277,3 +277,39 @@ preview('青铜镐、钢镐和伐木斧预览复用六种游戏骨架，拖动�
     dispose();
   }
 });
+
+preview('远景切换在原动作帧上完成，保留职业挂点、衣物遮盖和所有原始顶点属性', async () => {
+  const { simplifyPlayer } = await import('../src/lib/playerLodSimplify.ts');
+  const was = globalThis.Worker;
+  globalThis.Worker = class {
+    terminate() {}
+    async postMessage(job) { this.onmessage({ data: await simplifyPlayer(job) }); }
+  };
+  try {
+    for (const kind of ['shield','bow','staff','mail']) {
+      const model = await dress(professionLook(config,kind,{ gear:{ feet:'', hands:'' } }));
+      model.sample(model.duration/2);
+      const meshes = [];
+      model.root.traverse(m => { if (m.isSkinnedMesh) meshes.push([m,m.geometry,m.visible]); });
+      const hand = model.root.getObjectByName('hand_l');
+      const before = hand.getWorldPosition(new Vector3());
+      let note = model.previewLod(true);
+      for (let i=0; i<100 && note === '正在准备远景'; i++) {
+        await new Promise(r => setTimeout(r,5));
+        note = model.previewLod(true);
+      }
+      assert.match(note,/身体与护甲 \d+ → \d+ 面/);
+      assert.ok(meshes.some(([m,g]) => m.geometry !== g));
+      assert.ok(meshes.every(([m,g]) => m.geometry.attributes.position === g.attributes.position &&
+        m.geometry.attributes.skinWeight === g.attributes.skinWeight));
+      assert.ok(before.equals(hand.getWorldPosition(new Vector3())));
+      model.previewLod(false);
+      assert.ok(meshes.every(([m,g,v]) => m.geometry === g && m.visible === v));
+      model.previewLod(true);
+      model.dispose();
+    }
+  } finally {
+    if (was === undefined) delete globalThis.Worker;
+    else globalThis.Worker = was;
+  }
+});

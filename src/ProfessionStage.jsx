@@ -39,6 +39,10 @@ export default function ProfessionStage({ kind, body, gear, action, playback, st
   const options = useRef(playback);
   options.current = playback;
   const [busy,setBusy] = useState(true);
+  const [distant,setDistant] = useState(false);
+  const [lodNote,setLodNote] = useState('');
+  const showLod = useRef(false);
+  showLod.current = distant;
   const [error,setError] = useState('');
   const [ended,setEnded] = useState(false);
   const [duration,setDuration] = useState(0);
@@ -94,6 +98,10 @@ export default function ProfessionStage({ kind, body, gear, action, playback, st
           else { ctx.time = end; ctx.ended = true; setEnded(true); }
         }
         ctx.model.sample(ctx.time);
+      }
+      if (ctx.model && (showLod.current || ctx.lodNote)) {
+        const note = ctx.model.previewLod(showLod.current);
+        if (note !== ctx.lodNote) { ctx.lodNote = note; setLodNote(note); }
       }
       controls.update();
       renderer.render(scene,camera);
@@ -173,7 +181,10 @@ export default function ProfessionStage({ kind, body, gear, action, playback, st
       {error ? <div className="stage-error">{error}<button onClick={() => retry(attempt+1)}>重试</button></div>
         : busy && <div className="stage-loading">正在装配模型…</div>}
       <div className="stage-hint">拖动旋转 · 滚轮缩放 · 右键平移</div>
-      <StageTools context={context} reset={() => frame(context.current)} detail={() => frame(context.current,true)}/>
+      <StageTools context={context} reset={() => frame(context.current)} detail={() => frame(context.current,true)}>
+        <button aria-pressed={distant} onClick={() => setDistant(!distant)}>远景网格</button>
+        {distant && <small aria-live="polite">{lodNote}</small>}
+      </StageTools>
     </div>
     <Timeline {...{ playback,seek,duration }} disabled={busy || !!error} sample={() => context.current?.time} finished={ended}>
       {action.shot && <>

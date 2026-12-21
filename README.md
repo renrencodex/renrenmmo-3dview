@@ -510,6 +510,16 @@ npm run extend:pack
 
 ## 四职业预览
 
+### 对照人物远景网格
+
+在「职业装备」打开「视角与显示设置」，点「远景网格」可查看身体与护甲简化前后的面数。暂停动作后切换可以对照同一姿势，换装、换武器或切换体型仍会按当前装配重新计算。图鉴手动开启便于放大检查，游戏中只有流畅档和自动降档下的非重点远景玩家会自动切换。
+
+`src/lib/professionLod.js` 按游戏顺序合并已补齐接缝的可见皮肤分区，和服装共用 `src/lib/playerLod.ts`、`playerLodWorker.ts`、`playerLodSimplify.ts`。后台使用 meshoptimizer 1.1.1，许可见 [meshoptimizer](public/licenses/meshoptimizer.txt)。只计算新的三角形索引，保留原顶点、关节、材质、动作和装备挂点。原始模型、成品 GLB 与扩展清单格式保持不变。
+
+修改规则时在游戏仓库运行 `node tools/models/import-player-lod.mjs`，再次加 `--check` 复核。基础库单独存放时设置 `MATERIAL_ROOT` 为基础库路径、`MATERIAL_VIEWER` 为图鉴仓库路径。图鉴运行 `npm run generate:preview -- /游戏仓库绝对路径 --check` 与 `node --test test/profession-preview.test.js`。同步版本的游戏客户端和图鉴应锁定相同版本的 meshoptimizer。
+
+### 装配与同步
+
 在[游侠跑射](http://localhost:4173/?view=professions&kind=bow&skill=runShot)中选择站立、前跑、后退、左移或右移射击。点击「松弦帧」暂停并定位到发射点，疾风连射可反复点击查看三次松弦。可用 0.25 倍速或逐帧按钮检查。预览使用原地步态和近距离示意目标，拖动播放进度时仍从对应松弦帧的握点画出弹道。
 
 `src/lib/professionPose.ts` 提供手持副本挂点 `BowRelease`、各动作松弦时刻及飞行时长，随职业动作同步到游戏。修改后按照下文重建、导入预览并核对摘要。
