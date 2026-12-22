@@ -3,9 +3,10 @@ import { createRoot } from 'react-dom/client';
 import { titles, view } from './lib/workspace.js';
 import './styles.css';
 
-const isle = new URLSearchParams(location.search).get('preview') === 'iron-isle';
-document.title = (isle ? '铁心洲' : titles[view]) + ' · 人人大陆 · 材质图鉴';
-const App = React.lazy(() => isle ? import('./IslePreview.jsx') : view === 'audio' ? import('./audio/AudioPage.jsx') : import('./App.jsx'));
+const preview = new URLSearchParams(location.search).get('preview');
+const isle = preview === 'iron-isle', siege = preview === 'siege';
+document.title = (siege ? '北二桥攻防器械' : isle ? '铁心洲' : titles[view]) + ' · 人人大陆 · 材质图鉴';
+const App = React.lazy(() => siege ? import('./SiegePreview.jsx') : isle ? import('./IslePreview.jsx') : view === 'audio' ? import('./audio/AudioPage.jsx') : import('./App.jsx'));
 
 let pressing = false;
 function resize() {

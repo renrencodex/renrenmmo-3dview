@@ -415,6 +415,7 @@ python scripts/audio/preview.py
 | 游戏修改皮肤、服装贴图、装备挂点或手型 | 按[四职业预览](#四职业预览)导出游戏装备快照，再在图鉴根目录运行 `npm run generate:preview -- /游戏仓库绝对路径`。核对 `generated/shield-grips.json`、职业预览包和本地贴图，检查「游戏效果」预览 |
 | 人物步频、横移和斜跑 | 修改 `src/lib/runGaits.json`、`src/lib/stridePose.ts` 或 `scripts/bake-gaits.mjs`，运行 `npm run generate:gaits` 和 `npm run generate:gaits -- --check`。在游戏运行 `node tools/models/build.mjs --complete --bodies-only`，比对两边的步频表、斜跑姿势代码与六种体型的落脚 |
 | 怪物移动动画 | 在 `src/lib/creatureGait.ts` 维护原始走跑切换和播放倍率。游戏运行 `node tools/models/import-creature-gait.mjs` 和同命令的 `--check`，再在图鉴用 `npm run generate:preview -- /游戏仓库绝对路径 --check` 比对。素材浏览中选择狼、蛮牛、恶魔、菇怪或软泥的 `Walk`、`Gallop` 或 `Run`，在画布设置对比原始步频与游戏移速 60%、100% 时所选片段的播放倍率。软泥和小菇的 `Walk` 在游戏中对应 `Move`，只播放原有弹跳。展台固定所选片段，游戏根据实际移动切换动作 |
+| 二代北二桥器械 | 调整[攻防器械](#北二桥攻防器械)的模型和动作，导入二代，比对两岸阵位、弹道、铭牌高度和撞击动作 |
 | 水流和铁心洲场景 | 修改下方[铁心洲组合预览](#铁心洲组合预览)的共用规则，在游戏导入后同步预览，在图鉴和游戏比较可采与枯竭状态 |
 | 地表和脚印 | 按[地表和脚印预览](#地表和脚印预览)重建并核对游戏产物和预览包。检查裸足、着靴、湿岸和石板，切回原始素材时恢复展台 |
 | 游戏修改其他素材或改变生成参数 | 把可复用的修正同步到本库的制作规则或导入流程，补齐预览和测试，再重建游戏资源。移除或替换素材时同步清理旧引用 |
@@ -426,6 +427,12 @@ python scripts/audio/preview.py
 1. 按完整路径和清单核对来源。完全相同的文件比较 SHA-256。动作经过游戏裁剪和压缩后，分别用游戏 `packages/client/combat-manifest.json` 的 `sourceSha256` 和 `sha256` 核对本库源动作与游戏导出文件。
 2. 在本库执行 `npm test` 和 `npm run build`，在游戏仓库执行 `pnpm typecheck`、`pnpm test` 和 `pnpm build`。涉及原始素材时另运行 `npm run materials:verify`。在两边使用相同体型、装备、动作和画质核对受影响的效果，重点检查挂点、动作时序和材质细节。
 3. 每次新增、修改、替换或删除素材，都在[新增素材记录](新增素材记录.md)中按日期倒序登记。区分第三方原版、原创素材、修改素材和独创性汇编，注明来源及[版权协议](版权协议.md)适用范围。记录两仓同步情况、验证命令和结果，未完成的检查标为待验证。提交时两仓分别包含对应源码、受跟踪的生成物、清单和文档，原始素材和本地预览贴图继续由 Git 忽略。
+
+### 北二桥攻防器械
+
+从「素材浏览」进入「北二桥 · 攻防器械」，或打开 `?preview=siege`。选择西岸或东岸，查看防御塔、路障、弩车、投石车和攻城锤。拖动旋转，滚轮或双指缩放。选择「演示弹道」可检查塔箭、弩弦、箭槽和投臂，选择「演示撞击」可看车架推进、摆锤击中拒马和车轮回撤。路障是静态模型。
+
+几何尺寸、阵营配色、可动部件、投射物轨迹和铭牌高度由 `src/lib/siegeModels.ts` 生成。模型在浏览器中按需构造，静态部分合并绘制，不需要新增 GLB 或预览包。修改后运行 `node --test test/siege.test.js`，在二代游戏根目录运行 `node tools/models/import-siege.mjs`、`node tools/models/import-siege.mjs --check`。回到本库运行 `npm run generate:preview -- /root/workspace/renrenmmo2 --check` 逐字节核对共用文件。只有包含 `packages/shared/src/siege.ts` 的游戏版本才检查器械。二代用 `PREVIEW_SIEGE=1 pnpm preview` 核对实战效果。
 
 ### 铁心洲组合预览
 

@@ -198,8 +198,9 @@ export default function Catalog({ config, summary, reload, busy }) {
     <div data-scroll="catalog" className="asset-list">
       {error ? <p>{error}<button onClick={() => retry(attempt+1)}>重试</button></p> :
         <>
-          {config.islePreview && !q && !state.recent && <div className="linked related">
-            <a href="?preview=iron-isle"><span>铁心洲 · 组合预览</span><small>河湾、矿场、林场与营地 ↗</small></a>
+          {!q && !state.recent && <div className="linked related">
+            {config.islePreview && <a href="?preview=iron-isle"><span>铁心洲 · 组合预览</span><small>河湾、矿场、林场与营地 ↗</small></a>}
+            <a href="?preview=siege"><span>北二桥 · 攻防器械</span><small>两岸阵位与器械动作 ↗</small></a>
           </div>}
           {!!result.related.length && <div className="linked related">
             {result.related.map(item => <a key={item.href} href={item.href}><span>{item.label}</span><small>{item.group} ↗</small></a>)}

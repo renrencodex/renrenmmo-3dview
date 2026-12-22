@@ -11,6 +11,7 @@
 | 素材扫描、筛选、访问控制 | `server/material-api.js` | `vite.config.js`、`test/material-api.test.js` |
 | 人物搭配、动作选择、链接参数 | `src/App.jsx` | `src/lib/assets.js`、`src/styles.css` |
 | 模型加载、镜头、播放和资源释放 | `src/ViewerStage.jsx` | `src/lib/costume.js` 同步衣服与身体骨骼 |
+| 二代北二桥器械 | `src/lib/siegeModels.ts` | `src/SiegePreview.jsx`、`src/siege.css`、`scripts/import-preview.mjs`、`test/siege.test.js` |
 | 铁心洲与水流 | `src/lib/isleSurface.ts`、`isleOre.ts`、`harvestFx.ts`、`miningPose.ts`、`forestScene.ts`、`campEffects.ts`、`isleScenery.ts` | `src/IslePreview.jsx`、`src/lib/isleCamera.js`、`test/isle.test.js` |
 | 游戏效果、皮肤与持盾 | `scripts/import-preview.mjs`、`src/lib/gamePreview.js`、`src/lib/characterFit.js` | `server/characters.js`、`server/preview-files.js`、`generated/shield-grips.json` |
 | 游戏字体 | `scripts/fonts/` | 来源、OFL 授权和字形裁剪规则，游戏传入用字，图鉴在 `.material-work/fonts/` 缓存并生成预览 |
@@ -36,6 +37,7 @@
 - 生境遮罩、林下色彩、植被和风的维护源为 `src/lib/ecology.ts`，草地花卉顺序由 `src/lib/meadowFlowers.json` 维护。铁心洲预览使用同一份规则。新增场景规则需同时登记游戏导入和预览校验。
 - 林场的斧头、原木和木柴来自 `scripts/mining.mjs`。游戏 `build-mining.mjs` 导入工具和姿势，`import-isle.mjs` 导入树木、木料、火光和粒子。图鉴火光贴图只接收 `campParticles` 的两个文件名及摘要。核对六种体型的侧劈与下劈、树皮与木墩落点、点火与熄灭和图鉴的林场预览。
 - `src/lib/valleyClock.ts`、`valleyLight.ts` 维护昼夜曲线、光色和外墙玻璃，`campEffects.ts` 维护村屋、摊位和火塘的局部光。游戏用 `import-isle.mjs` 同步，图鉴按同一规则展示四个时段。村窗构件统一在 `scripts/village.mjs` 定义。改动后从游戏重建村屋、更新模型基准与预览，核对素材对照表、建筑清单和双向索引，检查夜景、入屋及流畅画质。试听「夜风与虫鸣」使用 `scripts/audio/effects.py` 中的独立随机序列。
+- 二代防御塔、路障、弩车、投石车和攻城锤的模型、动作和弹道在 `src/lib/siegeModels.ts` 维护。二代运行 `node tools/models/import-siege.mjs` 导入，再加 `--check` 核对。图鉴 `?preview=siege` 和二代 `PREVIEW_SIEGE=1 pnpm preview` 同步检查两岸配色、弹道与活动部件。保留一代和旧版二代的预览校验入口。
 - 铁心洲的河岸、尾流、矿石造型、散石和道具布点在本库维护。两岸岩盘与顶部矿晶共用 `isleOre.ts` 的 `veinBed`，预览同时验证普通铁矿和富铁矿的近侧矿层。游戏用 `node tools/models/import-isle.mjs` 导入，`--check` 核对。图鉴 `?preview=iron-isle` 仅读取扩展包白名单中的预览模型和地表，入口受 `config.islePreview` 控制。
 - 切换材质保持镜头和动作帧，卸装或切换画质时取消过期贴图并释放副本。健壮体型没有独立头部，保留自己的全身骨架。只剔除已穿戴部件覆盖的三角形。持盾仅覆盖左手手指，动画更新后同步衣服骨骼。
 - [游戏模型基准](README.md#游戏模型基准)的日常核对使用 `npm run baseline -- /游戏仓库 --check`。核对和登记都会执行所指游戏仓库的 `build-items.mjs` 独立生成烛台参照。仅在已确认游戏成品变更并同步可重建来源后显式 `--record`，传入的未校准参照须与独立生成结果一致。

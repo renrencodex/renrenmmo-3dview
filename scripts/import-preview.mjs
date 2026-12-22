@@ -138,6 +138,11 @@ for (const file of ['valleyLight.ts','valleyClock.ts','campEffects.ts','forestSc
   const original = fs.readFileSync(new URL('../src/lib/' + file, import.meta.url));
   if (!original.equals(fs.readFileSync(path.join(dir, 'src', file)))) throw Error('自然场景规则不同步 ' + file);
 }
+// 二代从北二桥器械版本起才有此规则。一代与早期二代的输入清单保持原样。
+if (fs.existsSync(path.resolve(client, '../shared/src/siege.ts'))) {
+  const models = fs.readFileSync(new URL('../src/lib/siegeModels.ts', import.meta.url));
+  if (!models.equals(fs.readFileSync(path.join(client, 'src/siegeModels.ts')))) throw Error('北二桥器械造型和弹道不同步');
+}
 const exterior = JSON.parse(read('village/manifest.json'));
 for (const part of windowParts) {
   const panel = exterior.sources.find(a => a.name === part.name);
