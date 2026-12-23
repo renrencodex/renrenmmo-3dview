@@ -447,7 +447,7 @@ python scripts/audio/preview.py
 
 组合预览的「黎明」「白昼」「黄昏」「夜晚」按钮固定到同一轮中的第 2.5、22.5、42.5、52.5 分钟。切到「村屋灯火」查看铁匠壁灯、门前的光斑和发光玻璃，再切到「河湾」核对水面天空。游戏由服务器入场时刻驱动，跨时段连续过渡。试听页的「夜风与虫鸣」使用十秒循环。
 
-- `src/lib/valleyClock.ts` 维护四个时段、过渡曲线和日月方向。`valleyLight.ts` 维护日月光、半球光、雾色、水面反射与村窗玻璃。`campEffects.ts` 为营火、村屋和铁匠铺共用一盏近距离点光。流畅画质保留外窗与火焰的发光效果。
+- `src/lib/valleyClock.ts` 维护四个时段、过渡曲线和日月方向。`valleyLight.ts` 维护日月光、半球光、雾色、水面反射与村窗玻璃。`campEffects.ts` 为营火、村屋和铁匠铺共用一盏无阴影的近距离点光。跨越照明范围和切换时段时保持灯光节点可见，无照明时强度归零，避免改变 Three.js 着色器的光源数量。流畅画质关闭局部照明，保留外窗与火焰的发光效果。
 - `scripts/village.mjs` 选用敞开宽窗板和木框玻璃窗。修改后在游戏运行 `node tools/models/build-village.mjs` 和 `node tools/models/import-isle.mjs`。按[游戏模型基准](#游戏模型基准)重新核对和登记，再导入预览。预览包新增村屋外观、铁匠摊位和集市道具。墙体玻璃与铁匠壁灯都复用游戏已加工的模型。
 - 两份素材对照表登记每个构件及其反查。运行 `python3 scripts/verify-reference.py /游戏仓库绝对路径`，再运行 `npm run generate:labels` 和 `node scripts/labels.mjs --check`。
 
