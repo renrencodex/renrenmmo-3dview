@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
-import { AnimationMixer, Vector3 } from 'three';
+import { AnimationMixer, Box3, Vector3 } from 'three';
+import { AXE_TIP } from '../src/lib/miningPose.ts';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { getMaterialRoot } from '../server/material-paths.js';
 import { validateEquipment } from '../server/equipment.js';
@@ -267,11 +268,30 @@ preview('青铜镐、钢镐和伐木斧预览复用六种游戏骨架，拖动�
     const grip = t => {
       sample(t);
       const tool = root.getObjectByName(skill);
-      const hand = root.getObjectByName('Weapon_R').getWorldPosition(new Vector3());
-      assert.ok(tool.worldToLocal(hand).distanceTo(new Vector3(0,.005,0)) < .005);
+        const axe = skill==='logging_axe' || skill==='split_wood';
+        for (const [id,x,y] of [['Shield_L',-.036,-.245],['Weapon_R',.003,.005]]) {
+          const hand = root.getObjectByName(id).getWorldPosition(new Vector3());
+          assert.ok(tool.worldToLocal(hand).distanceTo(new Vector3(axe ? x : 0,y,0)) < .005, body+' '+skill+' '+id);
+        }
       return tool.getWorldPosition(new Vector3());
     };
     const raised = grip(.56);
+      grip(.82);
+      const block = root.getObjectByName('SplittingBlock');
+      assert.equal(!!block,skill==='split_wood');
+      if (block) {
+        const billet = block.children[1];
+        billet.updateWorldMatrix(true,true);
+        const bounds = new Box3().setFromObject(billet,true);
+        const top = bounds.getCenter(new Vector3());
+        top.y = bounds.max.y;
+        const tip = root.getObjectByName(skill).localToWorld(AXE_TIP.clone());
+        assert.ok(tip.distanceTo(top)<.001,body+' 斧刃偏离木段顶面 '+tip.distanceTo(top));
+        grip(.86);
+        assert.ok(Math.abs(billet.rotation.x)>.01);
+        grip(.54);
+        assert.equal(billet.rotation.x,0);
+      }
     assert.ok(raised.distanceTo(grip(2.85)) > .2);
     assert.ok(raised.distanceTo(grip(.56)) < 1e-5);
     dispose();

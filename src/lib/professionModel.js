@@ -1,7 +1,7 @@
 import { professionLod } from './professionLod.js';
-import { woodContact } from './forestScene.ts';
+import { splittingBlock, woodContact } from './forestScene.ts';
 import { seamPoint } from './isleOre.ts';
-import { MiningSwing } from './miningPose.ts';
+import { MiningSwing, STRIKE_TIME, strikeNumber } from './miningPose.ts';
 import { MilitaryGlow } from './militaryGlow.ts';
 import { MILITARY_STYLES } from './militaryStyles.ts';
 import { AnimationMixer, Box3, Color, Group, LoopOnce, Mesh, MeshBasicMaterial, SphereGeometry, Vector3 } from 'three';
@@ -58,6 +58,7 @@ export function modelPaths(body, gear, action, steel) {
   if (gear.mainHand?.kind === 'bow') paths.add(preview('quiver.glb'));
   if (steel) paths.add(preview(steel.file));
   if (action.tool) paths.add(preview(action.tool));
+  if (action.id==='split_wood') paths.add(preview('item_wood_log.glb'));
   if (action.rig) paths.add(action.rig.path);
   return [...paths];
 }
@@ -135,6 +136,15 @@ export function dressProfession(models, body, gear, action, steel) {
     const library = action.rig ? models.get(action.rig.path) : human;
     const tool = action.tool && source(action.tool).scene.clone();
     const swing = tool && new MiningSwing(root);
+    // 只展示木墩与待劈木段，省去火塘旁的柴垛。游戏木墩朝 -Z，预览角色朝 +Z。
+    const block = action.id==='split_wood' && splittingBlock(
+      {x:0,z:0,at:{x:0,z:0}},source('item_wood_log.glb').scene,new Group());
+    if (block) {
+      block.root.name = 'SplittingBlock';
+      block.root.rotation.y = Math.PI;
+      copyMaterials(block.root);
+      root.add(block.root);
+    }
     if (tool) {
       copyMaterials(tool);
       tool.name = action.id;
@@ -188,11 +198,17 @@ export function dressProfession(models, body, gear, action, steel) {
       }
       if (swing) {
         const axe = action.tool==='logging_axe.glb';
-        const tip = axe ? woodContact({x:0,z:1.13,at:{x:0,z:0},treeHeight:action.id==='logging_axe' ? 5 : undefined})
+        const tip = block ? block.point : axe ? woodContact({x:0,z:1.13,at:{x:0,z:0},treeHeight:5})
           : seamPoint({x:0,z:1.5,at:{x:0,z:0}});
         // 职业预览正面固定朝 +Z，游戏按落脚点朝向树或木墩。
         const point=root.localToWorld(new Vector3(0,tip.y,Math.hypot(tip.x,tip.z)));
         swing.apply(root,tool,time,{x:point.x,y:point.y,z:point.z,chop:tip.chop},axe);
+        if (block) {
+          // 按时间轴重算最近一次撞击，倒放或循环回起点时不残留上一击的晃动。
+          const beat = strikeNumber(time);
+          block.hit(beat ? (beat-1+STRIKE_TIME)*1000 : -Infinity);
+          block.update(time*1000,false);
+        }
       }
       hold?.();
     }

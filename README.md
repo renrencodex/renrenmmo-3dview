@@ -453,11 +453,17 @@ python scripts/audio/preview.py
 
 ### 林木、木料与野外营火
 
+两手分别扣住弯斧柄的两个截面中心，前臂随挥斧方向转动。伐木从右肩斜劈，木墩劈柴从上方落斧。劈柴预览使用游戏里的木墩和木段，单独记忆镜头位置。拖动时间轴到 0.54 秒看举斧，0.82 秒看刃尖命中木段顶面，0.86 秒看木段受击晃动。动作同步命令见下方「采矿素材与双手挥镐」。
+
 「伐木与劈柴」视角可切换倒树、树桩和点火。职业装备中使用 [挥斧伐木](?view=professions&kind=bow&skill=logging_axe) 和 [木墩劈柴](?view=professions&kind=bow&skill=split_wood) 查看六种体型的侧劈、下劈动作。三种工具都由 `miningPose.ts` 驱动，两手与工具一起移动。`forestScene.ts` 维护松树与白桦下段树皮、斧刃接触点、木段和树桩尺寸、支护木、矿镐摆放及倒树。木段从 `道具/工具/Anvil_Log.glb` 分离木材表面，保留 UV 和法线，不修改原件。
 
 `campEffects.ts` 维护营火、火星和局部光。`server/preview-files.js` 只接收两份已登记摘要的 Kenney CC0 成品 `flame_01.png` 和 `spark_04.png`，源文件信息见游戏 `public/effects/manifest.json`。运行下一节的采集导入和上一节的场景同步，再重建并核对预览。伐木、劈柴和倒树声按[七桥之声](#七桥之声)重建。
 
 ### 采矿素材与双手挥镐
+
+青铜镐、钢镐和伐木斧按原尺寸的 90% 显示。切换采矿、伐木和木墩劈柴，以半速从侧面看肩胯先发力、膝盖弯曲、双脚保持原位的过程。伐木时留意横砍前的转肩与收肘。劈柴时看斧刃从上方落到木料顶面。三种动作都在每秒的 0.82 秒触碰目标，随后略微回弹。
+
+将时间轴拖到 0.54 秒看提镐、0.69 秒看转肩下挥、0.82 秒看触矿。左手扣住柄尾，右手靠近镐头，两腕随前臂转动。只改握姿和轨迹时，将 `MATERIAL_ROOT` 指向本库的 `material-store`，在游戏根目录执行 `node tools/models/import-mining-pose.mjs`，再加 `--check` 核对动作与清单。模型配方有改动时仍需完整重建。
 
 `src/lib/isleOre.ts` 取近侧矿晶最高点，`miningPose.ts` 在第 820 毫秒将两把镐的刃尖对准同一接触点。`harvestFx.ts` 复用碎片、石粉与火星。到 `?preview=iron-isle` 旋转查看中央矿脉凿击和采空两种状态。四种声音随 `scripts/audio/foley.json` 重建，在音乐与音效页可试听。
 

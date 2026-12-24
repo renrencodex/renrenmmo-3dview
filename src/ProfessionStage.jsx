@@ -27,9 +27,16 @@ const loader = new GLTFLoader();
 function frame(ctx, zoom = false) {
   if (!ctx) return;
   const { controls, camera, scale } = ctx;
-  controls.target.set(0, (zoom ? 1.28 : 1.04)*scale, .08);
-  const distance = (zoom ? 1.85 : Math.max(3.68, 3.05 / camera.aspect)) * scale;
-  camera.position.set(.46,.12,1).normalize().multiplyScalar(distance).add(controls.target);
+  if (ctx.skill === 'split_wood') {
+    // 留出斧头高举和木墩底部的空间，侧前方能同时看清双手与刃尖。
+    controls.target.set(0,(zoom ? 1.23 : 1.10)*scale,.36);
+    const distance = (zoom ? 2.05 : Math.max(4.78,3.45 / camera.aspect))*Math.max(.93,scale);
+    camera.position.set(1,.22,.85).normalize().multiplyScalar(distance).add(controls.target);
+  } else {
+    controls.target.set(0, (zoom ? 1.28 : 1.04)*scale, .08);
+    const distance = (zoom ? 1.85 : Math.max(3.68, 3.05 / camera.aspect)) * scale;
+    camera.position.set(.46,.12,1).normalize().multiplyScalar(distance).add(controls.target);
+  }
   controls.update();
 }
 
@@ -47,7 +54,7 @@ export default function ProfessionStage({ kind, body, gear, action, playback, st
   const [ended,setEnded] = useState(false);
   const [duration,setDuration] = useState(0);
   const [attempt,retry] = useState(0);
-  const cameraKey = 'profession.' + kind;
+  const cameraKey = 'profession.' + kind + (action.id==='split_wood' ? '.split_wood' : '');
   const cursor = cameraKey + '.cursor';
   const skill = action.id;
   const gearKey = Object.values(gear).map(item => item.id).join('/');
