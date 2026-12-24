@@ -18,6 +18,7 @@ export const props = [
   ['中世纪 · 双手锤', medieval + 'Hammer_Double.glb', 0.97, 0.11],
   ['奇幻 · 双手锤', fantasy + 'Hammer_Double.glb', 0.97, 0.11],
   ['奇幻 · 黄金双手锤', fantasy + 'Hammer_Double_Golden.glb', 0.97, 0.11],
+  ['中世纪 · 双手剑', medieval + 'Claymore.glb', 1.135, 0.07],
   ['青铜矿镐', tools + 'Pickaxe_Bronze.glb', 0.94, 0.098],
   ['钢制矿镐', tools + 'Pickaxe_Steel.glb', 0.94, 0.098],
 ];

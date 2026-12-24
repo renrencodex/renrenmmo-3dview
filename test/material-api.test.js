@@ -185,11 +185,11 @@ test('lowercase material keys cannot mix exports or packs differing only by case
   assert.deepEqual(Object.keys(materialMaps).sort(), ['props/fbx/tile_basecolor.png', 'props/stone/tile_basecolor.png']);
 });
 
-test('each avatar has an independent read-only preview of the twenty-one axe clips', async () => {
+test('each avatar has an independent read-only preview of the twenty-nine melee clips', async () => {
   const { config } = JSON.parse((await request('/api/summary')).body);
   const { rigs, variants, clips } = config.axeLibrary;
   assert.equal(config.axeLibrary.dominantHand, 'right');
-  assert.equal(new Set([...config.animationLibrary.clips, ...clips.map(clip => clip.name)]).size, 141);
+  assert.equal(new Set([...config.animationLibrary.clips, ...clips.map(clip => clip.name)]).size, 149);
   const { fps } = config.axeLibrary;
   assert.deepEqual(clips.map(c => [c.name, c.duration * fps, c.impactFrames || []]), [
     ['Axe_2H_Idle', 90, []],
@@ -213,11 +213,13 @@ test('each avatar has an independent read-only preview of the twenty-one axe cli
     ['Axe_1H_Rest', 40, []],
     ['Axe_1H_Enter', 75, []],
     ['Axe_1H_Exit', 65, []],
+    ...['Blade', 'Hammer'].flatMap(prefix => ['', 'Left', 'Right', 'Back'].map(side =>
+      [prefix + '_1H_Run' + side, 28, []])),
   ]);
   const jump = clips.find(clip => clip.name === 'Axe_2H_JumpChop');
   assert.equal(jump.label, '跳起竖劈');
   assert.deepEqual([jump.takeoffFrame, jump.landingFrame, jump.loop], [10, 28, false]);
-  assert.equal(variants.length, 10);
+  assert.equal(variants.length, 11);
   for (const variant of variants) {
     assert.equal(config.handItems.some(item => item.path === variant.path), !variant.path.includes('Pickaxe'));
     assert.ok(variant.radii.r > 0 && variant.radii.l > 0);
@@ -248,7 +250,7 @@ test('spell presets and their nine GLBs are available through read-only preview'
     ['Staff_Channel', 2.7], ['Staff_Area', 2],
   ]);
   const names = [...config.animationLibrary.clips, ...config.axeLibrary.clips.map(c => c.name), ...actions.map(a => a.name)];
-  assert.equal(new Set(names).size, 147);
+  assert.equal(new Set(names).size, 155);
   const headers = { 'sec-fetch-site': 'same-origin', 'sec-fetch-dest': 'empty' };
   for (const entry of [...Object.values(rigs), ...variants]) {
     const url = '/asset/' + entry.path.split('/').map(encodeURIComponent).join('/');

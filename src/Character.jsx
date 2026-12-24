@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Check, Search, X } from './icons.jsx';
 import { professionUrl } from './lib/professions.js';
 import { SLOT_LABELS, STYLE_LABELS } from './lib/assets.js';
-import { actionList, currentMotion, equip, fitBody, itemName, newLook } from './lib/wardrobe.js';
+import { actionList, currentMotion, equip, fitBody, itemName, newLook, runProp } from './lib/wardrobe.js';
 import { parameters, recent, shareUrl, useKey, useMemory, useScroll } from './lib/workspace.js';
 import { usePlayback } from './usePlayback.js';
 import { Copy, Studio, Thumb } from './Studio.jsx';
@@ -23,6 +23,7 @@ function initial(config, saved) {
   const body = config.characters.find(c => c.id === look.id) || config.characters[0];
   const staff = config.staffLibrary?.variants.find(v => v.id === query.get('staff'));
   const clean = fitBody(config, { ...look, animation:name || look.animation,
+    axePath:look.axePath || runProp(config,name),
     staffPath:staff?.path || look.staffPath, loop:query.has('loop') ? query.get('loop') === '1' : look.loop }, body).look;
   const applied = query.get('equip') ? equip(config,clean,query.get('equip')) : clean;
   return { look:applied, past:applied === clean ? [] : [clean], future:[] };
@@ -102,7 +103,7 @@ export default function Character({ config, reload, busy }) {
     : group === '最近' ? history.includes(a.name) : a.group === group)));
   if (group === '最近') filtered.sort((a,b) => history.indexOf(a.name) - history.indexOf(b.name));
   function play(name) {
-    change({ animation:name, loop:null });
+    change({ animation:name, axePath:runProp(config,name,look.axePath), loop:null });
     setHistory(recent(history,name));
     playback.replay();
   }

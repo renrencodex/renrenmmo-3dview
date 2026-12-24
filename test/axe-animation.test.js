@@ -76,7 +76,7 @@ for (const [id, rig] of Object.entries(library.rigs)) {
       assert.equal(extras.fps, library.fps);
       assert.equal(extras.sampleRate, clip.sampleRate);
       const combat = !!clip.impactFrames;
-      const carry = clip.name.startsWith('Axe_1H_');
+      const carry = clip.name.includes('_1H_');
       const run = clip.source?.startsWith('Jog_');
       const guardRun = run && !carry;
       const stationary = !carry && !run;

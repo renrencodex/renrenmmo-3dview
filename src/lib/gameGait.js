@@ -1,8 +1,8 @@
 import { AnimationClip, Quaternion, QuaternionKeyframeTrack } from 'three';
 import gaits from '../../generated/side-steps.json' with { type: 'json' };
 
-const left = /^(Jog_Left_Loop|Axe_[12]H_RunLeft)$/;
-const right = /^(Jog_Right_Loop|Axe_[12]H_RunRight)$/;
+const left = /^(Jog_Left_Loop|(?:Axe_[12]|Blade_1|Hammer_1)H_RunLeft)$/;
+const right = /^(Jog_Right_Loop|(?:Axe_[12]|Blade_1|Hammer_1)H_RunRight)$/;
 export function sideClip(name) {
   if (left.test(name)) return 'Jog_Left_Loop';
   if (right.test(name)) return 'Jog_Right_Loop';
@@ -11,8 +11,8 @@ export function sideClip(name) {
 export function runGait(name) {
   if (name === 'Staff_Run') return 'staff';
   if (sideClip(name)) return 'side';
-  if (/^(Jog_Bwd_Loop|Axe_[12]H_RunBack)$/.test(name)) return 'backward';
-  if (/^(Jog_Fwd(_Lean[LR])?_Loop|Axe_[12]H_Run(Lean[LR])?)$/.test(name)) return 'forward';
+  if (/^(Jog_Bwd_Loop|(?:Axe_[12]|Blade_1|Hammer_1)H_RunBack)$/.test(name)) return 'backward';
+  if (/^(Jog_Fwd(_Lean[LR])?_Loop|(?:Axe_[12]|Blade_1|Hammer_1)H_Run(Lean[LR])?)$/.test(name)) return 'forward';
 }
 
 export function gameRunRate(body, name) {

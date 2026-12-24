@@ -155,6 +155,25 @@
       }
     },
     {
+      "label": "中世纪 · 双手剑",
+      "path": "装备/中世纪装备/Claymore.glb",
+      "length": 1.135,
+      "origin": [
+        0,
+        0.07,
+        1.394709315685733e-7
+      ],
+      "axis": [
+        0,
+        0.9999999999998047,
+        -6.249007204259211e-7
+      ],
+      "radii": {
+        "r": 0.018649852053957878,
+        "l": 0.02297153505659602
+      }
+    },
+    {
       "label": "青铜矿镐",
       "path": "道具/工具/Pickaxe_Bronze.glb",
       "length": 0.94,
@@ -488,6 +507,78 @@
       "next": "Axe_1H_Idle",
       "duration": 2.1666666666666665,
       "loop": false,
+      "sampleRate": 30
+    },
+    {
+      "name": "Blade_1H_Run",
+      "label": "单手提剑跑动",
+      "source": "Jog_Fwd_Loop",
+      "groundFrame": 2,
+      "duration": 0.9333333333333333,
+      "loop": true,
+      "sampleRate": 30
+    },
+    {
+      "name": "Blade_1H_RunLeft",
+      "label": "单手提剑左移",
+      "source": "Jog_Left_Loop",
+      "groundFrame": 26,
+      "duration": 0.9333333333333333,
+      "loop": true,
+      "sampleRate": 30
+    },
+    {
+      "name": "Blade_1H_RunRight",
+      "label": "单手提剑右移",
+      "source": "Jog_Right_Loop",
+      "groundFrame": 12,
+      "duration": 0.9333333333333333,
+      "loop": true,
+      "sampleRate": 30
+    },
+    {
+      "name": "Blade_1H_RunBack",
+      "label": "单手提剑后退",
+      "source": "Jog_Bwd_Loop",
+      "groundFrame": 23,
+      "duration": 0.9333333333333333,
+      "loop": true,
+      "sampleRate": 30
+    },
+    {
+      "name": "Hammer_1H_Run",
+      "label": "单手提锤跑动",
+      "source": "Jog_Fwd_Loop",
+      "groundFrame": 2,
+      "duration": 0.9333333333333333,
+      "loop": true,
+      "sampleRate": 30
+    },
+    {
+      "name": "Hammer_1H_RunLeft",
+      "label": "单手提锤左移",
+      "source": "Jog_Left_Loop",
+      "groundFrame": 26,
+      "duration": 0.9333333333333333,
+      "loop": true,
+      "sampleRate": 30
+    },
+    {
+      "name": "Hammer_1H_RunRight",
+      "label": "单手提锤右移",
+      "source": "Jog_Right_Loop",
+      "groundFrame": 12,
+      "duration": 0.9333333333333333,
+      "loop": true,
+      "sampleRate": 30
+    },
+    {
+      "name": "Hammer_1H_RunBack",
+      "label": "单手提锤后退",
+      "source": "Jog_Bwd_Loop",
+      "groundFrame": 23,
+      "duration": 0.9333333333333333,
+      "loop": true,
       "sampleRate": 30
     }
   ]

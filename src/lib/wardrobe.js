@@ -97,12 +97,21 @@ export function actionList(config, id) {
   const { animationLibrary, axeLibrary, staffLibrary } = config;
   return [
     ...(staffLibrary?.rigs[id] ? staffLibrary.actions.map(clip => ({ ...clip, group:'法师' })) : []),
-    ...(axeLibrary?.rigs[id] ? axeLibrary.clips.map(clip => ({ ...clip, group: clip.name.startsWith('Axe_1H') ? '单手' : '双手' })) : []),
+    ...(axeLibrary?.rigs[id] ? axeLibrary.clips.map(clip => ({ ...clip, group: clip.name.includes('_1H_') ? '单手' : '双手' })) : []),
     ...(animationLibrary?.clips || []).map(name => ({ name, label:animationLibrary.labels?.[name] || displayName(name),
       duration: animationLibrary.durations?.[name], loop:name.endsWith('_Loop'),
       group: /walk|sprint|jog|jump|run|roll|swim|crawl|strafe|climb|crouch|turn|dodge/i.test(name) ? '移动'
         : /attack|punch|kick|hit|sword|shoot|block|spell|gun|death/i.test(name) ? '战斗' : '日常' })),
   ];
+}
+
+// 选跑姿时给出匹配的演示武器，随后仍可手动切换道具对照握点。
+export function runProp(config, name, selected) {
+  const type = name?.split('_1H_Run');
+  if (type?.length !== 2) return selected;
+  const match = { Blade:'Claymore', Hammer:'Hammer', Axe:'Axe_Double' }[type[0]];
+  if (!match || selected?.includes(match)) return selected;
+  return config.axeLibrary?.variants.find(v => v.path.includes(match))?.path || selected;
 }
 
 export function currentMotion(config, look) {

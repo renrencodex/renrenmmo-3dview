@@ -43,7 +43,10 @@ test('游戏步态覆盖六种体型，原始动作和非跑步片段仍按原�
   assert.equal(gameRunRate(undefined, 'Jog_Left_Loop'), 1);
   for (const body of characterIds) {
     const rate = name => gameRunRate(body, name);
-    assert.equal(rate('Axe_1H_Run'), rate('Jog_Fwd_Loop'));
+    for (const kind of ['Axe','Blade','Hammer']) {
+      assert.equal(rate(kind + '_1H_Run'), rate('Jog_Fwd_Loop'));
+      assert.equal(rate(kind + '_1H_RunBack'), rate('Jog_Bwd_Loop'));
+    }
     assert.equal(rate('Axe_2H_RunLeanR'), rate('Jog_Fwd_LeanR_Loop'));
     assert.equal(rate('Axe_2H_RunBack'), rate('Jog_Bwd_Loop'));
     assert.ok(rate('Staff_Run') > 1);
@@ -58,7 +61,7 @@ test('左右横移的六条腿部轨道首尾衔接，预览切换不修改原�
     const base = 'Jog_' + side + '_Loop';
     const bones = ['thigh_l','thigh_r','calf_l','calf_r','foot_l','foot_r','hand_r'];
     const source = bones.map(b => new QuaternionKeyframeTrack(b + '.quaternion', [0], [0, 0, 0, 1]));
-    for (const name of [base, 'Axe_1H_Run' + side, 'Axe_2H_Run' + side]) {
+    for (const name of [base, 'Axe_1H_Run' + side, 'Blade_1H_Run' + side, 'Hammer_1H_Run' + side, 'Axe_2H_Run' + side]) {
       const clip = new AnimationClip(name, 28 / 30, source);
       assert.equal(gameSideStep(clip, undefined), clip);
       assert.equal(gameRunRate(body, name), gameRunRate(body, base));

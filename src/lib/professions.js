@@ -28,7 +28,9 @@ export function professionActions(config, body, gear) {
   const staff = main === 'staff', warrior = gear.mainHand?.motion && !staff;
   const library = staff ? config.staffLibrary : warrior ? config.axeLibrary : null;
   const rig = library?.rigs[body.id];
-  if (rig) return (staff ? library.actions : library.clips).map(clip => ({
+  if (rig) return (staff ? library.actions : library.clips).filter(clip =>
+    !clip.name.includes('_1H_Run') || clip.name.startsWith(({blade:'Blade', hammer:'Hammer'})[main] || 'Axe')
+  ).map(clip => ({
     id:clip.name, label:staff ? clip.label : clip.label.replace('持斧','持械'),
     sequence:clip.sequence || [clip.name], rig,
   }));
@@ -59,7 +61,8 @@ export function professionLook(config, kind, state = {}) {
   if (kind === 'bow' && /^[1-7]$/.test(state.tier)) defaults.mainHand = 'bow_' + state.tier;
   if (kind === 'mail' && state.prop) {
     const variant = config.axeLibrary?.variants.find(v => v.path === state.prop);
-    if (variant && !variant.path.includes('Pickaxe')) defaults.mainHand = variant.path.includes('Hammer') ? 'hammer_2' : 'axe_3';
+    if (variant && !variant.path.includes('Pickaxe')) defaults.mainHand = variant.path.includes('Hammer') ? 'hammer_2' :
+      variant.path.includes('Claymore') ? 'blade_4' : 'axe_3';
   }
   const gear = {}, ids = {};
   for (const slot of Object.keys(slots)) {

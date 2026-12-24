@@ -26,6 +26,33 @@ function library(folder) {
 }
 const config = { equipment, axeLibrary:library('TwoHandAxe'), staffLibrary:library('Staff') };
 
+preview('战士单手提剑和提锤匹配当前武器，六种体型跑动时右掌握柄、左臂自由摆动', async () => {
+  for (const body of characterIds) for (const [mainHand,prefix] of [['blade_4','Blade'],['hammer_3','Hammer']]) {
+    const skill = prefix + '_1H_Run';
+    const look = professionLook(config,'mail',{body,gear:{mainHand},skill});
+    assert.equal(look.action.id,skill);
+    const runs = look.actions.filter(a=>a.id.includes('_1H_Run'));
+    assert.deepEqual(runs.map(a=>a.id),['','Left','Right','Back'].map(side=>skill+side));
+    const {palms,spacing,scale} = look.action.rig;
+    const {root,sample,dispose} = await dress(look);
+    try {
+      const socket = root.getObjectByName('AxeSocket');
+      const weapon = root.getObjectByName(mainHand);
+      assert.equal(weapon.parent,socket);
+      const right = root.getObjectByName('hand_r'), left = root.getObjectByName('hand_l');
+      const swing = new Box3();
+      for (let i=0;i<56;i++) {
+        sample(i/60);
+        const grip = socket.localToWorld(new Vector3(0,spacing,0));
+        assert.ok(right.localToWorld(new Vector3(...palms[0])).distanceTo(grip) < .005, body+' '+skill);
+        swing.expandByPoint(left.getWorldPosition(new Vector3()));
+        assert.ok(new Box3().setFromObject(weapon,true).min.y > 0,body+' '+skill+' 触地');
+      }
+      assert.ok(swing.getSize(new Vector3()).z > .35*scale);
+    } finally { dispose(); }
+  }
+});
+
 // 在内存中省略贴图，保留真实的关节、权重、顶点和轨道。贴图另在浏览器验收。
 async function load(file) {
   const data = fs.readFileSync(file);

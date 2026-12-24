@@ -307,9 +307,9 @@ npm start
 
 ## 双手持物动画
 
-二十一段动画都以角色自身的右手为主手。清单和 GLB 动画的 `extras` 中均标记 `dominantHand` 为 `right`。清单中的 `palms` 按右手、左手排列。右手掌心对应 `AxeSocket` 局部坐标 `[0, spacing, 0]`，双手动作的左手掌心对应 `[0, 0, 0]`。单手动作仅约束右手，左臂沿用通用动作，暂停换道具时也只调整右手手指。
+二十九段动画都以角色自身的右手为主手。清单和 GLB 动画的 `extras` 中均标记 `dominantHand` 为 `right`。清单中的 `palms` 按右手、左手排列。右手掌心对应 `AxeSocket` 局部坐标 `[0, spacing, 0]`，双手动作的左手掌心对应 `[0, 0, 0]`。单手动作仅约束右手，左臂沿用通用动作，暂停换道具时也只调整右手手指。
 
-打开「人物搭配 → 动作 → 双手」即可循环预览[战斗双连斩](http://localhost:4173/?motion=Axe_2H_Combo)。在「已穿戴 → 持物」里可以切换 5 款斧头、3 款锤和 2 款矿镐。暂停后切换道具可在同一帧对比两个掌心的位置和手指开合。退出双手持物后恢复原有装备。
+打开「人物搭配 → 动作 → 双手」即可循环预览[战斗双连斩](http://localhost:4173/?motion=Axe_2H_Combo)。在「已穿戴 → 持物」里可以切换 5 款斧头、3 款锤、1 款双手剑和 2 款矿镐。暂停后切换道具可在同一帧对比两个掌心的位置和手指开合。退出双手持物后恢复原有装备。
 
 战斗动作可单独开关「显示对手」和「挥击光效」，[连续伐木](http://localhost:4173/?motion=Axe_2H_Woodcut)可开关木桩。支持单次或循环、暂停、重播和 0.5× 至 2× 播放。
 
@@ -333,19 +333,27 @@ npm start
 | [单手持斧左移](http://localhost:4173/?motion=Axe_1H_RunLeft) | `Axe_1H_RunLeft` | 0.93 秒 | 循环 | — |
 | [单手持斧右移](http://localhost:4173/?motion=Axe_1H_RunRight) | `Axe_1H_RunRight` | 0.93 秒 | 循环 | — |
 | [单手持斧后退](http://localhost:4173/?motion=Axe_1H_RunBack) | `Axe_1H_RunBack` | 0.93 秒 | 循环 | — |
+| [单手提剑跑动](http://localhost:4173/?motion=Blade_1H_Run) | `Blade_1H_Run` | 0.93 秒 | 循环 | — |
+| [单手提剑左移](http://localhost:4173/?motion=Blade_1H_RunLeft) | `Blade_1H_RunLeft` | 0.93 秒 | 循环 | — |
+| [单手提剑右移](http://localhost:4173/?motion=Blade_1H_RunRight) | `Blade_1H_RunRight` | 0.93 秒 | 循环 | — |
+| [单手提剑后退](http://localhost:4173/?motion=Blade_1H_RunBack) | `Blade_1H_RunBack` | 0.93 秒 | 循环 | — |
+| [单手提锤跑动](http://localhost:4173/?motion=Hammer_1H_Run) | `Hammer_1H_Run` | 0.93 秒 | 循环 | — |
+| [单手提锤左移](http://localhost:4173/?motion=Hammer_1H_RunLeft) | `Hammer_1H_RunLeft` | 0.93 秒 | 循环 | — |
+| [单手提锤右移](http://localhost:4173/?motion=Hammer_1H_RunRight) | `Hammer_1H_RunRight` | 0.93 秒 | 循环 | — |
+| [单手提锤后退](http://localhost:4173/?motion=Hammer_1H_RunBack) | `Hammer_1H_RunBack` | 0.93 秒 | 循环 | — |
 | 单手持斧坐下 | `Axe_1H_Enter` | 2.50 秒 | 单次，接休息 | — |
 | 单手持斧休息 | `Axe_1H_Rest` | 1.33 秒 | 循环 | — |
 | 单手持斧起身 | `Axe_1H_Exit` | 2.17 秒 | 单次，接待机 | — |
 
 六段双手持斧跑动沿用 `动作/UAL1.glb` 的 28 帧步态。前跑和转弯时，上身随脚落地轻微前倾，左右肩交替转动，肘部缓冲道具的起落。横移和后退的摆幅更小。用半速预览可检查掌心、握柄和抬膝之间的位置。游戏按 `axeGuard.json` 匹配步态，从 `spine_01` 起导入上身轨道。游戏在单手与双手动作混合时读取 `AxeSocket` 的 `extras.gripArc`，让右臂从腿甲外侧抬起。图鉴直接播放选中的完整循环。
 
-八段单手动作基于 `动作/UAL1.glb`，清单中 `source` 标明通用片段，`groundFrame` 标明各方向的落脚参考帧，`next` 指定坐下和起身后衔接的循环。前跑时右臂随左腿前摆，回摆时手肘仍保持微弯。左右横移和后退分别匹配原有步态，抬膝时柄尾移到腿甲外侧。单次播放坐下后显示「休息中」，起身后回到待机。游戏仅导入这些片段的右臂与挂点，复用各方向的原跑步动作。战士使用 3–7 阶斧或断翼龙斧时，攻击敌人、受击或嘲讽成功后切换为双手，最后一次交战 6 秒后恢复单手。锤的游戏动作保持双手握持。
+十六段单手动作基于 `动作/UAL1.glb`，清单中 `source` 标明通用片段，`groundFrame` 标明各方向的落脚参考帧，`next` 指定坐下和起身后衔接的循环。前跑时右臂随左腿前摆，回摆时手肘仍保持微弯。左右横移和后退分别匹配原有步态，抬膝时柄尾移到腿甲外侧。单次播放坐下后显示「休息中」，起身后回到待机。游戏仅导入这些片段的右臂与挂点，复用各方向的原跑步动作。战士的双手剑和双手锤在非战斗跑动时由右手携带，停下后仍用双手握持。剑尖随手臂后摆向下，提锤时屈肘更明显，锤头转向比手腕稍晚。游戏按 `weaponCarry.json` 匹配四向步态，转弯时沿用前跑的右臂轨道。三种武器都在交战时双手戒备，最后一次交战满 6 秒后恢复单手跑姿。
 
 ### 生成与复用
 
-六份动作库和 `manifest.json` 位于 `generated/animations/TwoHandAxe/`，部署时应将此目录与服务端代码一起保留。文件名对应 `Regular_Male`、`Regular_Female`、`Teen_Male`、`Teen_Female`、`Superhero_Male` 和 `Superhero_Female`。每份 GLB 包含 65 根骨骼、道具节点和二十一段动画。根节点保持原地，游戏可以独立控制角色移动。人物、衣服和道具网格由素材库单独提供。
+六份动作库和 `manifest.json` 位于 `generated/animations/TwoHandAxe/`，部署时应将此目录与服务端代码一起保留。文件名对应 `Regular_Male`、`Regular_Female`、`Teen_Male`、`Teen_Female`、`Superhero_Male` 和 `Superhero_Female`。每份 GLB 包含 65 根骨骼、道具节点和二十九段动画。根节点保持原地，游戏可以独立控制角色移动。人物、衣服和道具网格由素材库单独提供。
 
-战斗片段以每秒 60 次采样，待机、伐木、双手持斧跑动和单手持斧动作以每秒 30 次采样。清单和 GLB 的 `animations[].extras` 都使用 30 帧/秒的事件时间轴。用 `impactFrames` 中的帧号除以 `fps` 得到片段内的秒数。`sampleRate` 仅描述采样密度。对手、受击反应和光效由查看器按时间轴播放，游戏接入时可根据事件自行触发音效、特效或战斗判定。
+战斗片段以每秒 60 次采样，待机、伐木、双手持斧跑动和单手携行动作以每秒 30 次采样。清单和 GLB 的 `animations[].extras` 都使用 30 帧/秒的事件时间轴。用 `impactFrames` 中的帧号除以 `fps` 得到片段内的秒数。`sampleRate` 仅描述采样密度。对手、受击反应和光效由查看器按时间轴播放，游戏接入时可根据事件自行触发音效、特效或战斗判定。
 
 跳起竖劈的腾空位移已经烘焙进骨盆和道具轨迹。第 10 帧起跳（`takeoffFrame`），第 27 帧触发命中事件，第 28 帧首次着地（`landingFrame`），随后屈膝缓冲并回位。预览地址附加 `&loop=1` 可以循环播放，不影响 GLB 中的默认单次播放设置。
 

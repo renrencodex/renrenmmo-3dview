@@ -34,7 +34,7 @@ export function fitGrip(clip, variant) {
     const match = /^(index|middle|ring|pinky|thumb)_0([123])_([rl])\.quaternion$/.exec(track.name);
     if (!match) return track;
     const [, finger, joint, side] = match;
-    if (side === 'l' && clip.name.startsWith('Axe_1H_')) return track;
+    if (side === 'l' && clip.name.includes('_1H_')) return track;
     const size = THREE.MathUtils.clamp((variant.radii[side] - 0.023) / 0.008, -1, 1);
     const flex = finger === 'thumb' ? [0, -4, -3] : [-9, -5, -3];
     const angle = THREE.MathUtils.degToRad(size * flex[joint - 1]);
@@ -126,7 +126,7 @@ export function createAxePlayer(base, parts, props, clips, onFinished) {
     if (ended) {
       ended = false;
       const name = options.clip.next ?? (options.clip.name === 'Axe_1H_Rest' ? 'Axe_1H_Rest' :
-        options.clip.name.startsWith('Axe_1H_') ? 'Axe_1H_Idle' : 'Axe_2H_Idle');
+        options.clip.name.includes('_1H_') ? 'Axe_1H_Idle' : 'Axe_2H_Idle');
       const idle = mixer.clipAction(fittedClip(name, options.variant));
       if (current === idle) idle.reset().setLoop(THREE.LoopRepeat, Infinity).play();
       else idle.reset().setLoop(THREE.LoopRepeat, Infinity).play().crossFadeFrom(current, 0.16);
@@ -146,7 +146,7 @@ export function createAxePlayer(base, parts, props, clips, onFinished) {
     },
     // 游戏导入时把挂点移到右手下。查看器仍使用根节点轨道，在斜跑抬臂前记下握点。
     applyStride(poses, angle) {
-      const carry = current?.getClip().name.startsWith('Axe_1H_Run');
+      const carry = current?.getClip().name.includes('_1H_Run');
       if (carry) {
         hand.updateWorldMatrix(true, false);
         socket.updateWorldMatrix(true, false);

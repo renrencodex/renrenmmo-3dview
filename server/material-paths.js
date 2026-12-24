@@ -24,6 +24,8 @@ const directories = [
 ];
 
 function alternatePath(file) {
+  // 烘焙器传入本机绝对路径，素材映射表统一使用正斜杠。
+  file = file.split(path.sep).join('/');
   for (const [legacy,clean] of directories) {
     if (file.includes(legacy)) return file.replace(legacy,clean);
     if (file.includes(clean)) return file.replace(clean,legacy);
