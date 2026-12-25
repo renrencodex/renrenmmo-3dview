@@ -79,7 +79,7 @@ async function dress(look, steel) {
 }
 
 preview('从游戏物品 ID 恢复职业搭配，拒绝跨职业装备、道具、路径和失效动作', () => {
-  assert.deepEqual(equipment.classes.map(c => equipment.items.filter(i => i.classes.includes(c.id)).length),[107,107,92,107]);
+  assert.deepEqual(equipment.classes.map(c => equipment.items.filter(i => i.classes.includes(c.id)).length),[112,107,92,107]);
   assert.deepEqual(equipment.items.filter(i => i.classes.length > 1).map(i => i.id),
     ['scavenger_head','scavenger_chest','scavenger_hands','scavenger_legs','scavenger_feet']);
   const query = new URLSearchParams('kind=bow&sex=female&tier=7&skill=flurry&chest=plate_chest_2&legs=../legs');
@@ -100,6 +100,57 @@ preview('从游戏物品 ID 恢复职业搭配，拒绝跨职业装备、道具�
   assert.ok(pistol.actions.some(a=>a.id === 'Pistol_Reload'));
   assert.ok(!pistol.actions.some(a=>a.id === 'arrowRain'));
   assert.throws(() => validateEquipment({...equipment,items:[{...equipment.items[0],file:'../other.glb'},...equipment.items.slice(1)]}));
+});
+
+preview('银狼卫五件仅供战士，六种体型可独立穿戴和混搭，跑动与挥剑共用人物骨架', async () => {
+  const pieces = equipment.items.filter(i => i.id.startsWith('wolf_guard_'));
+  const guard = Object.fromEntries(pieces.map(i => [i.slot,i.id]));
+  assert.equal(pieces.length,5);
+  for (const item of pieces) {
+    assert.equal(item.material,'mail');
+    assert.equal(item.requiredLevel,15);
+    assert.deepEqual(item.classes,['adventurer']);
+    assert.equal(item.icon.file,item.id+'.webp');
+    for (const ref of Object.values(item.worn)) {
+      assert.equal(ref.file,'wolf_guard.glb');
+      assert.deepEqual(ref.parts,['Outfit_'+item.slot]);
+    }
+  }
+  for (const body of characterIds) {
+    for (const skill of ['Blade_1H_Run','Axe_2H_Swing']) {
+      const look = professionLook(config,'mail',{body,skill,gear:{...guard,mainHand:'blade_4'}});
+      assert.equal(look.action.id,skill);
+      const model = await dress(look);
+      try {
+        model.sample(model.duration*.42);
+        model.root.updateMatrixWorld(true);
+        for (const {id} of pieces) {
+          const part = model.root.getObjectByName(id);
+          assert.ok(part,body+' '+id);
+          let count = 0;
+          part.traverse(m => {
+            if (!m.isSkinnedMesh) return;
+            count++;
+            assert.ok(m.skeleton.bones.every(b => model.root.getObjectByName(b.name) === b));
+            assert.ok(Number.isFinite(m.getVertexPosition(0,new Vector3()).length()));
+          });
+          assert.ok(count>0);
+        }
+        model.root.traverse(m => {
+          if (m.material?.name === 'Skin') assert.equal(m.geometry.index.count,0);
+          if (['Eyes','Hair'].includes(m.material?.name)) assert.equal(m.material.visible,false);
+        });
+      } finally { model.dispose(); }
+    }
+    const mixed = await dress(professionLook(config,'mail',{body,gear:{...guard,head:'',chest:'breaker_chest'}}));
+    try {
+      assert.ok(mixed.root.getObjectByName('breaker_chest'));
+      assert.ok(!mixed.root.getObjectByName(guard.head));
+      mixed.root.traverse(m => {
+        if (m.material?.name === 'Skin') assert.ok(m.geometry.index.count>0);
+      });
+    } finally { mixed.dispose(); }
+  }
 });
 
 preview('七档弓和六体型的松弦帧跟随握点，直接跳到飞行中和倒放得到同一条直线', async () => {
@@ -170,7 +221,7 @@ preview('四职业六体型、完整套装和全部技能能往返定位，蒙�
   assert.equal(combinations,24);
 });
 
-preview('逐件装配 398 件装备，核对男女部件、图标、挂点及共用外观的独立物品', async () => {
+preview('逐件装配 403 件装备，核对男女部件、图标、挂点及共用外观的独立物品', async () => {
   const seen = new Set(), grips = new Map();
   for (const kind of Object.keys(classIds)) {
     const initial = professionLook(config,kind);
@@ -200,7 +251,7 @@ preview('逐件装配 398 件装备，核对男女部件、图标、挂点及共
       seen.add(item.id);
     }
   }
-  assert.equal(seen.size,398);
+  assert.equal(seen.size,403);
 });
 
 const humanDir = 'generated/animations/Human/';

@@ -10,6 +10,9 @@ export function buildLinks(config, tracks) {
     }
   }
   bowNames.forEach((name, i) => add(name, 'bow_' + (i+1), '游侠装备', professionUrl('bow', { tier: i+1 })));
+  const guard = config.equipment?.items.filter(i => i.id.startsWith('wolf_guard_'));
+  if (guard?.length === 5) add('银狼卫 · 战士锁甲','wolf_guard','战士装备',
+    professionUrl('mail',Object.fromEntries(guard.map(i => [i.slot,i.id]))));
   for (const item of config.equipment?.items || []) {
     if (/^bow_[1-7]$/.test(item.id)) continue;
     for (const [kind,role] of Object.entries(classIds)) {

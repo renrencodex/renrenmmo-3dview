@@ -8,7 +8,7 @@ const numbers = (value, n) => value?.length === n && Array.isArray(value) && val
 // 不接受清单指定的 URL、任意文件或越职业的初始搭配。
 export function validateEquipment(data) {
   const check = (ok, key) => { if (!ok) throw Error('职业装配数据错误 ' + key); };
-  check(data.version === 2 && data.items.length === 398 && data.bodies.length === 6 && data.classes.length === 4, '清单');
+  check(data.version === 2 && data.items.length === 403 && data.bodies.length === 6 && data.classes.length === 4, '清单');
   check(data.steel?.file === 'item_refined_iron.glb' && data.steel.icon === 'advanced-items.webp' &&
     numbers(data.steel.tint,3) && data.steel.id === 'military_steel', '军用钢锭');
   const files = new Set(equipmentFiles);
@@ -26,10 +26,13 @@ export function validateEquipment(data) {
     const {id, slot, classes, icon, file, worn} = item;
     check(/^[a-z][a-z0-9_]+$/.test(id) && !ids.has(id) && classes.length && classes.every(c => roles.includes(c)) &&
       equipmentIcons.includes(icon.file) && numbers(item.tint,3), id);
+    const guard = id.startsWith('wolf_guard_');
+    if (guard) check(armor.includes(slot) && id === 'wolf_guard_' + slot && item.material === 'mail' &&
+      classes.length === 1 && classes[0] === 'adventurer' && icon.file === id + '.webp', id);
     if (armor.includes(slot)) {
       for (const sex of ['male','female']) {
         const ref = worn[sex];
-        check(known(ref.file) && ref.file.startsWith(sex + '_') && ref.parts.includes('Outfit_' + slot) &&
+        check(known(ref.file) && (guard ? ref.file === 'wolf_guard.glb' && ref.parts.length === 1 : ref.file.startsWith(sex + '_')) && ref.parts.includes('Outfit_' + slot) &&
           ref.parts.every(p => /^Outfit_\w+$/.test(p)) && Array.isArray(ref.covers), id);
       }
     } else {
@@ -40,6 +43,7 @@ export function validateEquipment(data) {
     }
     ids.set(id, item);
   }
+  check(armor.every(slot => ids.has('wolf_guard_' + slot)), '银狼卫五件');
   for (const role of roles) {
     const group = data.classes.find(c => c.id === role);
     const allowed = (id, slot) => ids.get(id)?.slot === slot && ids.get(id).classes.includes(role);

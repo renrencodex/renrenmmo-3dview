@@ -68,7 +68,7 @@ function copyMaterials(root, hidden = new Set()) {
     if (!node.isMesh) return;
     const copy = material => {
       const next = material.clone();
-      next.visible = !hidden.has(material.name);
+      next.visible = material.name === 'Skin' || !hidden.has(material.name);
       if (/^(Skin|Shirt|UpperSleeves|LowerSleeves|Hands|Pants|Boots)$/.test(material.name)) {
         next.color.setHex(0xeccfb8);
         next.metalness = 0;

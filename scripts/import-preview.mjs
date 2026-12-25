@@ -196,6 +196,13 @@ for (const name of [...professionModels, ...professionReferences]) {
 const atlasDir = path.resolve(client, '../../local-assets/atlas');
 const atlas = JSON.parse(fs.readFileSync(path.join(atlasDir, 'manifest.json')));
 const { files, ...equipment } = atlas;
+const guard = JSON.parse(read('wolf-guard-manifest.json'));
+verify(readSource(new URL('./wolf-guard.mjs', import.meta.url)), guard.recipe, '银狼卫分件规则');
+const { readWolfGuard, wolfGuard } = await import('./wolf-guard.mjs');
+verify(readWolfGuard(), guard.source, '银狼卫确认稿');
+for (const file of ['models/outfits-v2/wolf_guard.glb', ...Object.keys(wolfGuard).map(slot => 'ui/wolf_guard_'+slot+'.webp')]) {
+  if (!files[file] || files[file] !== guard.files[file]) throw Error('银狼卫产物与图鉴不符 ' + file);
+}
 verify(fs.readFileSync(new URL('../src/lib/skinSeams.ts', import.meta.url)), sha(fs.readFileSync(path.join(client,'src/skinSeams.ts'))), '服装接缝');
 for (const file of ['militaryStyles.ts', 'militaryFabric.ts', 'militaryGlow.ts', 'creatureGait.ts',
   'playerLod.ts', 'playerLodSimplify.ts', 'playerLodWorker.ts']) {

@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "generate:wolf-guard": "node scripts/wolf-guard.mjs",
     "generate:preview": "node scripts/import-preview.mjs",
     "baseline": "node scripts/game-baseline.mjs",
     "generate:gaits": "node scripts/bake-gaits.mjs",
@@ -33,6 +34,7 @@
   },
   "devDependencies": {
     "@gltf-transform/core": "4.5.1",
+    "@gltf-transform/extensions": "4.5.1",
     "gltf-validator": "2.0.0-dev.3.10",
     "playwright": "1.65.2",
     "vite": "8.4.0"

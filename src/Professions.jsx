@@ -29,6 +29,7 @@ function Workspace({ config, kind, state, update, choose, ...props }) {
   const { role, body, gear, ids, items, actions, action, slot } = professionLook(config,kind,state);
   const [showSteel, toggleSteel] = useState(false);
   const steel = config.equipment.steel;
+  const guard = items.filter(i => i.id.startsWith('wolf_guard_'));
   const set = role.sets.find(s => Object.entries(s.items).every(([key,id]) => ids[key] === id));
   const playback = usePlayback('profession.' + kind,state.loop ?? true,loop => change({ loop }));
   function change(patch) {
@@ -54,6 +55,11 @@ function Workspace({ config, kind, state, update, choose, ...props }) {
           backgroundImage:'url("' + assetUrl('@preview/' + steel.icon) + '")' }}/>
         {showSteel ? '隐藏' : '预览'}{steel.name} · 制作材料
       </button>
+      {guard.length === 5 && <button className="steel-preview" data-armor="wolf_guard"
+        aria-pressed={guard.every(i => ids[i.slot] === i.id)}
+        onClick={() => change({ gear:{ ...ids, ...Object.fromEntries(guard.map(i => [i.slot,i.id])) } })}>
+        银狼卫 · 战士锁甲 · 15 级
+      </button>}
       <details className="series-picker"><summary>六档职业散件 · 不限军衔</summary>
         <div className="tier-grid">{role.series.map((s,i) => <button key={s.id} data-series={s.id}
           aria-pressed={Object.entries(s.items).every(([key,id]) => ids[key] === id)}

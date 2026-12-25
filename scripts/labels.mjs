@@ -1,7 +1,7 @@
 // 从随库维护的对照表编译，运行时不依赖游戏仓库或 Markdown 解析。
 import fs from 'node:fs';
 
-const source = fs.readFileSync(new URL('../游戏素材对照表.md', import.meta.url), 'utf8');
+const source = fs.readFileSync(new URL('../游戏素材对照表.md', import.meta.url), 'utf8').replaceAll('\r\n','\n');
 // 未在游戏对照表中单列的 UAL 片段，保留原片段 ID 以供代码检索。
 const motions = {
   A_TPose:'标准 T 姿势', BackFlip:'后空翻', Celebration:'庆祝', ClimbLedge:'翻越边缘',

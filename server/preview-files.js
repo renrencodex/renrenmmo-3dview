@@ -31,6 +31,7 @@ const tiers = (prefixes, ext, count = 7) => prefixes.flatMap(prefix =>
   Array.from({ length:count }, (_, i) => prefix + '_' + (i + 1) + ext));
 export const equipmentModels = [
   ...professionModels,
+  'outfits-v2/wolf_guard.glb',
   ...characterIds.map(id => {
     const [type, sex] = id.toLowerCase().split('_');
     return 'characters-v2/human_' + sex + (type === 'superhero' ? '' : '_' + type) + '.glb';
@@ -40,6 +41,7 @@ export const equipmentModels = [
   ...tiers(['item_shield'], '.glb', 5), 'item_sword.glb', 'item_refined_iron.glb',
 ];
 export const equipmentIcons = [
+  ...['head','chest','hands','legs','feet'].map(slot => 'wolf_guard_' + slot + '.webp'),
   ...tiers(['pistol','mage_staff','bow'], '.webp'),
   ...tiers(['mail_head','mail_chest','mail_hands','mail_legs','mail_feet'], '.webp', 2),
   'quaternius-outfits-v2.webp', 'quaternius-weapons.webp', 'sword.webp', 'advanced-items.webp',

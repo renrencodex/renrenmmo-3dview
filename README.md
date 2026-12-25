@@ -503,7 +503,7 @@ python scripts/audio/preview.py
 
 ### 游戏模型基准
 
-`generated/game-baseline.json` 按游戏相对路径记录当前使用的 205 份 GLB 和 10 份旧路径兼容 GLB。前者包含 12 份本地持械动作。兼容模型仅查摘要。32 份静态发型、黄铜烛台和 27 份采集相关成品由扩展包提供，进入「素材浏览」打开相应素材的「详情」，切换「原始素材」和「游戏成品」。没有对应成品时保留原素材预览。五个盾牌的完整精度握点保存在 `generated/shield-grips.json`。
+`generated/game-baseline.json` 按游戏相对路径记录当前使用的 206 份 GLB 和 10 份旧路径兼容 GLB。前者包含 12 份本地持械动作。兼容模型仅查摘要。32 份静态发型、黄铜烛台和 27 份采集相关成品由扩展包提供，进入「素材浏览」打开相应素材的「详情」，切换「原始素材」和「游戏成品」。没有对应成品时保留原素材预览。五个盾牌的完整精度握点保存在 `generated/shield-grips.json`。
 
 在图鉴根目录执行日常核对。需要基础库、游戏的持械动作包、职业装配快照和对应的图鉴扩展包。先在游戏仓库根目录用 `npm --prefix tools/models install --no-package-lock` 安装模型工具依赖。最后一步在原始工程齐全的制作机执行，重建当前使用的全部游戏模型并逐字节比对。
 
@@ -571,12 +571,16 @@ npm run extend:pack
 
 | 职业 | 游戏 ID | 初始搭配 | 可试穿 |
 | --- | --- | --- | ---: |
-| [战士](http://localhost:4173/?view=professions&kind=mail) | `adventurer` | 拓荒者锁甲、巡路短剑 | 107 |
+| [战士](http://localhost:4173/?view=professions&kind=mail) | `adventurer` | 拓荒者锁甲、巡路短剑 | 112 |
 | [骑士](http://localhost:4173/?view=professions&kind=shield) | `knight` | 见习骑士板甲、见习佩剑、橡木圆盾 | 107 |
 | [法师](http://localhost:4173/?view=professions&kind=staff) | `mage` | 初星布甲、初星法杖 | 92 |
 | [游侠](http://localhost:4173/?view=professions&kind=bow) | `archer` | 林地猎人皮甲、白蜡短弓、箭袋 | 107 |
 
-每个职业可试穿六种体型、六阶职业散件和七套军装。四职业共用五件拾荒者防具，去重后共 398 件装备。[军用钢锭](游戏素材对照表.md#背包道具)可以单独开关，不占用装备位。复制的链接包含当前职业、体型、动作和各槽位的物品 ID。原有的性别、弓阶位和技能参数仍可用，例如[女游侠使用裂隙追风弓连射](http://localhost:4173/?view=professions&kind=bow&sex=female&tier=7&skill=flurry)。旧版战士持物示例对应游戏同类装备，原始动作道具仍在人物搭配里预览。关联音效打开后需手动试听。
+[试穿银狼卫](http://localhost:4173/?view=professions&kind=mail&body=Regular_Male&head=wolf_guard_head&chest=wolf_guard_chest&hands=wolf_guard_hands&legs=wolf_guard_legs&feet=wolf_guard_feet)。选择战士，点击「银狼卫 · 战士锁甲 · 15 级」替换五个防具位，保留当前武器。点右侧部位可单换或卸下。游戏内从 15–19 级怪物获取，最高伤害贡献者为战士时，普通怪有 2% 几率掉一件，精锐为 5%。五件各自掉落，不占用军衔套装。
+
+确认稿在 `generated/wolf-guard/male_wolf_guard.glb`。运行 `npm run generate:wolf-guard` 在 `.material-work/wolf-guard/parts/` 写出五件全精度模型，使用 `-- --check` 逐件核对。游戏通过 `tools/models/build-wolf-guard.mjs` 复用同一分件规则，压缩网格、贴图并从模型生成五枚图标。游戏导出图鉴清单后按下文更新预览包。详见[新增素材记录](新增素材记录.md)。
+
+每个职业可试穿六种体型、六阶职业散件和七套军装。四职业共用五件拾荒者防具，去重后共 403 件装备。[军用钢锭](游戏素材对照表.md#背包道具)可以单独开关，不占用装备位。复制的链接包含当前职业、体型、动作和各槽位的物品 ID。原有的性别、弓阶位和技能参数仍可用，例如[女游侠使用裂隙追风弓连射](http://localhost:4173/?view=professions&kind=bow&sex=female&tier=7&skill=flurry)。旧版战士持物示例对应游戏同类装备，原始动作道具仍在人物搭配里预览。关联音效打开后需手动试听。
 
 游戏离线导出使用已安装的 pnpm 工作区依赖和 `tools/models` 依赖。装备快照由游戏的物品、职业、套装、图标和穿戴逻辑生成。图鉴核对发布文件摘要，按固定白名单把 64 个职业模型和材料模型、32 个静态发型、1 个黄铜烛台、35 张图标和 `equipment.json` 写入本机 `material-store-extend/game-preview/`。预览服务不挂载游戏目录。缺少完整包时仍可自由搭配原始人物与服装，普通手持只提供有挂点数据的装备。
 

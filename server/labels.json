@@ -4737,6 +4737,21 @@
     },
     "服装/部件/男/骑士/Male_Knight_Body_Cloth.glb": {
       "male_mail.glb": "Outfit_chest"
+    },
+    ".material-work/wolf-guard/parts/wolf_guard_head.glb": {
+      "wolf_guard.glb": "Outfit_head"
+    },
+    ".material-work/wolf-guard/parts/wolf_guard_chest.glb": {
+      "wolf_guard.glb": "Outfit_chest"
+    },
+    ".material-work/wolf-guard/parts/wolf_guard_hands.glb": {
+      "wolf_guard.glb": "Outfit_hands"
+    },
+    ".material-work/wolf-guard/parts/wolf_guard_legs.glb": {
+      "wolf_guard.glb": "Outfit_legs"
+    },
+    ".material-work/wolf-guard/parts/wolf_guard_feet.glb": {
+      "wolf_guard.glb": "Outfit_feet"
     }
   }
 }
