@@ -188,6 +188,51 @@ preview('银狼卫跑步时披风向后扬起，暂停拖动可复现，站立�
   }
 });
 
+preview('银狼卫跳起竖劈在收腿前展开，腾空让开后靴，落地后完整收回', async () => {
+  const pieces = equipment.items.filter(i=>i.id.startsWith('wolf_guard_'));
+  const gear = Object.fromEntries(pieces.map(i=>[i.slot,i.id]));
+  for (const body of characterIds) {
+    const look = professionLook(config,'mail',{body,skill:'Axe_2H_JumpChop',gear:{...gear,mainHand:'axe_4'}});
+    assert.equal(look.action.id,'Axe_2H_JumpChop');
+    const actor = await dress(look);
+    try {
+      const cloth = actor.root.getObjectByName('WolfGuard_Mantle');
+      const offsets = cloth.geometry.morphAttributes.position[0];
+      let tip = 0;
+      for (let i=1; i<offsets.count; i++) if (offsets.getZ(i)<offsets.getZ(tip)) tip=i;
+      const sample = frame => {
+        actor.sample(actor.duration*frame/50);
+        actor.root.updateMatrixWorld(true);
+        return [...cloth.morphTargetInfluences];
+      };
+      assert.ok(sample(0).every(w=>w===0));
+      const takeoff = sample(10)[0];
+      assert.ok(takeoff>0 && takeoff<1);
+      const apex = sample(19);
+      const p = new Vector3();
+      for (const frame of [18,19,20,21]) {
+        sample(frame);
+        // 直接测量同一世界坐标系内的蒙皮顶点，包含六种体型的装备重绑。
+        const hem = cloth.localToWorld(cloth.getVertexPosition(tip,p)).z;
+        let heel = Infinity;
+        actor.root.getObjectByName(gear.feet).traverse(mesh=>{
+          if (!mesh.isSkinnedMesh) return;
+          for (let i=0; i<mesh.geometry.attributes.position.count; i++) {
+            const z = mesh.getVertexPosition(i,p).applyMatrix4(mesh.matrixWorld).z;
+            heel = Math.min(heel,z);
+          }
+        });
+        assert.ok(Number.isFinite(heel) && hem<heel-.02,body+' 第 '+frame+' 帧披风未让开后靴');
+      }
+      const landing = sample(28)[0];
+      assert.ok(landing>0 && landing<apex[0]);
+      assert.ok(sample(35)[0]<landing);
+      assert.ok(sample(50).every(w=>w===0));
+      assert.deepEqual(sample(19),apex);
+    } finally { actor.dispose(); }
+  }
+});
+
 preview('七档弓和六体型的松弦帧跟随握点，直接跳到飞行中和倒放得到同一条直线', async () => {
   for (const body of characterIds) for (let tier = 1; tier <= 7; tier++) {
     const look = professionLook(config,'bow',{body,tier:String(tier)});

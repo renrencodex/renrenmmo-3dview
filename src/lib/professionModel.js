@@ -214,7 +214,7 @@ export function dressProfession(models, body, gear, action, steel) {
       }
       if (mantle) {
         const running = runGait(clip.name) || clip.name === 'Jog_Free_Loop';
-        mantle.sample(position / clip.duration, running ? 1 : 0);
+        mantle.sample(position / clip.duration, running ? 1 : 0, 0, clip.name);
       }
       hold?.();
     }
