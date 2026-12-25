@@ -9,14 +9,16 @@ import { Copy, Studio, Thumb } from './Studio.jsx';
 import ViewerStage from './ViewerStage.jsx';
 
 const tabs = ['人物','服装','装备','动作'];
-const favorites = ['Idle_Loop','Walk_Loop','Jog_Fwd_Loop','Sprint_Loop','Sword_Attack','Dance_Loop','Staff_Run','Staff_Fireball','Axe_2H_Combo'];
+const favorites = ['Human_Idle_A','Human_Jog','Human_Mining','Human_Chop_Tree','Human_Chop_Wood','Idle_Loop','Walk_Loop','Jog_Fwd_Loop','Sprint_Loop','Sword_Attack','Dance_Loop','Staff_Run','Staff_Fireball','Axe_2H_Combo'];
+const workSkills = { Human_Mining:'pickaxe_steel', Human_Chop_Tree:'logging_axe', Human_Chop_Wood:'split_wood' };
 const blank = { style:'', slots:{}, accessories:[], hair:'', rightHand:'', leftHand:'' };
 
 function initial(config, saved) {
   const query = parameters();
   const fresh = newLook(config);
   const name = query.get('motion');
-  const base = name ? newLook(config, config.characters[0], name.startsWith('Staff_') ? 'Wizard' : 'Knight') : saved.look || fresh;
+  const requested = config.characters.find(c => c.id === query.get('body')) || config.characters[0];
+  const base = name ? newLook(config, requested, name.startsWith('Staff_') ? 'Wizard' : 'Knight') : saved.look || fresh;
   if (name?.startsWith('Staff_')) base.selection.hair = config.hair.find(h => h.name === 'Hair_SlickBack')?.path || '';
   let look = base;
   try { if (query.has('look')) look = JSON.parse(query.get('look')) || base; } catch { /* 链接无效时使用默认搭配 */ }
@@ -52,7 +54,7 @@ export function MotionOptions({ motion, change }) {
 export function CharacterStage({ config, look, motion, playback, gameView, cameraKey }) {
   const character = config.characters.find(c => c.id === look.id);
   return <ViewerStage mode="character" {...{ gameView, character, cameraKey }}
-    equipment={config.equipment} handItems={config.handItems} selection={look.selection} animationLibrary={config.animationLibrary} materialMaps={config.materialMaps}
+    equipment={config.equipment} handItems={config.handItems} selection={look.selection} animationLibrary={motion.human || config.animationLibrary} materialMaps={config.materialMaps}
     groundPreview={config.groundPreview} motion={{ ...motion, replay:playback.replayId, finish:playback.finishId }}
     playback={{ ...playback, animation:look.animation, finish:motion.clip?.hold ? playback.release : null }}/>;
 }
@@ -63,7 +65,7 @@ export default function Character({ config, reload, busy }) {
   const [tab, choose] = useMemory('tab', saved => query.has('motion') ? '动作' : tabs.includes(saved) ? saved : '人物');
   const [slot, setSlot] = useMemory('slot','套装');
   const [hand, setHand] = useMemory('hand','右手');
-  const [group, setGroup] = useMemory('group', saved => query.has('motion') ? '全部' : typeof saved === 'string' ? saved : '常用');
+  const [group, setGroup] = useMemory('group', saved => query.get('motion')?.startsWith('Human_') ? '人物动作' : query.has('motion') ? '全部' : typeof saved === 'string' ? saved : '常用');
   const [history, setHistory] = useMemory('actions', []);
   const [search, setSearch] = useMemory('character.search', saved => query.has('motion') || typeof saved !== 'string' ? '' : saved);
   const [notice, notify] = useState(null);
@@ -190,7 +192,7 @@ export default function Character({ config, reload, busy }) {
       </>}
       {tab === '动作' && <>
         <div className="chips">{['全部','常用','最近',...new Set(all.map(a => a.group))].map(name =>
-          <button key={name} aria-pressed={group === name} onClick={() => setGroup(name)}>{name}</button>)}
+          <button key={name} aria-pressed={group === name} onClick={() => setGroup(name)}>{name === '人物动作' ? name+' '+config.humanLibrary.length : name}</button>)}
           <a href="?view=professions&kind=bow">游侠 ↗</a><a href="?view=professions&kind=shield">骑士 ↗</a>
         </div>
         <div className="action-list">{filtered.map(a => <button key={a.name} onClick={() => play(a.name)} aria-pressed={a.name === animation}>
@@ -200,10 +202,17 @@ export default function Character({ config, reload, busy }) {
       </>}
     </div>
   </>;
+  const work = workSkills[animation];
   const right = <>
     <div className="panel-title"><strong>当前搭配</strong>
       <button disabled={!past.length} onClick={undo}>撤销</button><button disabled={!future.length} onClick={redo}>重做</button></div>
     <div className="panel-scroll">
+      {work && config.equipment && (work === 'pickaxe_steel' ? config.miningPreview : config.forestPreview) &&
+        <section className="special">
+          <h3>{selected.label}</h3>
+          <p>这里播放原始动作。游戏会按工具大小和目标位置调整双手。</p>
+          <a href={professionUrl('mail',{ body:id, skill:work })}>查看游戏中的持工具动作 ↗</a>
+        </section>}
       {motion.clip && <section className="special">
         <h3>{motion.clip.label}<button onClick={() => play('Idle_Loop')}>恢复原装备</button></h3>
         <MotionOptions motion={motion} change={patch => change(patch,true)}/>

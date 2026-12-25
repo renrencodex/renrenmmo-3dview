@@ -12,7 +12,7 @@ import { LoaderCircle, ScanFace } from './icons.jsx';
 import { StageTools, Timeline, rememberCamera, restoreCamera } from './StageTools.jsx';
 import { read, save, useMemory } from './lib/workspace.js';
 import { assetUrl, displayName, modelUrl } from './lib/assets.js';
-import { bindPose, retargetClip } from './lib/retarget.js';
+import { bindPose, humanPoses, retargetClip } from './lib/retarget.ts';
 import { bindClothing, gameSocket, handModel, shieldFingers } from './lib/equipmentFit.js';
 import grips from '../generated/shield-grips.json';
 import { coverBody, mountShield } from './lib/characterFit.js';
@@ -84,7 +84,10 @@ function shareModelTextures(root) {
 function getCharacterAnimations(assetPath) {
   if (!characterAnimationCache.has(assetPath)) {
     const request = loadModel(assetPath).then(result => {
-      if (!assetPath.startsWith('@animations/')) {
+      if (assetPath.startsWith('@animations/Human/')) {
+        const sources = humanPoses(result.object);
+        for (const clip of result.animations) sourcePoses.set(clip,sources);
+      } else if (!assetPath.startsWith('@animations/')) {
         const source = bindPose(result.object);
         for (const clip of result.animations) sourcePoses.set(clip, source);
       }
@@ -120,7 +123,10 @@ function playCharacterClip(context, clipName, time = 0) {
   if (!clip) return;
   for (const previous of context.mixers) previous.stopAllAction();
   const { actor } = context;
-  if (!actor.clips.has(clip)) actor.clips.set(clip,retargetClip(clip,sourcePoses.get(clip),actor.rest));
+  if (!actor.clips.has(clip)) {
+    const sources = sourcePoses.get(clip);
+    actor.clips.set(clip,retargetClip(clip,sources[actor.gender] || sources,actor.rest));
+  }
   const mixer = new THREE.AnimationMixer(actor.root);
   mixer.clipAction(gameSideStep(actor.clips.get(clip), context.gameBody)).play();
   mixer.setTime(time);
@@ -554,7 +560,7 @@ export default function ViewerStage({ mode, gameView, groundPreview, asset, char
           coverBody(base.object, character.id, new Set(covered));
         }
         staged.add(base.object);
-        context.actor = { root:base.object, rest:bindPose(base.object), clips:new Map() };
+        context.actor = { root:base.object, gender:character.gender, rest:bindPose(base.object), clips:new Map() };
         const handStart = paths.length - hands.length;
         const props = new Map();
         for (let index = 1; index < valid.length; index++) {

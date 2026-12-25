@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 import test from 'node:test';
 import { AnimationMixer, Box3, Vector3 } from 'three';
 import { AXE_TIP } from '../src/lib/miningPose.ts';
@@ -11,7 +12,7 @@ import { characterIds } from '../server/characters.js';
 import { professionLook, professionState, classIds } from '../src/lib/professions.js';
 import { dressProfession, modelPaths } from '../src/lib/professionModel.js';
 import { BOW_FLIGHT_MS } from '../src/lib/professionPose.ts';
-import { bindPose, retargetClip } from '../src/lib/retarget.js';
+import { bindPose, humanPoses, retargetClip } from '../src/lib/retarget.ts';
 import { gameSocket } from '../src/lib/equipmentFit.js';
 
 const directory = 'material-store-extend/game-preview/';
@@ -202,25 +203,65 @@ preview('逐件装配 398 件装备，核对男女部件、图标、挂点及共
   assert.equal(seen.size,398);
 });
 
+const humanDir = 'generated/animations/Human/';
+const human = JSON.parse(fs.readFileSync(humanDir+'manifest.json'));
+
+test('两套人物动作去除网格与多余头骨，250 个片段都能适配六种身体', async () => {
+  const root = getMaterialRoot();
+  assert.deepEqual(human.sources.map(s => s.file),['男性人物动作.glb','女性人物动作.glb']);
+  assert.equal(new Set(human.clips.map(c => c.name)).size,250);
+  const targets = await Promise.all(characterIds.map(async id => ({
+    gender:id.split('_')[1], rest:bindPose((await load(path.join(root,'人物/体型/',id+'_FullBody.glb'))).scene),
+  })));
+  for (const [pack,hash] of Object.entries(human.packs)) {
+    const file = humanDir+pack+'.glb';
+    assert.equal(createHash('sha256').update(fs.readFileSync(file)).digest('hex'),hash);
+    const {scene,animations,parser} = await load(file);
+    assert.ok(!parser.json.meshes && !parser.json.images && !parser.json.skins);
+    const poses = humanPoses(scene);
+    assert.equal(poses.Male.size,65);
+    assert.equal(poses.Female.size,65);
+    assert.ok(poses.Male.get('clavicle_l').world.angleTo(poses.Female.get('clavicle_l').world) > .001);
+    const records = human.clips.filter(c => c.pack === pack);
+    assert.deepEqual(animations.map(c => c.name),records.map(c => c.name));
+    for (const [i,clip] of animations.entries()) {
+      assert.ok(records[i].label && clip.duration === records[i].duration && clip.duration > 0,clip.name);
+      assert.ok(clip.tracks.some(t => t.name === 'Head.quaternion'));
+      for (const {gender,rest} of targets) {
+        const action = retargetClip(clip,poses[gender],rest);
+        assert.equal(action.tracks.length,clip.tracks.length,clip.name);
+        assert.ok(action.tracks.every(t => t.values.every(Number.isFinite)),clip.name);
+      }
+    }
+  }
+});
+
 preview('重定向保留骨长，六种体型通用动作的三处挂点偏差均小于 1 毫米', async t => {
   const raw = getMaterialRoot();
   const library = await load(path.join(raw,'动作/UAL1.glb'));
   const source = bindPose(library.scene);
+  const player = await load(humanDir+'player.glb');
+  const sources = humanPoses(player.scene);
+  const imported = new Map(human.clips.filter(c => c.game).map(c => [c.game,c.name]));
+  assert.equal(imported.size,18);
   let max = 0;
   for (const body of equipment.bodies) {
     const {scene} = await load(path.join(raw,'人物/体型/',body.id + '_FullBody.glb'));
     const reference = await load(directory + body.file);
     const target = bindPose(scene);
     for (const name of Object.keys(body.sockets)) gameSocket(scene,body,name);
-    for (const name of ['Idle_Loop','Sword_Attack','Jog_Fwd_Loop','Pistol_Shoot']) {
-      const a = retargetClip(library.animations.find(c => c.name === name),source,target);
+    for (const name of [...imported.keys(),'Jog_Fwd_Loop','Pistol_Shoot']) {
+      const id = imported.get(name);
+      const a = id ? retargetClip(player.animations.find(c => c.name === id),sources[body.id.split('_')[1]],target)
+        : retargetClip(library.animations.find(c => c.name === name),source,target);
       const b = reference.animations.find(c => c.name === name);
       assert.ok(a.tracks.every(t => t.name.endsWith('.quaternion') || /^(root|pelvis)\.position$/.test(t.name)));
       const mixer = new AnimationMixer(scene), game = new AnimationMixer(reference.scene);
       mixer.clipAction(a).play();
       game.clipAction(b).play();
       for (const time of [0,.15,.36,.48,.6]) {
-        mixer.setTime(time);
+        // 游戏烘焙时对齐原事件长度，图鉴保留源时间轴。比较同一进度。
+        mixer.setTime(time*a.duration/b.duration);
         game.setTime(time);
         for (const socket of Object.keys(body.sockets)) {
           const point = root => root.getObjectByName(socket).getWorldPosition(new Vector3());

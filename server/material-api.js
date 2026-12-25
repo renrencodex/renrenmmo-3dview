@@ -20,6 +20,10 @@ if (materialDirs.some(dir => dir === extendRoot || dir.startsWith(extendRoot + p
 const legacyAnimationPath = 'Universal Animation Library[Pro]/Unreal-Godot/UAL1.glb';
 const axeDirectory = fileURLToPath(new URL('../generated/animations/TwoHandAxe/', import.meta.url));
 const staffDirectory = fileURLToPath(new URL('../generated/animations/Staff/', import.meta.url));
+const humanDirectory = fileURLToPath(new URL('../generated/animations/Human', import.meta.url));
+// 只开放固定的五个派生文件，清单不能指定静态路径。
+const humanFiles = new Map(['player','movement','weapons','combat','daily']
+  .map(pack => ['@animations/Human/'+pack+'.glb',pack+'.glb']));
 const gameTextures = new Map(previewFiles.map(name => ['@preview/' + name, name]));
 const modelReferences = new Map([...referenceModels, ...isleModels].map(file => ['@preview/' + referenceName(file), referenceName(file)]));
 const equipmentAssets = new Map(equipmentFiles.map(name => ['@preview/' + name, name]));
@@ -162,6 +166,7 @@ function makeConfigurator(files, fileMap) {
   return {
     characters, parts, outfits, hair, handItems,
     animationLibrary: readAnimationLibrary(fileMap),
+    humanLibrary: readHumanLibrary(),
     axeLibrary,
     staffLibrary: readStaffLibrary(characters, fileMap),
   };
@@ -207,6 +212,15 @@ function readStaffLibrary(characters, fileMap) {
     if (fileMap.has(file)) particles[name] = file;
   }
   return { ...data, rigs, variants, particles };
+}
+
+function readHumanLibrary() {
+  const manifest = path.join(humanDirectory,'manifest.json');
+  if (!fs.existsSync(manifest)) return [];
+  const available = new Set([...humanFiles].filter(([,file]) => fs.existsSync(path.join(humanDirectory,file))).map(([id]) => id));
+  return JSON.parse(fs.readFileSync(manifest,'utf8')).clips
+    .map(clip => ({ ...clip, path:'@animations/Human/'+clip.pack+'.glb' }))
+    .filter(clip => available.has(clip.path));
 }
 
 function readAnimationLibrary(fileMap) {
@@ -265,7 +279,8 @@ function handleAsset(req, res, url) {
   const axe = Object.values(axeLibrary?.rigs || {}).find(r => r.path === relative);
   const staff = staffLibrary && [...Object.values(staffLibrary.rigs), ...staffLibrary.variants]
     .find(r => r.path === relative);
-  const generated = axe || staff;
+  const human = humanFiles.get(relative) && catalog.summary.config.humanLibrary.some(c => c.path === relative) && humanFiles.get(relative);
+  const generated = axe || staff || (human && { file:human });
   const ref = modelReferences.get(relative);
   const profession = (ref && catalog.game.has(ref) && ref) ||
     (catalog.summary.config.professionPreview && professionAssets.get(relative)) ||
@@ -289,7 +304,7 @@ function handleAsset(req, res, url) {
     res.end('Preview only');
     return true;
   }
-  const directory = thumbnail ? thumbnailDir : audio ? audio.directory : (texture || profession) ? gameDirectory : generated ? path.resolve(axe ? axeDirectory : staffDirectory) : root;
+  const directory = thumbnail ? thumbnailDir : audio ? audio.directory : (texture || profession) ? gameDirectory : human ? humanDirectory : generated ? path.resolve(axe ? axeDirectory : staffDirectory) : root;
   let absolute = path.resolve(directory, file.path);
   const ctime = texture || profession ? catalog.game.get(file.path) : file.ctime;
   if (ctime !== undefined && fs.lstatSync(absolute, { throwIfNoEntry: false })?.ctimeMs !== ctime) {

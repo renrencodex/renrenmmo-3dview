@@ -1,12 +1,12 @@
 {
   "version": 1,
   "models": {
-    "characters-v2/human_female.glb": "cdcfa4367fb7301c05c52add55c595e68bcf975c76d4bd59d5850c51dfacf853",
-    "characters-v2/human_female_regular.glb": "de834cf79f8528697c54fcd1d0ce601689856454e7d799e5ae537fbec324cece",
-    "characters-v2/human_female_teen.glb": "4d4f50d5e2fdf5999f317f7cd965eedc9a824d9447d2c71ae14fae1b73dccbb0",
-    "characters-v2/human_male.glb": "694687d4f62168ee9d848f5588d9abe5ee874ea90f5b231900d378c719e127cf",
-    "characters-v2/human_male_regular.glb": "39a15ea958e8e9124e9ee1cc70258bcb0b96cc97cb00e6937c9477d49aa2b254",
-    "characters-v2/human_male_teen.glb": "8acc68cde1c58b640d6d29fe506b64577cb4852f4dbdb2664b2bf7a0f1670d6e",
+    "characters-v2/human_female.glb": "7cd8c0cccfed261a2b17f40bb7ed4304344d97f3e4a17144678e405bdced2286",
+    "characters-v2/human_female_regular.glb": "063cf3576dcc5a72a4ce624fb02da91336ca7aa2076b9b1f1200311a372d81ea",
+    "characters-v2/human_female_teen.glb": "bf3bcb8b938f7d3e39065c1ae25b342f3fe66958267f25878b586e37b95576e1",
+    "characters-v2/human_male.glb": "db1a9db6d68b4336c4a87aeb11f93a82406076cf64bca3aa8210a9eaf5394ec5",
+    "characters-v2/human_male_regular.glb": "23db38d00dbf121b19b770e73ff6efeed84a219f2dae367db270e250b525c51b",
+    "characters-v2/human_male_teen.glb": "3ef07452f851b4818f8de662f83a27674aa0c5afcc75785e4c9d2dbffe023dc0",
     "hair/balding-teen.glb": "5d4f6974c2641f32d95ad4e8d60264da28961d7d90fd354a58fb1eed3f39a62c",
     "hair/balding.glb": "79fd6ab77f1f1e18fef740d6a5be3b957755cd8d973785188153e752d9d9ad13",
     "hair/beard-teen.glb": "9d60b56910996e232d93712e635abca9764f943f5d34bd0e04c81ff69e94b5f4",
@@ -200,12 +200,12 @@
     "combat/staff/human_female_teen.glb": "e64c0a41ffedf84251ebb50a583bfd942fceb8b03c64790c0e978531da012c60",
     "combat/staff/human_male.glb": "d842a6ccd14b47a5c1f81e369f74a95070809fbc884b487e4a7c4996a6712c52",
     "combat/staff/human_female.glb": "7f6a92af9981740f98b553ad240b09892f551fd7ed5fe6abbb194f035369cd06",
-    "combat/two-hand/human_male_regular.glb": "6663fe9f252e9b40b4ca0b3d8e820db417c90523c53d09fbfc5ebbc2e4048f3b",
-    "combat/two-hand/human_female_regular.glb": "9e43e6ecf635ccc61eaef210bca93912dc33bb8c83381ae0ab6ec5def04eabf4",
-    "combat/two-hand/human_male_teen.glb": "fb80c7987ea7278ca138693987c4a33a51388ba4f2bc407f6a2841885babf4a8",
-    "combat/two-hand/human_female_teen.glb": "2f9d769d2590cb66374e257e5b146570bce66daad956ab786e49a419fca8d088",
-    "combat/two-hand/human_male.glb": "8750718b1ff8ba8367848550592b2aa5c248ba83dbbdfbfab78bf6a71a4c5ad4",
-    "combat/two-hand/human_female.glb": "7f8d030b9c01833b7d8ef36f96ca2042c926b036d612c150021c57cb2eabff22"
+    "combat/two-hand/human_male_regular.glb": "6aa6b80fe2fa78c039e675b907c69645e4a86b0b02c28e382cd977eaf55fe5cb",
+    "combat/two-hand/human_female_regular.glb": "98131b72431e98f7578ba9fde3935491767a5ccb2bcbbe655e29afd2f5970858",
+    "combat/two-hand/human_male_teen.glb": "298e1071b54fd104cb4b5b7abd65b5b0710ca79f15748b2a46655ed97a9e6130",
+    "combat/two-hand/human_female_teen.glb": "9d6b0d5e0abf14dab5ac580d3a1a33c89a1e1894905fe31d094ea4a901f8eb22",
+    "combat/two-hand/human_male.glb": "187513e3654b37fb671f584b11ff4927b5e70a734bab9acf997fe78748fca0d3",
+    "combat/two-hand/human_female.glb": "b4e6e38fabce149e57787f0d7f292e97866d8b016a6186e4eae3041578e485bc"
   },
   "legacy": {
     "human_female.glb": "96d6f150bef7b91459d9ece52b68d7c2f8c28e89906a3fe596c041d5e0f5944a",

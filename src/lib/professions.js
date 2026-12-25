@@ -47,6 +47,10 @@ export function professionActions(config, body, gear) {
     for (const [id,label,clip] of runningShots) actions.push({ id, label, sequence:[clip], pose:'attack' });
     for (const action of actions) action.shot = BOW_SHOTS[action.pose];
   }
+  // 保留旧链接的动作 ID，普通前跑与游戏一样使用新步态。旧扩展包仍可加载。
+  if (body.clips.includes('Jog_Free_Loop')) for (const action of actions) {
+    if (action.sequence[0] === 'Jog_Fwd_Loop') action.sequence = ['Jog_Free_Loop'];
+  }
   return actions.filter(action => body.clips.includes(action.sequence[0]));
 }
 

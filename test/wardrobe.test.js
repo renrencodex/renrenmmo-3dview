@@ -33,6 +33,18 @@ test('分享搭配只能恢复当前索引中兼容的路径', () => {
   assert.equal(look.staffPath,'');
 });
 
+test('人物动作可与同名通用动作共存，换体型后保持选择与循环偏好', () => {
+  const human = { name:'Human_Interact', label:'交互', loop:true, duration:2.5, path:'@animations/Human/player.glb' };
+  const data = { ...config, humanLibrary:[human], animationLibrary:{ clips:['Idle_Loop','Interact'] } };
+  const options = actionList(data,male.id);
+  assert.equal(options.filter(c => c.name.endsWith('Interact')).length,2);
+  assert.equal(options.find(c => c.name === human.name).group,'人物动作');
+  const {look} = fitBody(data,{...newLook(data,male),animation:human.name},female);
+  assert.equal(currentMotion(data,look).human,human);
+  assert.equal(currentMotion(data,look).loop,true);
+  assert.equal(currentMotion(data,{...look,loop:false}).loop,false);
+});
+
 test('通用动作默认按列表标识单次或循环，手动切换优先', () => {
   const data = { ...config, animationLibrary:{ clips:['Idle_Loop','Celebration'] } };
   for (const action of actionList(data,male.id)) {

@@ -238,6 +238,24 @@ test('each avatar has an independent read-only preview of the twenty-nine melee 
   assert.equal((await request('/asset/%40animations/TwoHandAxe/manifest.json', 'GET', headers)).status, 404);
 });
 
+test('人物动作只允许同源预览五个指定的纯骨骼文件', async () => {
+  const { humanLibrary } = catalog.config;
+  assert.equal(humanLibrary.length,250);
+  const files = new Set(humanLibrary.map(c => c.path));
+  assert.equal(files.size,5);
+  const headers = { 'sec-fetch-site':'same-origin', 'sec-fetch-dest':'empty' };
+  for (const file of files) {
+    const url = '/asset/'+file.split('/').map(encodeURIComponent).join('/');
+    const result = await request(url,'GET',{ ...headers, range:'bytes=0-3' });
+    assert.equal(result.status,206);
+    assert.equal(result.body.toString(),'glTF');
+    assert.equal((await request(url)).status,403);
+    assert.equal((await request(url+'?download=1','GET',headers)).status,403);
+  }
+  for (const name of ['manifest.json','other.glb','..%2Fmanifest.json'])
+    assert.equal((await request('/asset/%40animations/Human/'+name,'GET',headers)).status,404);
+});
+
 test('spell presets and their nine GLBs are available through read-only preview', async () => {
   const { config } = JSON.parse((await request('/api/summary')).body);
   const { rigs, variants, actions, clips, particles } = config.staffLibrary;

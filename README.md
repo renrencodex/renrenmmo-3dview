@@ -165,6 +165,28 @@ npm run materials:verify
 
 原库有 5,165 个可独立读取的模型和 Blender 源文件。6 个 ZIP 中另有 1,086 个模型，其中 478 个与已收录的模型及依赖内容重复。整理前的 5,773 个 GLB 包括同一素材的多种格式和平台导出版本。压缩包内还有 47 个缺少模型描述且内容未重复的二进制文件。它们和引擎专有工程数据保留在原始压缩包中。
 
+### 男女角色动作
+
+在「人物搭配 → 动作 → 人物动作 250」中用中文或动作 ID 查找片段。可以直接打开[男性慢跑](http://127.0.0.1:4173/?motion=Human_Jog&body=Regular_Male&game=1)和[女性打招呼](http://127.0.0.1:4173/?motion=Human_Greeting&body=Regular_Female&game=1&loop=1)。这些片段保留原时间轴和根位移，ID 加上 `Human_` 前缀以区别于旧动作。切换身体时重新按该体型的骨长和绑定方向适配。
+
+全部 250 段动作的搜索和试播都在图鉴中进行，保留原片段的完整位移。游戏保留五个动作分包，按实际玩法触发。
+
+常规游戏行为自动调用其中 18 段。普通前跑与专用持械前跑分开，沿用原有步频与技能时长。另有三个采集片段用于提取腕高、髋高、胸椎旋转曲线。选择采集动作后，从右侧进入「职业装备」查看游戏中的双手握柄和工具落点，也可以直接打开[钢镐采矿](http://127.0.0.1:4173/?view=professions&kind=mail&skill=pickaxe_steel)、[伐木](http://127.0.0.1:4173/?view=professions&kind=mail&skill=logging_axe)和[木墩劈柴](http://127.0.0.1:4173/?view=professions&kind=mail&body=Regular_Female&skill=split_wood)。
+
+原件由项目方单独提供。将 `男性人物动作.glb`、`女性人物动作.glb` 保存在同一个外部目录。仅重建或核对派生包时才需要它们。图鉴和游戏运行时均不加载原件。
+
+```sh
+npm run generate:human -- /存放两份原件的目录
+npm run generate:human -- /存放两份原件的目录 --check
+node --test test/profession-preview.test.js test/wardrobe.test.js
+```
+
+`scripts/bake-human.mjs` 从蒙皮逆绑定矩阵恢复男女绑定方向，对照两份原件的全部通道，关键帧不同时停止构建。它去除网格和 `head_leaf`，将 `head` 映射为 `Head`。中文名称在 `scripts/human-actions.json`，采集触碰帧和最高点在 `scripts/work-motion.mjs`。派生产物位于 `generated/animations/Human/` 和 `src/lib/workMotion.json`。服务使用固定的五个 GLB 路径，按需载入。`src/lib/retarget.ts` 提供两端共用的骨架适配逻辑。游戏从五个源包生成压缩分包，也单独导入 `player.glb` 的常用动作及采集曲线。
+
+在游戏仓库运行 `node tools/models/import-human-actions.mjs` 生成五个压缩包和动作 ID 清单，同步骨架适配代码。用 `node tools/models/import-human-actions.mjs --check` 逐个比对文件。
+
+常规动作或采集改变时，在游戏仓库运行 `node tools/models/build.mjs --complete --bodies-only`、`node tools/models/import-mining-pose.mjs` 和 `pnpm --filter @mmo/server exec tsx ../../tools/models/export-atlas.mts`。按下方游戏模型基准流程登记六个身体，再同步职业预览包并执行 `npm run generate:preview -- ../renrenmmo --check` 和 `npm run extend:verify`。
+
 ### 搜索索引与缩略图
 
 - 原件名称、模型与服装节点的对应关系和动作中文名来自 `server/labels.json`。安装职业包后，图鉴按游戏当前穿戴的模型和节点反查防具名称、物品 ID 和职业。未安装时忽略链接和会话中保存的职业筛选，保留用途筛选。编辑对照表或维护职业映射后运行 `npm run generate:labels`，提交更新后的索引。用 `npm run generate:labels -- --check` 检查是否同步。搜索服务无需连接游戏仓库。

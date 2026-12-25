@@ -7,6 +7,7 @@
     "generate:preview": "node scripts/import-preview.mjs",
     "baseline": "node scripts/game-baseline.mjs",
     "generate:gaits": "node scripts/bake-gaits.mjs",
+    "generate:human": "node scripts/bake-human.mjs",
     "generate:axe": "node scripts/bake-axe.mjs",
     "generate:staff": "node scripts/bake-staff.mjs",
     "dev": "node ./node_modules/vite/bin/vite.js --host 0.0.0.0",

@@ -5,12 +5,13 @@ export function itemName(item) {
     || displayName(item?.name || item?.path?.split('/').at(-1) || '');
 }
 export function supports(config, id, animation) {
-  return config.animationLibrary?.clips.includes(animation) ||
+  return config.animationLibrary?.clips.includes(animation) || config.humanLibrary?.some(c => c.name === animation) ||
     (config.axeLibrary?.rigs[id] && config.axeLibrary.clips.some(c => c.name === animation)) ||
     (config.staffLibrary?.rigs[id] && config.staffLibrary.actions.some(c => c.name === animation));
 }
 export function newLook(config, body = config.characters[0], style = 'Knight') {
-  return { id: body.id, selection:createPreset(config, body.gender, style), animation:'Idle_Loop',
+  const idle = config.humanLibrary?.find(c => c.game === 'Idle_Loop');
+  return { id: body.id, selection:createPreset(config, body.gender, style), animation:idle?.name || 'Idle_Loop',
     staffPath:'', axePath:'', loop:null, opponent:true, effects:true, stump:true };
 }
 
@@ -98,6 +99,7 @@ export function actionList(config, id) {
   return [
     ...(staffLibrary?.rigs[id] ? staffLibrary.actions.map(clip => ({ ...clip, group:'法师' })) : []),
     ...(axeLibrary?.rigs[id] ? axeLibrary.clips.map(clip => ({ ...clip, group: clip.name.includes('_1H_') ? '单手' : '双手' })) : []),
+    ...(config.humanLibrary || []).map(clip => ({ ...clip, group:'人物动作' })),
     ...(animationLibrary?.clips || []).map(name => ({ name, label:animationLibrary.labels?.[name] || displayName(name),
       duration: animationLibrary.durations?.[name], loop:name.endsWith('_Loop'),
       group: /walk|sprint|jog|jump|run|roll|swim|crawl|strafe|climb|crouch|turn|dodge/i.test(name) ? '移动'
@@ -118,15 +120,16 @@ export function currentMotion(config, look) {
   const { id, animation, selection } = look;
   const axeLibrary = config.axeLibrary?.rigs[id] ? config.axeLibrary : null;
   const staffLibrary = config.staffLibrary?.rigs[id] ? config.staffLibrary : null;
+  const human = config.humanLibrary?.find(c => c.name === animation);
   const spell = staffLibrary?.actions.find(item => item.name === animation);
   const clip = spell || axeLibrary?.clips.find(item => item.name === animation);
   const kind = spell ? 'staff' : clip ? 'axe' : null;
   const library = spell ? staffLibrary : axeLibrary;
   const path = spell ? look.staffPath : look.axePath || selection.rightHand;
   return {
-    ...look, axeLibrary, staffLibrary, library, clip, kind, rig:library?.rigs[id],
+    ...look, human, axeLibrary, staffLibrary, library, clip, kind, rig:library?.rigs[id],
     variant:library?.variants.find(item => item.path === path) || library?.variants[0],
-    loop:look.loop ?? (clip ? !!clip.loop : animation.endsWith('_Loop')),
+    loop:look.loop ?? human?.loop ?? (clip ? !!clip.loop : animation.endsWith('_Loop')),
     opponentPath:config.animationLibrary?.clips.includes('Hit_Chest') && config.animationLibrary.clips.includes('Idle_Loop')
       && config.outfits.find(o => o.gender === 'Male' && o.style === 'Knight' && o.variant === 'Cloth')?.path,
   };

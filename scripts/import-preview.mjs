@@ -20,6 +20,8 @@ const game = path.join(client, 'public/models');
 const check = process.argv.includes('--check');
 const generated = fileURLToPath(new URL('../generated', import.meta.url));
 const read = name => fs.readFileSync(path.join(game, name));
+// 与离线姿势导入保持一致，文本源码以 LF 校验，模型和贴图仍逐字节核对。
+const readSource = file => fs.readFileSync(file,'utf8').replaceAll('\r\n','\n');
 const sha = data => createHash('sha256').update(data).digest('hex');
 const manifest = JSON.parse(read('surfaces-v1/manifest.json'));
 const textures = new Map();
@@ -101,10 +103,10 @@ for (const source of groundSources) {
   if (fs.realpathSync(file) !== file || sha(fs.readFileSync(file)) !== ground.sources.find(s => s.source === source)?.sha256)
     throw Error('地表源素材与游戏不一致 ' + source);
 }
-if (sha(fs.readFileSync(path.join(landscape, 'ground.generated.ts'))) !== ground.files['ground.generated.ts'])
+if (sha(readSource(path.join(landscape, 'ground.generated.ts'))) !== ground.files['ground.generated.ts'])
   throw Error('游戏着色参数已变更，请核对 ground.generated.ts');
 for (const file of ['scripts/ground.mjs', 'src/lib/groundSurface.js']) {
-  if (sha(fs.readFileSync(path.join(generated, '..', file))) !== ground.viewer[file])
+  if (sha(readSource(path.join(generated, '..', file))) !== ground.viewer[file])
     throw Error('请先重新生成游戏地表 ' + file);
 }
 for (const name of groundFiles) {
@@ -119,9 +121,9 @@ const professions = JSON.parse(read('professions-manifest.json'));
 const verify = (data, digest, name) => {
   if (sha(data) !== digest) throw Error('职业预览与游戏不一致 ' + name);
 };
-verify(fs.readFileSync(new URL('./professions.mjs', import.meta.url)), professions.recipeSha256, '生成参数');
-verify(fs.readFileSync(new URL('../src/lib/professionPose.ts', import.meta.url)), professions.poseSha256, '动作原件');
-verify(fs.readFileSync(path.join(client, 'src/professionPose.ts')), professions.poseSha256, '游戏动作');
+verify(readSource(new URL('./professions.mjs', import.meta.url)), professions.recipeSha256, '生成参数');
+verify(readSource(new URL('../src/lib/professionPose.ts', import.meta.url)), professions.poseSha256, '动作原件');
+verify(readSource(path.join(client, 'src/professionPose.ts')), professions.poseSha256, '游戏动作');
 for (const [relative, digest] of Object.entries(professions.sources)) {
   const file = path.resolve(root, relative);
   if (!file.startsWith(root + path.sep) || fs.realpathSync(file) !== file) throw Error('无效的职业素材路径');
@@ -150,9 +152,11 @@ for (const part of windowParts) {
   verify(fs.readFileSync(path.join(root, part.source)), panel.sourceSha256, part.name);
 }
 const mining = JSON.parse(read('mining-manifest.json'));
-verify(fs.readFileSync(new URL('./mining.mjs', import.meta.url)), mining.recipeSha256, '采矿配方');
-verify(fs.readFileSync(new URL('../src/lib/miningPose.ts', import.meta.url)), mining.poseSha256, '挥镐动作原件');
-verify(fs.readFileSync(path.join(client, 'src/miningPose.ts')), mining.poseSha256, '挥镐动作');
+verify(readSource(new URL('./mining.mjs', import.meta.url)), mining.recipeSha256, '采矿配方');
+verify(readSource(new URL('../src/lib/miningPose.ts', import.meta.url)), mining.poseSha256, '挥镐动作原件');
+verify(readSource(path.join(client, 'src/miningPose.ts')), mining.poseSha256, '挥镐动作');
+verify(readSource(new URL('../src/lib/workMotion.json',import.meta.url)), mining.workMotionSha256, '采集曲线原件');
+verify(readSource(path.join(client,'src/workMotion.json')), mining.workMotionSha256, '游戏采集曲线');
 for (const spec of (await import('./mining.mjs')).mining) {
   const asset = mining.assets.find(a => a.output === spec.output);
   verify(fs.readFileSync(path.join(root, spec.source)), asset.sourceSha256, spec.source);

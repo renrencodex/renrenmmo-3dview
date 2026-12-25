@@ -19,14 +19,15 @@ function compatibility(file) {
 export function gameModels(game) {
   const dir = path.join(game, 'packages/client/public/models');
   const models = {}, legacy = {};
-  for (const file of fs.readdirSync(dir, { recursive:true }).sort()) {
+  for (const file of fs.readdirSync(dir, { recursive:true }).map(f => f.split(path.sep).join('/')).sort()) {
     if (!file.endsWith('.glb')) continue;
     const target = compatibility(file) ? legacy : models;
     target[file] = sha(path.join(dir, file));
   }
-  const manifest = readFile(path.join(game, 'packages/client/combat-manifest.json'));
+  const readManifest = file => readFile(file).toString('utf8').replaceAll('\r\n','\n');
+  const manifest = readManifest(path.join(game, 'packages/client/combat-manifest.json'));
   const local = path.join(game, 'local-assets/combat');
-  if (!manifest.equals(readFile(path.join(local, 'manifest.json')))) throw Error('持械动作清单不一致');
+  if (manifest !== readManifest(path.join(local, 'manifest.json'))) throw Error('持械动作清单不一致');
   for (const asset of JSON.parse(manifest).assets) {
     if (!/^(staff|two-hand)\/[a-z_]+\.glb$/.test(asset.file) || !/^(Staff|TwoHandAxe)\/[A-Za-z_]+$/.test(asset.source))
       throw Error('持械动作路径不合法');
