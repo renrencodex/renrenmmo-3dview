@@ -153,6 +153,41 @@ preview('银狼卫五件仅供战士，六种体型可独立穿戴和混搭，�
   }
 });
 
+preview('银狼卫跑步时披风向后扬起，暂停拖动可复现，站立时还原', async () => {
+  const gear = { chest:'wolf_guard_chest', legs:'wolf_guard_legs', feet:'wolf_guard_feet', mainHand:'blade_4' };
+  for (const body of characterIds) {
+    for (const skill of ['Blade_1H_Run','Blade_1H_RunBack','Axe_2H_RunLeft','Axe_2H_RunRight','Axe_2H_Swing']) {
+      const model = await dress(professionLook(config,'mail',{body,skill,gear}));
+      try {
+        const mantle = model.root.getObjectByName('WolfGuard_Mantle');
+        const w = mantle.morphTargetInfluences;
+        const sample = t => {
+          model.sample(model.duration*t);
+          model.root.updateMatrixWorld(true);
+          return [...w];
+        };
+        const start = sample(.5);
+        if (skill==='Axe_2H_Swing') {
+          assert.ok(start.every(value=>value===0));
+          continue;
+        }
+        assert.equal(w[0],1);
+        // 用真实发布模型比较同一姿势下的后摆，包含量化、骨骼重绑和体型缩放。
+        const tip = new Vector3(), base = new Vector3();
+        const offsets = mantle.geometry.morphAttributes.position[0];
+        let index = 0;
+        for (let i=1;i<offsets.count;i++) if (offsets.getZ(i)<offsets.getZ(index)) index=i;
+        mantle.getVertexPosition(index,tip);
+        w.fill(0);
+        mantle.getVertexPosition(index,base);
+        assert.ok(base.z-tip.z>.15,body+' '+skill+' 后摆不足');
+        assert.notDeepEqual(sample(.75),sample(.25));
+        assert.deepEqual(sample(.5),start);
+      } finally { model.dispose(); }
+    }
+  }
+});
+
 preview('七档弓和六体型的松弦帧跟随握点，直接跳到飞行中和倒放得到同一条直线', async () => {
   for (const body of characterIds) for (let tier = 1; tier <= 7; tier++) {
     const look = professionLook(config,'bow',{body,tier:String(tier)});

@@ -200,6 +200,8 @@ const guard = JSON.parse(read('wolf-guard-manifest.json'));
 verify(readSource(new URL('./wolf-guard.mjs', import.meta.url)), guard.recipe, '银狼卫分件规则');
 const { readWolfGuard, wolfGuard } = await import('./wolf-guard.mjs');
 verify(readWolfGuard(), guard.source, '银狼卫确认稿');
+verify(readSource(new URL('../src/lib/wolfMantle.ts', import.meta.url)), guard.motion, '银狼卫披风动作');
+verify(readSource(path.join(client,'src/wolfMantle.ts')), guard.motion, '游戏披风动作');
 for (const file of ['models/outfits-v2/wolf_guard.glb', ...Object.keys(wolfGuard).map(slot => 'ui/wolf_guard_'+slot+'.webp')]) {
   if (!files[file] || files[file] !== guard.files[file]) throw Error('银狼卫产物与图鉴不符 ' + file);
 }

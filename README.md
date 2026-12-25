@@ -578,7 +578,7 @@ npm run extend:pack
 
 [试穿银狼卫](http://localhost:4173/?view=professions&kind=mail&body=Regular_Male&head=wolf_guard_head&chest=wolf_guard_chest&hands=wolf_guard_hands&legs=wolf_guard_legs&feet=wolf_guard_feet)。选择战士，点击「银狼卫 · 战士锁甲 · 15 级」替换五个防具位，保留当前武器。点右侧部位可单换或卸下。游戏内从 15–19 级怪物获取，最高伤害贡献者为战士时，普通怪有 2% 几率掉一件，精锐为 5%。五件各自掉落，不占用军衔套装。
 
-确认稿在 `generated/wolf-guard/male_wolf_guard.glb`。运行 `npm run generate:wolf-guard` 在 `.material-work/wolf-guard/parts/` 写出五件全精度模型，使用 `-- --check` 逐件核对。游戏通过 `tools/models/build-wolf-guard.mjs` 复用同一分件规则，压缩网格、贴图并从模型生成五枚图标。游戏导出图鉴清单后按下文更新预览包。详见[新增素材记录](新增素材记录.md)。
+确认稿在 `generated/wolf-guard/male_wolf_guard.glb`。`scripts/wolf-guard.mjs` 统一调整战盔、护颏和全身甲片的贴合度，并生成披风形态键。[提剑跑动时](http://127.0.0.1:4173/?view=professions&kind=mail&body=Regular_Male&head=wolf_guard_head&chest=wolf_guard_chest&hands=wolf_guard_hands&legs=wolf_guard_legs&feet=wolf_guard_feet&mainHand=blade_4&skill=Blade_1H_Run)，`src/lib/wolfMantle.ts` 按步态控制披风的后扬、波纹和左右摆动。运行 `npm run generate:wolf-guard` 在 `.material-work/wolf-guard/parts/` 写出五件全精度模型，使用 `-- --check` 逐件核对。游戏通过 `tools/models/build-wolf-guard.mjs` 复用同一分件规则，压缩网格、贴图并从模型生成五枚图标。游戏导出图鉴清单后按下文更新预览包。详见[新增素材记录](新增素材记录.md)。
 
 每个职业可试穿六种体型、六阶职业散件和七套军装。四职业共用五件拾荒者防具，去重后共 403 件装备。[军用钢锭](游戏素材对照表.md#背包道具)可以单独开关，不占用装备位。复制的链接包含当前职业、体型、动作和各槽位的物品 ID。原有的性别、弓阶位和技能参数仍可用，例如[女游侠使用裂隙追风弓连射](http://localhost:4173/?view=professions&kind=bow&sex=female&tier=7&skill=flurry)。旧版战士持物示例对应游戏同类装备，原始动作道具仍在人物搭配里预览。关联音效打开后需手动试听。
 

@@ -10,7 +10,8 @@ import { makeArmor, handModel, mountQuiver, shieldFingers } from './equipmentFit
 import { BOW_FLIGHT_MS, mountBowRelease, ProfessionPose } from './professionPose.ts';
 import { skinSeams } from './skinSeams.ts';
 import { skillSeconds } from './professions.js';
-import { gameSideStep } from './gameGait.js';
+import { gameSideStep, runGait } from './gameGait.js';
+import { WolfMantle } from './wolfMantle.ts';
 
 const preview = file => '@preview/' + file;
 
@@ -112,6 +113,7 @@ export function dressProfession(models, body, gear, action, steel) {
       clothing.push(group);
       root.add(group);
     }
+    const mantle = gear.chest?.id === 'wolf_guard_chest' ? WolfMantle.bind(root) : undefined;
     const uniforms = armor.filter(item => item.style).sort((a,b) => b.tier - a.tier);
     const second = uniforms[1];
     if (second && MILITARY_STYLES[second.tier - 1].glow.layers) {
@@ -209,6 +211,10 @@ export function dressProfession(models, body, gear, action, steel) {
           block.hit(beat ? (beat-1+STRIKE_TIME)*1000 : -Infinity);
           block.update(time*1000,false);
         }
+      }
+      if (mantle) {
+        const running = runGait(clip.name) || clip.name === 'Jog_Free_Loop';
+        mantle.sample(position / clip.duration, running ? 1 : 0);
       }
       hold?.();
     }
