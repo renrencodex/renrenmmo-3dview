@@ -93,6 +93,8 @@
 
 ### 四职业装配
 
+- 九个装备位中，肩部和腰带独立，套装与职业系列只覆盖头、胸、手、腿、足。游戏的 `outfitCatalog.json` 由图鉴 `scripts/outfit-catalog.json` 导入。普通服装拆分与贴合维护在 `scripts/outfit-parts.mjs`，银狼卫维护在 `scripts/wolf-guard.mjs`。同一原件可能同时提供胸甲与腰带，更新搜索索引时保留每款的全部节点。用 `node --test test/outfit-parts.test.js test/wolf-guard.test.js test/profession-preview.test.js` 检查分件、蒙皮与六种体型。
+
 - 人物远景的共享规则在 `src/lib/playerLod*.ts`，游戏通过 `node tools/models/import-player-lod.mjs` 导入。保留穿戴边界、关节和原顶点，Worker 返回的结果只供当前装配选取。用 `node --test test/profession-preview.test.js` 和职业装备「远景网格」开关核对暂停、切换及卸载。更换 meshoptimizer 时同步两仓的依赖和许可说明。
 
 - `src/lib/militaryStyles.ts`、`militaryFabric.ts` 和 `militaryGlow.ts` 统一维护军装与钢锭表现。修改后在游戏根目录运行 `node tools/models/import-military.mjs` 和 `--check`，按 README 导出第 2 版装配表后重新导入预览。六阶职业散件不触发荣誉光效，七档军装以同职业第二高档位决定光效，拾荒者单独处理。

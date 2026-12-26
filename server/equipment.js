@@ -2,13 +2,14 @@ import { characterIds } from './characters.js';
 import { equipmentFiles, equipmentIcons } from './preview-files.js';
 
 const roles = ['adventurer','knight','mage','archer'];
-const armor = ['head','chest','hands','legs','feet'];
+const suitSlots = ['head','chest','hands','legs','feet'];
+const armor = [...suitSlots,'shoulders','belt'];
 const numbers = (value, n) => value?.length === n && Array.isArray(value) && value.every(Number.isFinite);
 
 // 不接受清单指定的 URL、任意文件或越职业的初始搭配。
 export function validateEquipment(data) {
   const check = (ok, key) => { if (!ok) throw Error('职业装配数据错误 ' + key); };
-  check(data.version === 2 && data.items.length === 403 && data.bodies.length === 6 && data.classes.length === 4, '清单');
+  check(data.version === 2 && data.items.length === 429 && data.bodies.length === 6 && data.classes.length === 4, '清单');
   check(data.steel?.file === 'item_refined_iron.glb' && data.steel.icon === 'advanced-items.webp' &&
     numbers(data.steel.tint,3) && data.steel.id === 'military_steel', '军用钢锭');
   const files = new Set(equipmentFiles);
@@ -32,8 +33,11 @@ export function validateEquipment(data) {
     if (armor.includes(slot)) {
       for (const sex of ['male','female']) {
         const ref = worn[sex];
-        check(known(ref.file) && (guard ? ref.file === 'wolf_guard.glb' && ref.parts.length === 1 : ref.file.startsWith(sex + '_')) && ref.parts.includes('Outfit_' + slot) &&
-          ref.parts.every(p => /^Outfit_\w+$/.test(p)) && Array.isArray(ref.covers), id);
+        const part = slot === 'shoulders' && item.material === 'plate'
+          ? (item.tier >= 2 ? 'shoulders_spike' : 'shoulders_round') : slot;
+        check(known(ref.file) && (guard ? ref.file === 'wolf_guard.glb' : ref.file.startsWith(sex + '_')) &&
+          ref.parts.length === 1 && ref.parts[0] === 'Outfit_' + part && Array.isArray(ref.covers), id);
+        if (slot === 'shoulders' || slot === 'belt') check(ref.covers.length === 0 && !item.set && !item.series, id);
       }
     } else {
       check(known(file) && file.startsWith('item_') && (slot === 'offHand' ? item.kind === 'shield' :
@@ -43,17 +47,17 @@ export function validateEquipment(data) {
     }
     ids.set(id, item);
   }
-  check(armor.every(slot => ids.has('wolf_guard_' + slot)), '银狼卫五件');
+  check(armor.every(slot => ids.has('wolf_guard_' + slot)), '银狼卫七件');
   for (const role of roles) {
     const group = data.classes.find(c => c.id === role);
     const allowed = (id, slot) => ids.get(id)?.slot === slot && ids.get(id).classes.includes(role);
     check(group?.sets.length === 7 && group.series.length === 6 &&
       group.start.every((id,i) => allowed(id, i ? 'offHand' : 'mainHand')) &&
-      group.series.every(series => armor.every(slot => allowed(series.items[slot], slot) &&
+      group.series.every(series => suitSlots.every(slot => allowed(series.items[slot], slot) &&
         ids.get(series.items[slot]).series === series.id && !ids.get(series.items[slot]).set)) &&
       group.sets.every((set,i) => set.tier === i+1 && set.id === 'mil_' + role + '_' + set.tier &&
         Number.isInteger(set.requiredRank) && set.requiredRank >= 0 && set.requiredRank <= 15 &&
-        typeof set.rank === 'string' && set.rank && armor.every(slot => {
+        typeof set.rank === 'string' && set.rank && suitSlots.every(slot => {
           const item = ids.get(set.items[slot]);
           return allowed(set.items[slot], slot) && item.set === set.id && item.tier === set.tier &&
             !item.series && item.rank === set.rank && item.requiredRank === set.requiredRank &&
@@ -77,10 +81,10 @@ export function indexEquipment(config, files, labels) {
       // 旧对照表中的套装 ID 曾指向别的模型。保留原件名称，按现用模型和节点重建物品关联。
       const sources = labels.outfitSources[file.path];
       const matches = sources ? items.filter(i => i.worn && Object.values(i.worn).some(ref =>
-        ref.parts.includes(sources[ref.file]))) : [];
+        ref.parts.some(part => sources[ref.file]?.includes(part)))) : [];
       file.professions = [...new Set(matches.flatMap(i => i.classes))];
       if (matches.length) {
-        const nodes = Object.entries(sources).flatMap(([model,node]) => [node,'outfits-v2/' + model]);
+        const nodes = Object.entries(sources).flatMap(([model,parts]) => [...parts,'outfits-v2/' + model]);
         file.keys = [...new Set([...nodes, ...keys.filter(k => k === '战士锁甲'), ...matches.map(i => i.id)])];
         file.names = [...new Set([...file.names.slice(0,1), ...matches.map(i => i.name)])];
       }

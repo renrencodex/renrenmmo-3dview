@@ -41,7 +41,8 @@ export const equipmentModels = [
   ...tiers(['item_shield'], '.glb', 5), 'item_sword.glb', 'item_refined_iron.glb',
 ];
 export const equipmentIcons = [
-  ...['head','chest','hands','legs','feet'].map(slot => 'wolf_guard_' + slot + '.webp'),
+  ...tiers(['mail','plate','cloth','leather'].flatMap(m => [m + '_shoulders',m + '_belt']), '.webp', 2),
+  ...['head','chest','hands','legs','feet','shoulders','belt'].map(slot => 'wolf_guard_' + slot + '.webp'),
   ...tiers(['pistol','mage_staff','bow'], '.webp'),
   ...tiers(['mail_head','mail_chest','mail_hands','mail_legs','mail_feet'], '.webp', 2),
   'quaternius-outfits-v2.webp', 'quaternius-weapons.webp', 'sword.webp', 'advanced-items.webp',

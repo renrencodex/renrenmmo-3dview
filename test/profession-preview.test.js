@@ -7,7 +7,7 @@ import { AnimationMixer, Box3, Vector3 } from 'three';
 import { AXE_TIP } from '../src/lib/miningPose.ts';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { getMaterialRoot } from '../server/material-paths.js';
-import { validateEquipment } from '../server/equipment.js';
+import { indexEquipment, validateEquipment } from '../server/equipment.js';
 import { characterIds } from '../server/characters.js';
 import { professionLook, professionState, classIds } from '../src/lib/professions.js';
 import { dressProfession, modelPaths } from '../src/lib/professionModel.js';
@@ -20,6 +20,16 @@ const snapshot = directory + 'equipment.json';
 const available = fs.existsSync(snapshot);
 const preview = (name,fn) => test(name,{ skip:available ? false : '未安装职业装备预览包' },fn);
 const equipment = available && validateEquipment(JSON.parse(fs.readFileSync(snapshot)));
+preview('同一原件的上衣、腰带均可反查，女款腰带不会把女款上衣串到男装原件',()=>{
+  const labels = JSON.parse(fs.readFileSync('server/labels.json'));
+  const files = ['男/法师/Male_Wizard_Body','女/法师/Female_Wizard_Body','男/骑士/Male_Knight_Body_Cloth']
+    .map(key=>({path:'服装/部件/'+key+'.glb',kind:'model',names:[]}));
+  indexEquipment({equipment,parts:files,outfits:[],handItems:[]},files,labels);
+  assert.ok(['cloth_chest_1','cloth_belt_1'].every(id=>files[0].keys.includes(id)));
+  assert.ok(files[1].keys.includes('cloth_chest_1') && !files[1].keys.includes('cloth_belt_1'));
+  assert.ok(['mail_chest_2','mail_belt_2','plate_belt_2'].every(id=>files[2].keys.includes(id)));
+  assert.ok(!files[2].keys.includes('plate_chest_2'));
+});
 function library(folder) {
   const result = JSON.parse(fs.readFileSync('generated/animations/' + folder + '/manifest.json'));
   for (const rig of Object.values(result.rigs)) rig.path = '@animations/' + folder + '/' + rig.file;
@@ -79,7 +89,7 @@ async function dress(look, steel) {
 }
 
 preview('从游戏物品 ID 恢复职业搭配，拒绝跨职业装备、道具、路径和失效动作', () => {
-  assert.deepEqual(equipment.classes.map(c => equipment.items.filter(i => i.classes.includes(c.id)).length),[112,107,92,107]);
+  assert.deepEqual(equipment.classes.map(c => equipment.items.filter(i => i.classes.includes(c.id)).length),[120,113,98,113]);
   assert.deepEqual(equipment.items.filter(i => i.classes.length > 1).map(i => i.id),
     ['scavenger_head','scavenger_chest','scavenger_hands','scavenger_legs','scavenger_feet']);
   const query = new URLSearchParams('kind=bow&sex=female&tier=7&skill=flurry&chest=plate_chest_2&legs=../legs');
@@ -102,10 +112,10 @@ preview('从游戏物品 ID 恢复职业搭配，拒绝跨职业装备、道具�
   assert.throws(() => validateEquipment({...equipment,items:[{...equipment.items[0],file:'../other.glb'},...equipment.items.slice(1)]}));
 });
 
-preview('银狼卫五件仅供战士，六种体型可独立穿戴和混搭，跑动与挥剑共用人物骨架', async () => {
+preview('银狼卫七件仅供战士，六种体型可独立穿戴和混搭，跑动与挥剑共用人物骨架', async () => {
   const pieces = equipment.items.filter(i => i.id.startsWith('wolf_guard_'));
   const guard = Object.fromEntries(pieces.map(i => [i.slot,i.id]));
-  assert.equal(pieces.length,5);
+  assert.equal(pieces.length,7);
   for (const item of pieces) {
     assert.equal(item.material,'mail');
     assert.equal(item.requiredLevel,15);
@@ -301,7 +311,7 @@ preview('四职业六体型、完整套装和全部技能能往返定位，蒙�
   assert.equal(combinations,24);
 });
 
-preview('逐件装配 403 件装备，核对男女部件、图标、挂点及共用外观的独立物品', async () => {
+preview('逐件装配 429 件装备，核对男女部件、图标、挂点及共用外观的独立物品', async () => {
   const seen = new Set(), grips = new Map();
   for (const kind of Object.keys(classIds)) {
     const initial = professionLook(config,kind);
@@ -331,7 +341,7 @@ preview('逐件装配 403 件装备，核对男女部件、图标、挂点及共
       seen.add(item.id);
     }
   }
-  assert.equal(seen.size,403);
+  assert.equal(seen.size,429);
 });
 
 const humanDir = 'generated/animations/Human/';

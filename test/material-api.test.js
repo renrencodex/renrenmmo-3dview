@@ -466,7 +466,15 @@ test('职业原件按游戏当前的模型和节点反查，保留跨职业共�
   const query = async (profession, q = '') => JSON.parse((await request('/api/assets?' +
     new URLSearchParams({ usage:'clothing', profession, q, pageSize:100 }))).body).items;
   const warrior = await query('adventurer');
-  assert.equal(warrior.length,24);
+  // 拾荒者皮甲只引用上衣，游侠护肩不再随胸甲进入战士的原件列表。
+  assert.equal(warrior.length,22);
+  assert.ok(!warrior.some(f => f.stem.includes('_Ranger_Acc_Pauldron')));
+  const shoulders = await query('mage','cloth_shoulders_1');
+  assert.equal(shoulders.length,2);
+  assert.ok(shoulders.every(f => f.stem.includes('_Ranger_Acc_Pauldron')));
+  const belt = await query('adventurer','mail_belt_1');
+  assert.equal(belt.length,2);
+  assert.ok(belt.every(f => f.stem.endsWith('_Knight_Body_Cloth')));
   assert.ok(!warrior.some(f => /Wizard_(Body|Legs)|Knight_(Body_Armor|Head_Armet)/.test(f.stem)));
   const chest = await query('adventurer','pioneer_chest');
   assert.equal(chest.length,2);

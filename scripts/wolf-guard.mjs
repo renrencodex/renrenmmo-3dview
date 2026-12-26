@@ -10,9 +10,11 @@ import { Matrix3, Vector3 } from 'three';
 export const sourceDir = path.resolve(import.meta.dirname,'../generated/wolf-guard');
 export const wolfGuard = {
   head:  ['W01','W02'],
-  chest: ['01','06','W03','W09','W15'],
+  chest: ['01','06','W09','W15'],
+  shoulders: ['W03'],
+  belt: ['W05'],
   hands: ['03','W10','W14'],
-  legs:  ['04','W04','W05','W06','W07','W08','W13'],
+  legs:  ['04','W04','W06','W07','W08','W13'],
   feet:  ['05','W11','W12'],
 };
 const sourceName = 'male_wolf_guard.glb';

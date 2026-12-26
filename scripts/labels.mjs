@@ -55,7 +55,9 @@ for (const table of ['主手与盾牌','背包道具','防具']) {
 // 同一个原件能同时参与多套游戏成品。保留模型与节点的配对，供当前物品表反查。
 const outfitSources = {};
 function addOutfit(path, file, node) {
-  (outfitSources[path] ??= {})[file] = node;
+  // 同一份衣身原件可同时提供上衣与独立腰带。
+  const nodes = (outfitSources[path] ??= {})[file] ??= [];
+  if (!nodes.includes(node)) nodes.push(node);
 }
 for (const [name,,model,node,,path] of rows('服装部件')) {
   add(path, [name], model.endsWith('_mail.glb') ? ['战士锁甲'] : []);

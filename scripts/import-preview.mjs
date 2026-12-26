@@ -196,6 +196,12 @@ for (const name of [...professionModels, ...professionReferences]) {
 const atlasDir = path.resolve(client, '../../local-assets/atlas');
 const atlas = JSON.parse(fs.readFileSync(path.join(atlasDir, 'manifest.json')));
 const { files, ...equipment } = atlas;
+const outfits = JSON.parse(read('outfits-v2/manifest.json'));
+const outfitParts = readSource(new URL('./outfit-parts.mjs', import.meta.url));
+verify(outfitParts, outfits.outfitPartsSha256, '职业护甲分件');
+verify(outfitParts, professions.outfitPartsSha256, '锁甲分件');
+verify(readSource(new URL('./outfit-catalog.json', import.meta.url)), outfits.catalogSha256, '职业护甲清单');
+verify(readSource(path.join(client, 'src/outfitCatalog.json')), outfits.catalogSha256, '游戏护甲清单');
 const guard = JSON.parse(read('wolf-guard-manifest.json'));
 verify(readSource(new URL('./wolf-guard.mjs', import.meta.url)), guard.recipe, '银狼卫分件规则');
 const { readWolfGuard, wolfGuard } = await import('./wolf-guard.mjs');

@@ -15,7 +15,7 @@ export function professionUrl(kind, extra = {}) {
 }
 
 export const classIds = { mail:'adventurer', shield:'knight', staff:'mage', bow:'archer' };
-export const slots = { mainHand:'主手', offHand:'副手', head:'头部', chest:'胸部', hands:'手部', legs:'腿部', feet:'足部' };
+export const slots = { mainHand:'主手', offHand:'副手', head:'头部', shoulders:'肩部', chest:'胸部', hands:'手部', belt:'腰带', legs:'腿部', feet:'足部' };
 export const qualities = { common:'普通', fine:'精良', rare:'稀有', legendary:'传说' };
 export const skillSeconds = { arrowRain:.85, backstep:.4, shieldBash:.52, taunt:.63, bastion:1.15 };
 const runningShots = [

@@ -949,6 +949,66 @@
         "mil_knight_7_chest"
       ]
     },
+    "服装/部件/女/骑士/Female_Knight_Body_Cloth.glb": {
+      "names": [
+        "骑士腰带",
+        "锁甲内衬",
+        "锁甲腰带",
+        "拓荒者锁甲",
+        "守备军锁甲",
+        "猎风者锁甲",
+        "破军者锁甲",
+        "守誓者锁甲",
+        "龙裔锁甲",
+        "行军锁甲",
+        "戍卫锁甲",
+        "河谷战锁",
+        "余烬龙环锁甲",
+        "列兵突击锁甲",
+        "士官猛攻锁甲",
+        "尉官破军锁甲",
+        "校官征服锁甲",
+        "将军战神锁甲",
+        "元帅龙魂锁甲",
+        "大元帅·战神锁甲",
+        "行军腰带",
+        "戍卫腰带",
+        "铁壁腰带",
+        "铁卫腰带",
+        "狮心腰带",
+        "狮鹫腰带"
+      ],
+      "keys": [
+        "战士锁甲",
+        "Outfit_chest",
+        "outfits-v2/female_mail.glb",
+        "pioneer_chest",
+        "garrison_chest",
+        "windstalker_chest",
+        "breaker_chest",
+        "oathkeeper_chest",
+        "dragonspawn_chest",
+        "mail_chest_1",
+        "mail_chest_2",
+        "mail_chest_4",
+        "dragon_mail",
+        "mil_adventurer_1_chest",
+        "mil_adventurer_2_chest",
+        "mil_adventurer_3_chest",
+        "mil_adventurer_4_chest",
+        "mil_adventurer_5_chest",
+        "mil_adventurer_6_chest",
+        "mil_adventurer_7_chest",
+        "Outfit_belt",
+        "mail_belt_1",
+        "mail_belt_2",
+        "mail_belt_4",
+        "outfits-v2/female_knight.glb",
+        "plate_belt_1",
+        "plate_belt_2",
+        "plate_belt_4"
+      ]
+    },
     "服装/部件/男/骑士/Male_Knight_Body_Armor.glb": {
       "names": [
         "骑士胸甲",
@@ -990,6 +1050,66 @@
         "mil_knight_5_chest",
         "mil_knight_6_chest",
         "mil_knight_7_chest"
+      ]
+    },
+    "服装/部件/男/骑士/Male_Knight_Body_Cloth.glb": {
+      "names": [
+        "骑士腰带",
+        "锁甲内衬",
+        "锁甲腰带",
+        "拓荒者锁甲",
+        "守备军锁甲",
+        "猎风者锁甲",
+        "破军者锁甲",
+        "守誓者锁甲",
+        "龙裔锁甲",
+        "行军锁甲",
+        "戍卫锁甲",
+        "河谷战锁",
+        "余烬龙环锁甲",
+        "列兵突击锁甲",
+        "士官猛攻锁甲",
+        "尉官破军锁甲",
+        "校官征服锁甲",
+        "将军战神锁甲",
+        "元帅龙魂锁甲",
+        "大元帅·战神锁甲",
+        "行军腰带",
+        "戍卫腰带",
+        "铁壁腰带",
+        "铁卫腰带",
+        "狮心腰带",
+        "狮鹫腰带"
+      ],
+      "keys": [
+        "战士锁甲",
+        "Outfit_chest",
+        "outfits-v2/male_mail.glb",
+        "pioneer_chest",
+        "garrison_chest",
+        "windstalker_chest",
+        "breaker_chest",
+        "oathkeeper_chest",
+        "dragonspawn_chest",
+        "mail_chest_1",
+        "mail_chest_2",
+        "mail_chest_4",
+        "dragon_mail",
+        "mil_adventurer_1_chest",
+        "mil_adventurer_2_chest",
+        "mil_adventurer_3_chest",
+        "mil_adventurer_4_chest",
+        "mil_adventurer_5_chest",
+        "mil_adventurer_6_chest",
+        "mil_adventurer_7_chest",
+        "Outfit_belt",
+        "mail_belt_1",
+        "mail_belt_2",
+        "mail_belt_4",
+        "outfits-v2/male_knight.glb",
+        "plate_belt_1",
+        "plate_belt_2",
+        "plate_belt_4"
       ]
     },
     "服装/部件/女/骑士/Female_Knight_Arms.glb": {
@@ -1428,168 +1548,68 @@
       "names": [
         "骑士圆肩甲",
         "锁甲圆肩甲",
-        "铁卫胸铠",
-        "见习骑士胸铠",
-        "列兵守卫胸铠",
-        "守备军锁甲",
-        "猎风者锁甲",
-        "破军者锁甲",
-        "守誓者锁甲",
-        "龙裔锁甲",
-        "戍卫锁甲",
-        "河谷战锁",
-        "余烬龙环锁甲",
-        "士官猛攻锁甲",
-        "尉官破军锁甲",
-        "校官征服锁甲",
-        "将军战神锁甲",
-        "元帅龙魂锁甲",
-        "大元帅·战神锁甲"
+        "铁卫护肩",
+        "行军护肩",
+        "戍卫护肩",
+        "铁壁护肩"
       ],
       "keys": [
         "战士锁甲",
         "Outfit_shoulders_round",
         "outfits-v2/female_knight.glb",
-        "plate_chest_1",
-        "squire_chest",
-        "mil_knight_1_chest",
+        "plate_shoulders_1",
         "Outfit_shoulders",
         "outfits-v2/female_mail.glb",
-        "garrison_chest",
-        "windstalker_chest",
-        "breaker_chest",
-        "oathkeeper_chest",
-        "dragonspawn_chest",
-        "mail_chest_2",
-        "mail_chest_4",
-        "dragon_mail",
-        "mil_adventurer_2_chest",
-        "mil_adventurer_3_chest",
-        "mil_adventurer_4_chest",
-        "mil_adventurer_5_chest",
-        "mil_adventurer_6_chest",
-        "mil_adventurer_7_chest"
+        "mail_shoulders_1",
+        "mail_shoulders_2",
+        "mail_shoulders_4"
       ]
     },
     "服装/部件/男/骑士/Male_Knight_Acc_Pauldron_Round.glb": {
       "names": [
         "骑士圆肩甲",
         "锁甲圆肩甲",
-        "铁卫胸铠",
-        "见习骑士胸铠",
-        "列兵守卫胸铠",
-        "守备军锁甲",
-        "猎风者锁甲",
-        "破军者锁甲",
-        "守誓者锁甲",
-        "龙裔锁甲",
-        "戍卫锁甲",
-        "河谷战锁",
-        "余烬龙环锁甲",
-        "士官猛攻锁甲",
-        "尉官破军锁甲",
-        "校官征服锁甲",
-        "将军战神锁甲",
-        "元帅龙魂锁甲",
-        "大元帅·战神锁甲"
+        "铁卫护肩",
+        "行军护肩",
+        "戍卫护肩",
+        "铁壁护肩"
       ],
       "keys": [
         "战士锁甲",
         "Outfit_shoulders_round",
         "outfits-v2/male_knight.glb",
-        "plate_chest_1",
-        "squire_chest",
-        "mil_knight_1_chest",
+        "plate_shoulders_1",
         "Outfit_shoulders",
         "outfits-v2/male_mail.glb",
-        "garrison_chest",
-        "windstalker_chest",
-        "breaker_chest",
-        "oathkeeper_chest",
-        "dragonspawn_chest",
-        "mail_chest_2",
-        "mail_chest_4",
-        "dragon_mail",
-        "mil_adventurer_2_chest",
-        "mil_adventurer_3_chest",
-        "mil_adventurer_4_chest",
-        "mil_adventurer_5_chest",
-        "mil_adventurer_6_chest",
-        "mil_adventurer_7_chest"
+        "mail_shoulders_1",
+        "mail_shoulders_2",
+        "mail_shoulders_4"
       ]
     },
     "服装/部件/女/骑士/Female_Knight_Acc_Pauldrons_Spike.glb": {
       "names": [
         "骑士尖肩甲",
-        "狮心胸铠",
-        "裂隙胸铠",
-        "余烬龙鳞胸铠",
-        "白银卫士胸铠",
-        "铁壁骑士胸铠",
-        "圣堂守卫胸铠",
-        "黎明圣盾胸铠",
-        "龙誓骑士胸铠",
-        "士官铁壁胸铠",
-        "尉官圣盾胸铠",
-        "校官守誓胸铠",
-        "将军圣堂胸铠",
-        "元帅龙誓胸铠",
-        "大元帅·圣裁胸铠"
+        "狮心护肩",
+        "狮鹫护肩"
       ],
       "keys": [
         "Outfit_shoulders_spike",
         "outfits-v2/female_knight.glb",
-        "plate_chest_2",
-        "plate_chest_4",
-        "dragon_plate",
-        "silverguard_chest",
-        "bulwark_chest",
-        "templar_chest",
-        "dawn_chest",
-        "dragonvow_chest",
-        "mil_knight_2_chest",
-        "mil_knight_3_chest",
-        "mil_knight_4_chest",
-        "mil_knight_5_chest",
-        "mil_knight_6_chest",
-        "mil_knight_7_chest"
+        "plate_shoulders_2",
+        "plate_shoulders_4"
       ]
     },
     "服装/部件/男/骑士/Male_Knight_Acc_Pauldron_Spike.glb": {
       "names": [
         "骑士尖肩甲",
-        "狮心胸铠",
-        "裂隙胸铠",
-        "余烬龙鳞胸铠",
-        "白银卫士胸铠",
-        "铁壁骑士胸铠",
-        "圣堂守卫胸铠",
-        "黎明圣盾胸铠",
-        "龙誓骑士胸铠",
-        "士官铁壁胸铠",
-        "尉官圣盾胸铠",
-        "校官守誓胸铠",
-        "将军圣堂胸铠",
-        "元帅龙誓胸铠",
-        "大元帅·圣裁胸铠"
+        "狮心护肩",
+        "狮鹫护肩"
       ],
       "keys": [
         "Outfit_shoulders_spike",
         "outfits-v2/male_knight.glb",
-        "plate_chest_2",
-        "plate_chest_4",
-        "dragon_plate",
-        "silverguard_chest",
-        "bulwark_chest",
-        "templar_chest",
-        "dawn_chest",
-        "dragonvow_chest",
-        "mil_knight_2_chest",
-        "mil_knight_3_chest",
-        "mil_knight_4_chest",
-        "mil_knight_5_chest",
-        "mil_knight_6_chest",
-        "mil_knight_7_chest"
+        "plate_shoulders_2",
+        "plate_shoulders_4"
       ]
     },
     "服装/部件/女/平民/Female_Peasant_Body.glb": {
@@ -1895,6 +1915,7 @@
     "服装/部件/女/游侠/Female_Ranger_Body.glb": {
       "names": [
         "游侠上衣",
+        "游侠腰带",
         "斥候皮甲",
         "苍隼皮甲",
         "影痕皮甲",
@@ -1912,7 +1933,10 @@
         "校官苍鹰皮甲",
         "将军神射皮甲",
         "元帅龙牙皮甲",
-        "大元帅·逐日皮甲"
+        "大元帅·逐日皮甲",
+        "斥候腰带",
+        "苍隼腰带",
+        "逐风腰带"
       ],
       "keys": [
         "Outfit_chest",
@@ -1934,12 +1958,17 @@
         "mil_archer_4_chest",
         "mil_archer_5_chest",
         "mil_archer_6_chest",
-        "mil_archer_7_chest"
+        "mil_archer_7_chest",
+        "Outfit_belt",
+        "leather_belt_1",
+        "leather_belt_2",
+        "leather_belt_4"
       ]
     },
     "服装/部件/男/游侠/Male_Ranger_Body.glb": {
       "names": [
         "游侠上衣",
+        "游侠腰带",
         "斥候皮甲",
         "苍隼皮甲",
         "影痕皮甲",
@@ -1957,7 +1986,10 @@
         "校官苍鹰皮甲",
         "将军神射皮甲",
         "元帅龙牙皮甲",
-        "大元帅·逐日皮甲"
+        "大元帅·逐日皮甲",
+        "斥候腰带",
+        "苍隼腰带",
+        "逐风腰带"
       ],
       "keys": [
         "Outfit_chest",
@@ -1979,7 +2011,11 @@
         "mil_archer_4_chest",
         "mil_archer_5_chest",
         "mil_archer_6_chest",
-        "mil_archer_7_chest"
+        "mil_archer_7_chest",
+        "Outfit_belt",
+        "leather_belt_1",
+        "leather_belt_2",
+        "leather_belt_4"
       ]
     },
     "服装/部件/女/游侠/Female_Ranger_Arms.glb": {
@@ -2227,79 +2263,43 @@
     "服装/部件/女/游侠/Female_Ranger_Acc_Pauldrons.glb": {
       "names": [
         "游侠肩甲",
-        "苍隼皮甲",
-        "影痕皮甲",
-        "拾荒者皮甲",
-        "余烬龙影皮甲",
-        "荒野斥候皮甲",
-        "游侠之风皮甲",
-        "暗影猎手皮甲",
-        "苍鹰守望皮甲",
-        "龙牙游侠皮甲",
-        "士官猎风皮甲",
-        "尉官追猎皮甲",
-        "校官苍鹰皮甲",
-        "将军神射皮甲",
-        "元帅龙牙皮甲",
-        "大元帅·逐日皮甲"
+        "旅法护肩",
+        "星纹护肩",
+        "月影护肩",
+        "斥候护肩",
+        "苍隼护肩",
+        "逐风护肩"
       ],
       "keys": [
         "Outfit_shoulders",
         "outfits-v2/female_ranger.glb",
-        "leather_chest_2",
-        "leather_chest_4",
-        "scavenger_chest",
-        "dragon_leather",
-        "scout_chest",
-        "gale_chest",
-        "shadow_chest",
-        "falcon_chest",
-        "dragonfang_chest",
-        "mil_archer_2_chest",
-        "mil_archer_3_chest",
-        "mil_archer_4_chest",
-        "mil_archer_5_chest",
-        "mil_archer_6_chest",
-        "mil_archer_7_chest"
+        "cloth_shoulders_1",
+        "cloth_shoulders_2",
+        "cloth_shoulders_4",
+        "leather_shoulders_1",
+        "leather_shoulders_2",
+        "leather_shoulders_4"
       ]
     },
     "服装/部件/男/游侠/Male_Ranger_Acc_Pauldron.glb": {
       "names": [
         "游侠肩甲",
-        "苍隼皮甲",
-        "影痕皮甲",
-        "拾荒者皮甲",
-        "余烬龙影皮甲",
-        "荒野斥候皮甲",
-        "游侠之风皮甲",
-        "暗影猎手皮甲",
-        "苍鹰守望皮甲",
-        "龙牙游侠皮甲",
-        "士官猎风皮甲",
-        "尉官追猎皮甲",
-        "校官苍鹰皮甲",
-        "将军神射皮甲",
-        "元帅龙牙皮甲",
-        "大元帅·逐日皮甲"
+        "旅法护肩",
+        "星纹护肩",
+        "月影护肩",
+        "斥候护肩",
+        "苍隼护肩",
+        "逐风护肩"
       ],
       "keys": [
         "Outfit_shoulders",
         "outfits-v2/male_ranger.glb",
-        "leather_chest_2",
-        "leather_chest_4",
-        "scavenger_chest",
-        "dragon_leather",
-        "scout_chest",
-        "gale_chest",
-        "shadow_chest",
-        "falcon_chest",
-        "dragonfang_chest",
-        "mil_archer_2_chest",
-        "mil_archer_3_chest",
-        "mil_archer_4_chest",
-        "mil_archer_5_chest",
-        "mil_archer_6_chest",
-        "mil_archer_7_chest"
+        "cloth_shoulders_1",
+        "cloth_shoulders_2",
+        "cloth_shoulders_4",
+        "leather_shoulders_1",
+        "leather_shoulders_2",
+        "leather_shoulders_4"
       ]
     },
     "服装/部件/女/法师/Female_Wizard_Body.glb": {
@@ -2347,6 +2347,7 @@
     },
     "服装/部件/男/法师/Male_Wizard_Body.glb": {
       "names": [
+        "法师腰带",
         "法师上衣",
         "旅法法衣",
         "星纹法衣",
@@ -2364,7 +2365,10 @@
         "校官裂界法衣",
         "将军星辰法衣",
         "元帅曜龙法衣",
-        "大元帅·天启法衣"
+        "大元帅·天启法衣",
+        "旅法腰带",
+        "星纹腰带",
+        "月影腰带"
       ],
       "keys": [
         "Outfit_chest",
@@ -2385,7 +2389,12 @@
         "mil_mage_4_chest",
         "mil_mage_5_chest",
         "mil_mage_6_chest",
-        "mil_mage_7_chest"
+        "mil_mage_7_chest",
+        "Outfit_belt",
+        "cloth_belt_1",
+        "cloth_belt_2",
+        "cloth_belt_4",
+        "outfits-v2/female_wizard.glb"
       ]
     },
     "服装/部件/女/法师/Female_Wizard_Arms.glb": {
@@ -2712,94 +2721,6 @@
         "mil_adventurer_5_head",
         "mil_adventurer_6_head",
         "mil_adventurer_7_head"
-      ]
-    },
-    "服装/部件/女/骑士/Female_Knight_Body_Cloth.glb": {
-      "names": [
-        "锁甲内衬",
-        "拓荒者锁甲",
-        "守备军锁甲",
-        "猎风者锁甲",
-        "破军者锁甲",
-        "守誓者锁甲",
-        "龙裔锁甲",
-        "行军锁甲",
-        "戍卫锁甲",
-        "河谷战锁",
-        "余烬龙环锁甲",
-        "列兵突击锁甲",
-        "士官猛攻锁甲",
-        "尉官破军锁甲",
-        "校官征服锁甲",
-        "将军战神锁甲",
-        "元帅龙魂锁甲",
-        "大元帅·战神锁甲"
-      ],
-      "keys": [
-        "战士锁甲",
-        "Outfit_chest",
-        "outfits-v2/female_mail.glb",
-        "pioneer_chest",
-        "garrison_chest",
-        "windstalker_chest",
-        "breaker_chest",
-        "oathkeeper_chest",
-        "dragonspawn_chest",
-        "mail_chest_1",
-        "mail_chest_2",
-        "mail_chest_4",
-        "dragon_mail",
-        "mil_adventurer_1_chest",
-        "mil_adventurer_2_chest",
-        "mil_adventurer_3_chest",
-        "mil_adventurer_4_chest",
-        "mil_adventurer_5_chest",
-        "mil_adventurer_6_chest",
-        "mil_adventurer_7_chest"
-      ]
-    },
-    "服装/部件/男/骑士/Male_Knight_Body_Cloth.glb": {
-      "names": [
-        "锁甲内衬",
-        "拓荒者锁甲",
-        "守备军锁甲",
-        "猎风者锁甲",
-        "破军者锁甲",
-        "守誓者锁甲",
-        "龙裔锁甲",
-        "行军锁甲",
-        "戍卫锁甲",
-        "河谷战锁",
-        "余烬龙环锁甲",
-        "列兵突击锁甲",
-        "士官猛攻锁甲",
-        "尉官破军锁甲",
-        "校官征服锁甲",
-        "将军战神锁甲",
-        "元帅龙魂锁甲",
-        "大元帅·战神锁甲"
-      ],
-      "keys": [
-        "战士锁甲",
-        "Outfit_chest",
-        "outfits-v2/male_mail.glb",
-        "pioneer_chest",
-        "garrison_chest",
-        "windstalker_chest",
-        "breaker_chest",
-        "oathkeeper_chest",
-        "dragonspawn_chest",
-        "mail_chest_1",
-        "mail_chest_2",
-        "mail_chest_4",
-        "dragon_mail",
-        "mil_adventurer_1_chest",
-        "mil_adventurer_2_chest",
-        "mil_adventurer_3_chest",
-        "mil_adventurer_4_chest",
-        "mil_adventurer_5_chest",
-        "mil_adventurer_6_chest",
-        "mil_adventurer_7_chest"
       ]
     },
     "人物/体型/Regular_Female_FullBody.glb": {
@@ -4591,167 +4512,313 @@
   ],
   "outfitSources": {
     "服装/部件/女/骑士/Female_Knight_Head_Armet.glb": {
-      "female_knight.glb": "Outfit_head"
+      "female_knight.glb": [
+        "Outfit_head"
+      ]
     },
     "服装/部件/男/骑士/Male_Knight_Head_Armet.glb": {
-      "male_knight.glb": "Outfit_head"
+      "male_knight.glb": [
+        "Outfit_head"
+      ]
     },
     "服装/部件/女/骑士/Female_Knight_Body_Armor.glb": {
-      "female_knight.glb": "Outfit_chest"
-    },
-    "服装/部件/男/骑士/Male_Knight_Body_Armor.glb": {
-      "male_knight.glb": "Outfit_chest"
-    },
-    "服装/部件/女/骑士/Female_Knight_Arms.glb": {
-      "female_knight.glb": "Outfit_hands",
-      "female_mail.glb": "Outfit_hands"
-    },
-    "服装/部件/男/骑士/Male_Knight_Arms.glb": {
-      "male_knight.glb": "Outfit_hands",
-      "male_mail.glb": "Outfit_hands"
-    },
-    "服装/部件/女/骑士/Female_Knight_Legs.glb": {
-      "female_knight.glb": "Outfit_legs",
-      "female_mail.glb": "Outfit_legs"
-    },
-    "服装/部件/男/骑士/Male_Knight_Legs_Armor.glb": {
-      "male_knight.glb": "Outfit_legs",
-      "male_mail.glb": "Outfit_legs"
-    },
-    "服装/部件/女/骑士/Female_Knight_Feet.glb": {
-      "female_knight.glb": "Outfit_feet",
-      "female_mail.glb": "Outfit_feet"
-    },
-    "服装/部件/男/骑士/Male_Knight_Feet_Armor.glb": {
-      "male_knight.glb": "Outfit_feet",
-      "male_mail.glb": "Outfit_feet"
-    },
-    "服装/部件/女/骑士/Female_Knight_Acc_Pauldrons_Round.glb": {
-      "female_knight.glb": "Outfit_shoulders_round",
-      "female_mail.glb": "Outfit_shoulders"
-    },
-    "服装/部件/男/骑士/Male_Knight_Acc_Pauldron_Round.glb": {
-      "male_knight.glb": "Outfit_shoulders_round",
-      "male_mail.glb": "Outfit_shoulders"
-    },
-    "服装/部件/女/骑士/Female_Knight_Acc_Pauldrons_Spike.glb": {
-      "female_knight.glb": "Outfit_shoulders_spike"
-    },
-    "服装/部件/男/骑士/Male_Knight_Acc_Pauldron_Spike.glb": {
-      "male_knight.glb": "Outfit_shoulders_spike"
-    },
-    "服装/部件/女/平民/Female_Peasant_Body.glb": {
-      "female_peasant.glb": "Outfit_chest"
-    },
-    "服装/部件/男/平民/Male_Peasant_Body.glb": {
-      "male_peasant.glb": "Outfit_chest"
-    },
-    "服装/部件/女/平民/Female_Peasant_Arms.glb": {
-      "female_peasant.glb": "Outfit_hands"
-    },
-    "服装/部件/男/平民/Male_Peasant_Arms.glb": {
-      "male_peasant.glb": "Outfit_hands"
-    },
-    "服装/部件/女/平民/Female_Peasant_Legs.glb": {
-      "female_peasant.glb": "Outfit_legs"
-    },
-    "服装/部件/男/平民/Male_Peasant_Legs.glb": {
-      "male_peasant.glb": "Outfit_legs"
-    },
-    "服装/部件/女/平民/Female_Peasant_Feet.glb": {
-      "female_peasant.glb": "Outfit_feet"
-    },
-    "服装/部件/男/平民/Male_Peasant_Feet.glb": {
-      "male_peasant.glb": "Outfit_feet"
-    },
-    "服装/部件/女/游侠/Female_Ranger_Head_Hood.glb": {
-      "female_ranger.glb": "Outfit_head",
-      "female_mail.glb": "Outfit_head"
-    },
-    "服装/部件/男/游侠/Male_Ranger_Head_Hood.glb": {
-      "male_ranger.glb": "Outfit_head",
-      "male_mail.glb": "Outfit_head"
-    },
-    "服装/部件/女/游侠/Female_Ranger_Body.glb": {
-      "female_ranger.glb": "Outfit_chest"
-    },
-    "服装/部件/男/游侠/Male_Ranger_Body.glb": {
-      "male_ranger.glb": "Outfit_chest"
-    },
-    "服装/部件/女/游侠/Female_Ranger_Arms.glb": {
-      "female_ranger.glb": "Outfit_hands"
-    },
-    "服装/部件/男/游侠/Male_Ranger_Arms.glb": {
-      "male_ranger.glb": "Outfit_hands"
-    },
-    "服装/部件/女/游侠/Female_Ranger_Legs.glb": {
-      "female_ranger.glb": "Outfit_legs"
-    },
-    "服装/部件/男/游侠/Male_Ranger_Legs.glb": {
-      "male_ranger.glb": "Outfit_legs"
-    },
-    "服装/部件/女/游侠/Female_Ranger_Feet.glb": {
-      "female_ranger.glb": "Outfit_feet"
-    },
-    "服装/部件/男/游侠/Male_Ranger_Feet_Boots.glb": {
-      "male_ranger.glb": "Outfit_feet"
-    },
-    "服装/部件/女/游侠/Female_Ranger_Acc_Pauldrons.glb": {
-      "female_ranger.glb": "Outfit_shoulders"
-    },
-    "服装/部件/男/游侠/Male_Ranger_Acc_Pauldron.glb": {
-      "male_ranger.glb": "Outfit_shoulders"
-    },
-    "服装/部件/女/法师/Female_Wizard_Body.glb": {
-      "female_wizard.glb": "Outfit_chest"
-    },
-    "服装/部件/男/法师/Male_Wizard_Body.glb": {
-      "male_wizard.glb": "Outfit_chest"
-    },
-    "服装/部件/女/法师/Female_Wizard_Arms.glb": {
-      "female_wizard.glb": "Outfit_hands"
-    },
-    "服装/部件/男/法师/Male_Wizard_Arms.glb": {
-      "male_wizard.glb": "Outfit_hands"
-    },
-    "服装/部件/女/法师/Female_Wizard_Legs.glb": {
-      "female_wizard.glb": "Outfit_legs"
-    },
-    "服装/部件/男/法师/Male_Wizard_Legs.glb": {
-      "male_wizard.glb": "Outfit_legs"
-    },
-    "服装/部件/女/法师/Female_Wizard_Feet.glb": {
-      "female_wizard.glb": "Outfit_feet"
-    },
-    "服装/部件/男/法师/Male_Wizard_Feet.glb": {
-      "male_wizard.glb": "Outfit_feet"
-    },
-    "服装/部件/女/骑士/Female_Knight_Acc_Scarf.glb": {
-      "female_mail.glb": "Outfit_head"
-    },
-    "服装/部件/男/骑士/Male_Knight_Acc_Scarf.glb": {
-      "male_mail.glb": "Outfit_head"
+      "female_knight.glb": [
+        "Outfit_chest"
+      ]
     },
     "服装/部件/女/骑士/Female_Knight_Body_Cloth.glb": {
-      "female_mail.glb": "Outfit_chest"
+      "female_knight.glb": [
+        "Outfit_belt"
+      ],
+      "female_mail.glb": [
+        "Outfit_chest",
+        "Outfit_belt"
+      ]
+    },
+    "服装/部件/男/骑士/Male_Knight_Body_Armor.glb": {
+      "male_knight.glb": [
+        "Outfit_chest"
+      ]
     },
     "服装/部件/男/骑士/Male_Knight_Body_Cloth.glb": {
-      "male_mail.glb": "Outfit_chest"
+      "male_knight.glb": [
+        "Outfit_belt"
+      ],
+      "male_mail.glb": [
+        "Outfit_chest",
+        "Outfit_belt"
+      ]
+    },
+    "服装/部件/女/骑士/Female_Knight_Arms.glb": {
+      "female_knight.glb": [
+        "Outfit_hands"
+      ],
+      "female_mail.glb": [
+        "Outfit_hands"
+      ]
+    },
+    "服装/部件/男/骑士/Male_Knight_Arms.glb": {
+      "male_knight.glb": [
+        "Outfit_hands"
+      ],
+      "male_mail.glb": [
+        "Outfit_hands"
+      ]
+    },
+    "服装/部件/女/骑士/Female_Knight_Legs.glb": {
+      "female_knight.glb": [
+        "Outfit_legs"
+      ],
+      "female_mail.glb": [
+        "Outfit_legs"
+      ]
+    },
+    "服装/部件/男/骑士/Male_Knight_Legs_Armor.glb": {
+      "male_knight.glb": [
+        "Outfit_legs"
+      ],
+      "male_mail.glb": [
+        "Outfit_legs"
+      ]
+    },
+    "服装/部件/女/骑士/Female_Knight_Feet.glb": {
+      "female_knight.glb": [
+        "Outfit_feet"
+      ],
+      "female_mail.glb": [
+        "Outfit_feet"
+      ]
+    },
+    "服装/部件/男/骑士/Male_Knight_Feet_Armor.glb": {
+      "male_knight.glb": [
+        "Outfit_feet"
+      ],
+      "male_mail.glb": [
+        "Outfit_feet"
+      ]
+    },
+    "服装/部件/女/骑士/Female_Knight_Acc_Pauldrons_Round.glb": {
+      "female_knight.glb": [
+        "Outfit_shoulders_round"
+      ],
+      "female_mail.glb": [
+        "Outfit_shoulders"
+      ]
+    },
+    "服装/部件/男/骑士/Male_Knight_Acc_Pauldron_Round.glb": {
+      "male_knight.glb": [
+        "Outfit_shoulders_round"
+      ],
+      "male_mail.glb": [
+        "Outfit_shoulders"
+      ]
+    },
+    "服装/部件/女/骑士/Female_Knight_Acc_Pauldrons_Spike.glb": {
+      "female_knight.glb": [
+        "Outfit_shoulders_spike"
+      ]
+    },
+    "服装/部件/男/骑士/Male_Knight_Acc_Pauldron_Spike.glb": {
+      "male_knight.glb": [
+        "Outfit_shoulders_spike"
+      ]
+    },
+    "服装/部件/女/平民/Female_Peasant_Body.glb": {
+      "female_peasant.glb": [
+        "Outfit_chest"
+      ]
+    },
+    "服装/部件/男/平民/Male_Peasant_Body.glb": {
+      "male_peasant.glb": [
+        "Outfit_chest"
+      ]
+    },
+    "服装/部件/女/平民/Female_Peasant_Arms.glb": {
+      "female_peasant.glb": [
+        "Outfit_hands"
+      ]
+    },
+    "服装/部件/男/平民/Male_Peasant_Arms.glb": {
+      "male_peasant.glb": [
+        "Outfit_hands"
+      ]
+    },
+    "服装/部件/女/平民/Female_Peasant_Legs.glb": {
+      "female_peasant.glb": [
+        "Outfit_legs"
+      ]
+    },
+    "服装/部件/男/平民/Male_Peasant_Legs.glb": {
+      "male_peasant.glb": [
+        "Outfit_legs"
+      ]
+    },
+    "服装/部件/女/平民/Female_Peasant_Feet.glb": {
+      "female_peasant.glb": [
+        "Outfit_feet"
+      ]
+    },
+    "服装/部件/男/平民/Male_Peasant_Feet.glb": {
+      "male_peasant.glb": [
+        "Outfit_feet"
+      ]
+    },
+    "服装/部件/女/游侠/Female_Ranger_Head_Hood.glb": {
+      "female_ranger.glb": [
+        "Outfit_head"
+      ],
+      "female_mail.glb": [
+        "Outfit_head"
+      ]
+    },
+    "服装/部件/男/游侠/Male_Ranger_Head_Hood.glb": {
+      "male_ranger.glb": [
+        "Outfit_head"
+      ],
+      "male_mail.glb": [
+        "Outfit_head"
+      ]
+    },
+    "服装/部件/女/游侠/Female_Ranger_Body.glb": {
+      "female_ranger.glb": [
+        "Outfit_chest",
+        "Outfit_belt"
+      ]
+    },
+    "服装/部件/男/游侠/Male_Ranger_Body.glb": {
+      "male_ranger.glb": [
+        "Outfit_chest",
+        "Outfit_belt"
+      ]
+    },
+    "服装/部件/女/游侠/Female_Ranger_Arms.glb": {
+      "female_ranger.glb": [
+        "Outfit_hands"
+      ]
+    },
+    "服装/部件/男/游侠/Male_Ranger_Arms.glb": {
+      "male_ranger.glb": [
+        "Outfit_hands"
+      ]
+    },
+    "服装/部件/女/游侠/Female_Ranger_Legs.glb": {
+      "female_ranger.glb": [
+        "Outfit_legs"
+      ]
+    },
+    "服装/部件/男/游侠/Male_Ranger_Legs.glb": {
+      "male_ranger.glb": [
+        "Outfit_legs"
+      ]
+    },
+    "服装/部件/女/游侠/Female_Ranger_Feet.glb": {
+      "female_ranger.glb": [
+        "Outfit_feet"
+      ]
+    },
+    "服装/部件/男/游侠/Male_Ranger_Feet_Boots.glb": {
+      "male_ranger.glb": [
+        "Outfit_feet"
+      ]
+    },
+    "服装/部件/女/游侠/Female_Ranger_Acc_Pauldrons.glb": {
+      "female_ranger.glb": [
+        "Outfit_shoulders"
+      ]
+    },
+    "服装/部件/男/游侠/Male_Ranger_Acc_Pauldron.glb": {
+      "male_ranger.glb": [
+        "Outfit_shoulders"
+      ]
+    },
+    "服装/部件/女/法师/Female_Wizard_Body.glb": {
+      "female_wizard.glb": [
+        "Outfit_chest"
+      ]
+    },
+    "服装/部件/男/法师/Male_Wizard_Body.glb": {
+      "female_wizard.glb": [
+        "Outfit_belt"
+      ],
+      "male_wizard.glb": [
+        "Outfit_chest",
+        "Outfit_belt"
+      ]
+    },
+    "服装/部件/女/法师/Female_Wizard_Arms.glb": {
+      "female_wizard.glb": [
+        "Outfit_hands"
+      ]
+    },
+    "服装/部件/男/法师/Male_Wizard_Arms.glb": {
+      "male_wizard.glb": [
+        "Outfit_hands"
+      ]
+    },
+    "服装/部件/女/法师/Female_Wizard_Legs.glb": {
+      "female_wizard.glb": [
+        "Outfit_legs"
+      ]
+    },
+    "服装/部件/男/法师/Male_Wizard_Legs.glb": {
+      "male_wizard.glb": [
+        "Outfit_legs"
+      ]
+    },
+    "服装/部件/女/法师/Female_Wizard_Feet.glb": {
+      "female_wizard.glb": [
+        "Outfit_feet"
+      ]
+    },
+    "服装/部件/男/法师/Male_Wizard_Feet.glb": {
+      "male_wizard.glb": [
+        "Outfit_feet"
+      ]
+    },
+    "服装/部件/女/骑士/Female_Knight_Acc_Scarf.glb": {
+      "female_mail.glb": [
+        "Outfit_head"
+      ]
+    },
+    "服装/部件/男/骑士/Male_Knight_Acc_Scarf.glb": {
+      "male_mail.glb": [
+        "Outfit_head"
+      ]
     },
     ".material-work/wolf-guard/parts/wolf_guard_head.glb": {
-      "wolf_guard.glb": "Outfit_head"
+      "wolf_guard.glb": [
+        "Outfit_head"
+      ]
     },
     ".material-work/wolf-guard/parts/wolf_guard_chest.glb": {
-      "wolf_guard.glb": "Outfit_chest"
+      "wolf_guard.glb": [
+        "Outfit_chest"
+      ]
+    },
+    ".material-work/wolf-guard/parts/wolf_guard_shoulders.glb": {
+      "wolf_guard.glb": [
+        "Outfit_shoulders"
+      ]
+    },
+    ".material-work/wolf-guard/parts/wolf_guard_belt.glb": {
+      "wolf_guard.glb": [
+        "Outfit_belt"
+      ]
     },
     ".material-work/wolf-guard/parts/wolf_guard_hands.glb": {
-      "wolf_guard.glb": "Outfit_hands"
+      "wolf_guard.glb": [
+        "Outfit_hands"
+      ]
     },
     ".material-work/wolf-guard/parts/wolf_guard_legs.glb": {
-      "wolf_guard.glb": "Outfit_legs"
+      "wolf_guard.glb": [
+        "Outfit_legs"
+      ]
     },
     ".material-work/wolf-guard/parts/wolf_guard_feet.glb": {
-      "wolf_guard.glb": "Outfit_feet"
+      "wolf_guard.glb": [
+        "Outfit_feet"
+      ]
     }
   }
 }

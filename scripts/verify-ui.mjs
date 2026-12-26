@@ -99,6 +99,7 @@ try {
   await choose('箭雨');
   await choose('骑士');
   await ready();
+  assert.equal(await el('.gear-slots button').count(),9);
   await choose('神圣壁垒');
   await ready();
   await choose('少女');
@@ -116,6 +117,29 @@ try {
   await ready();
   assert.equal(await el('.timeline strong').textContent(),'持械待机');
   assert.equal(await el('.view-title strong').textContent(),'巡路短剑');
+  const wornName = slot => el('.gear-slots [aria-label="' + slot + '"] strong').textContent();
+  await click('[data-armor="wolf_guard"]');
+  await ready();
+  assert.equal(await wornName('肩部'),'银狼卫护肩');
+  assert.equal(await wornName('腰带'),'银狼卫腰带');
+  await choose('肩部');
+  await choose('卸下肩部');
+  await ready();
+  assert.equal(await wornName('肩部'),'未装备');
+  assert.equal(await wornName('胸部'),'银狼卫胸甲');
+  assert.equal(await wornName('腰带'),'银狼卫腰带');
+  await click('[data-item="mail_shoulders_2"]');
+  await choose('腰带');
+  await choose('卸下腰带');
+  await ready();
+  assert.equal(await wornName('腰带'),'未装备');
+  assert.equal(await wornName('腿部'),'银狼卫腿甲');
+  await click('[data-item="mail_belt_1"]');
+  await click('[data-suit="mil_adventurer_7"]');
+  await ready();
+  assert.equal(await wornName('肩部'),'戍卫护肩');
+  assert.equal(await wornName('腰带'),'行军腰带');
+  console.log('肩部和腰带可独立穿脱，切换五件军装保留搭配');
   await click('.action-grid button:nth-child(2)');
   await ready();
   await choose('法师');
@@ -145,12 +169,23 @@ try {
   const thumbnail = el('.asset-card .thumb img[src*="thumb/"]').first();
   await thumbnail.evaluate(image => image.decode());
   assert.equal(await thumbnail.evaluate(image => image.naturalWidth), 160);
+  // 未搜索时网格上方还有场景入口。先检查入口可见，再将首行对齐到滚动区，检查能否完整显示三行。
   const list = await el('.asset-list').boundingBox();
+  const shortcut = await el('.asset-list a[href="?preview=siege"]').boundingBox();
+  assert.ok(shortcut.y >= list.y && shortcut.y + shortcut.height <= list.y + list.height);
+  await el('.asset-grid').evaluate(grid => grid.scrollIntoView({ block:'start', behavior:'instant' }));
+  const first = await el('.asset-card').first().boundingBox();
   const ninth = await el('.asset-card').nth(8).boundingBox();
-  assert.ok(ninth.y + ninth.height <= list.y + list.height);
+  assert.ok(first.y >= list.y && ninth.y + ninth.height <= list.y + list.height);
   await el('.asset-list').evaluate(node => { node.scrollTop = 400; });
   await choose('下一页');
   await page.waitForFunction(() => document.querySelector('.asset-list').scrollTop === 0);
+  for (const [id,part] of [['mail_shoulders_2','Knight_Acc_Pauldron'],['mail_belt_1','Knight_Body_Cloth']]) {
+    await el('.search input').fill(id);
+    await el('.asset-card[title*="' + part + '"]').first().waitFor();
+    await ready();
+    assert.equal(await el('.asset-card').count(),2);
+  }
   await el('.search input').fill('灰脊狼');
   await el('.asset-card:has-text("灰脊狼")').waitFor();
   await ready();

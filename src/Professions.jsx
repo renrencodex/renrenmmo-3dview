@@ -55,10 +55,10 @@ function Workspace({ config, kind, state, update, choose, ...props }) {
           backgroundImage:'url("' + assetUrl('@preview/' + steel.icon) + '")' }}/>
         {showSteel ? '隐藏' : '预览'}{steel.name} · 制作材料
       </button>
-      {guard.length === 5 && <button className="steel-preview" data-armor="wolf_guard"
+      {guard.length === 7 && <button className="steel-preview" data-armor="wolf_guard"
         aria-pressed={guard.every(i => ids[i.slot] === i.id)}
         onClick={() => change({ gear:{ ...ids, ...Object.fromEntries(guard.map(i => [i.slot,i.id])) } })}>
-        银狼卫 · 战士锁甲 · 15 级
+        银狼卫 · 七件战士锁甲 · 15 级
       </button>}
       <details className="series-picker"><summary>六档职业散件 · 不限军衔</summary>
         <div className="tier-grid">{role.series.map((s,i) => <button key={s.id} data-series={s.id}

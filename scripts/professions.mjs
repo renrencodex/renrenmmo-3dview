@@ -26,7 +26,7 @@ export function mailParts(female) {
     `服装/部件/${base}/${type === 'Knight' ? '骑士' : '游侠'}/${name}_${type}_${id}.glb`;
   return {
     head: [part('Head_Hood','Ranger'), part('Acc_Scarf')],
-    chest: [part('Body_Cloth')], hands: [part('Arms')],
+    chest: [part('Body_Cloth')], belt: [part('Body_Cloth')], hands: [part('Arms')],
     legs: [part(female ? 'Legs' : 'Legs_Armor')], feet: [part(female ? 'Feet' : 'Feet_Armor')],
     shoulders: [part(female ? 'Acc_Pauldrons_Round' : 'Acc_Pauldron_Round')],
   };
