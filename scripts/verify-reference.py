@@ -89,6 +89,7 @@ def equipment(game):
     for row in worn:
         item = by_id[row[1]]
         if item.get('set'):
+            check(('不计套装件数' in row[8]) == (item['countsForSet'] is False), '套装计数说明不符 ' + row[1])
             check(row[8].endswith(f"{item['requiredLevel']} 级 · {item['rank']}") and
                   (not item.get('style') or row[8].startswith(item['style'] + ' · ')), '军衔或配色不符 ' + row[1])
     harvest = json.loads((game / 'packages/client/public/models/mining-manifest.json').read_bytes())

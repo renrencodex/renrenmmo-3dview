@@ -9,7 +9,7 @@ const numbers = (value, n) => value?.length === n && Array.isArray(value) && val
 // 不接受清单指定的 URL、任意文件或越职业的初始搭配。
 export function validateEquipment(data) {
   const check = (ok, key) => { if (!ok) throw Error('职业装配数据错误 ' + key); };
-  check(data.version === 2 && data.items.length === 429 && data.bodies.length === 6 && data.classes.length === 4, '清单');
+  check(data.version === 2 && data.items.length === 565 && data.bodies.length === 6 && data.classes.length === 4, '清单');
   check(data.steel?.file === 'item_refined_iron.glb' && data.steel.icon === 'advanced-items.webp' &&
     numbers(data.steel.tint,3) && data.steel.id === 'military_steel', '军用钢锭');
   const files = new Set(equipmentFiles);
@@ -31,13 +31,14 @@ export function validateEquipment(data) {
     if (guard) check(armor.includes(slot) && id === 'wolf_guard_' + slot && item.material === 'mail' &&
       classes.length === 1 && classes[0] === 'adventurer' && icon.file === id + '.webp', id);
     if (armor.includes(slot)) {
+      if (item.set) check(item.countsForSet === suitSlots.includes(slot), id);
       for (const sex of ['male','female']) {
         const ref = worn[sex];
         const part = slot === 'shoulders' && item.material === 'plate'
           ? (item.tier >= 2 ? 'shoulders_spike' : 'shoulders_round') : slot;
         check(known(ref.file) && (guard ? ref.file === 'wolf_guard.glb' : ref.file.startsWith(sex + '_')) &&
           ref.parts.length === 1 && ref.parts[0] === 'Outfit_' + part && Array.isArray(ref.covers), id);
-        if (slot === 'shoulders' || slot === 'belt') check(ref.covers.length === 0 && !item.set && !item.series, id);
+        if (slot === 'shoulders' || slot === 'belt') check(ref.covers.length === 0 && item.set !== 'scavenger', id);
       }
     } else {
       check(known(file) && file.startsWith('item_') && (slot === 'offHand' ? item.kind === 'shield' :
@@ -53,11 +54,11 @@ export function validateEquipment(data) {
     const allowed = (id, slot) => ids.get(id)?.slot === slot && ids.get(id).classes.includes(role);
     check(group?.sets.length === 7 && group.series.length === 6 &&
       group.start.every((id,i) => allowed(id, i ? 'offHand' : 'mainHand')) &&
-      group.series.every(series => suitSlots.every(slot => allowed(series.items[slot], slot) &&
+      group.series.every(series => Object.keys(series.items).length === armor.length && armor.every(slot => allowed(series.items[slot], slot) &&
         ids.get(series.items[slot]).series === series.id && !ids.get(series.items[slot]).set)) &&
       group.sets.every((set,i) => set.tier === i+1 && set.id === 'mil_' + role + '_' + set.tier &&
         Number.isInteger(set.requiredRank) && set.requiredRank >= 0 && set.requiredRank <= 15 &&
-        typeof set.rank === 'string' && set.rank && suitSlots.every(slot => {
+        typeof set.rank === 'string' && set.rank && Object.keys(set.items).length === armor.length && armor.every(slot => {
           const item = ids.get(set.items[slot]);
           return allowed(set.items[slot], slot) && item.set === set.id && item.tier === set.tier &&
             !item.series && item.rank === set.rank && item.requiredRank === set.requiredRank &&

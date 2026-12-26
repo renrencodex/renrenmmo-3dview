@@ -114,7 +114,7 @@ export function dressProfession(models, body, gear, action, steel) {
       root.add(group);
     }
     const mantle = gear.chest?.id === 'wolf_guard_chest' ? WolfMantle.bind(root) : undefined;
-    const uniforms = armor.filter(item => item.style).sort((a,b) => b.tier - a.tier);
+    const uniforms = armor.filter(item => item.style && item.countsForSet).sort((a,b) => b.tier - a.tier);
     const second = uniforms[1];
     if (second && MILITARY_STYLES[second.tier - 1].glow.layers) {
       glow = new MilitaryGlow(root, { set:second.set, tier:second.tier,

@@ -89,7 +89,7 @@ async function dress(look, steel) {
 }
 
 preview('从游戏物品 ID 恢复职业搭配，拒绝跨职业装备、道具、路径和失效动作', () => {
-  assert.deepEqual(equipment.classes.map(c => equipment.items.filter(i => i.classes.includes(c.id)).length),[120,113,98,113]);
+  assert.deepEqual(equipment.classes.map(c => equipment.items.filter(i => i.classes.includes(c.id)).length),[154,147,132,147]);
   assert.deepEqual(equipment.items.filter(i => i.classes.length > 1).map(i => i.id),
     ['scavenger_head','scavenger_chest','scavenger_hands','scavenger_legs','scavenger_feet']);
   const query = new URLSearchParams('kind=bow&sex=female&tier=7&skill=flurry&chest=plate_chest_2&legs=../legs');
@@ -311,7 +311,7 @@ preview('四职业六体型、完整套装和全部技能能往返定位，蒙�
   assert.equal(combinations,24);
 });
 
-preview('逐件装配 429 件装备，核对男女部件、图标、挂点及共用外观的独立物品', async () => {
+preview('逐件装配 565 件装备，核对男女部件、图标、挂点及共用外观的独立物品', async () => {
   const seen = new Set(), grips = new Map();
   for (const kind of Object.keys(classIds)) {
     const initial = professionLook(config,kind);
@@ -319,6 +319,7 @@ preview('逐件装配 429 件装备，核对男女部件、图标、挂点及共
     assert.equal(initial.role.series.length, 6);
     for (const set of [...initial.role.sets, ...initial.role.series]) {
       const look = professionLook(config,kind,{gear:set.items});
+      assert.equal(Object.keys(set.items).length,7);
       for (const [slot,id] of Object.entries(set.items)) assert.equal(look.ids[slot],id);
     }
     for (const item of initial.items) {
@@ -341,7 +342,7 @@ preview('逐件装配 429 件装备，核对男女部件、图标、挂点及共
       seen.add(item.id);
     }
   }
-  assert.equal(seen.size,429);
+  assert.equal(seen.size,565);
 });
 
 const humanDir = 'generated/animations/Human/';
@@ -441,14 +442,21 @@ preview('军衔套装分档试穿，散件没有光环，大元帅金粒、肩�
     const plain = await dress(professionLook(config,kind,{ gear:role.series.at(-1).items }));
     assert.equal(plain.root.children.some(c => c.name.startsWith('set_glow_')),false);
     plain.dispose();
+    const { shoulders, belt, head } = role.sets.at(-1).items;
+    const partial = await dress(professionLook(config,kind,{ gear:{ shoulders, belt, head } }));
+    assert.equal(partial.root.children.some(c => c.name.startsWith('set_glow_')),false);
+    partial.dispose();
     for (const set of role.sets) {
       const look = professionLook(config,kind,{ gear:set.items });
       const model = await dress(look,equipment.steel);
       assert.ok(model.root.getObjectByName('military_steel'));
       const glow = model.root.getObjectByName('set_glow_' + set.id);
       assert.equal(!!glow,set.tier > 1);
-      const chest = model.root.getObjectByName(set.items.chest);
-      assert.ok(chest.children.some(c => c.material?.userData?.militaryTier === set.tier));
+      for (const slot of ['chest','shoulders','belt']) {
+        const part = model.root.getObjectByName(set.items[slot]);
+        assert.ok(part.children.some(c => c.material?.userData?.militaryTier === set.tier));
+        assert.equal(look.gear[slot].countsForSet,slot === 'chest');
+      }
       if (set.tier === 7) {
         assert.equal(set.rank, '大元帅');
         assert.equal(look.gear.chest.style,'黑金');

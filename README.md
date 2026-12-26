@@ -542,7 +542,7 @@ npm run extend:pack
 | 命令 | 输入与输出 |
 | --- | --- |
 | `npm run extend:verify` | 检查扩展清单和三组文件，详见[制作和更新扩展包](#制作和更新扩展包)。 |
-| `npm run verify:ui` | 需要完整预览包和 Playwright Chromium。在运行中的 4173 服务上检查护肩和腰带的独立穿脱与搜索、切换五件军装时保留搭配、动作、职业切换、手机布局、音频和控制台。手机横屏先检查场景入口，再将素材网格首行滚到顶部，核对三行卡片完整可见。可用 `npm run verify:ui -- http://127.0.0.1:4187/` 指定测试服务。 |
+| `npm run verify:ui` | 需要完整预览包和 Playwright Chromium。在运行中的 4173 服务上检查护肩和腰带的独立穿脱与搜索、切换职业系列和军装时试穿七件、动作、职业切换、手机布局、音频和控制台。手机横屏先检查场景入口，再将素材网格首行滚到顶部，核对三行卡片完整可见。可用 `npm run verify:ui -- http://127.0.0.1:4187/` 指定测试服务。 |
 | `npm run generate:staff` | 根据六种体型的骨架、施法关键帧和法杖几何，生成 [Staff](generated/animations/Staff/) 下的六份动作 GLB、三款法杖和清单。 |
 | `npm run generate:axe` | 读取六种体型和素材库中的配套道具，生成 [TwoHandAxe](generated/animations/TwoHandAxe/) 下的六份动作 GLB 和清单。 |
 | `npm run generate:preview -- /游戏仓库绝对路径` | 从游戏导入职业装配表、成品模型、图标、挂点和预览贴图。导出顺序见[四职业预览](#四职业预览)。 |
@@ -567,16 +567,16 @@ npm run extend:pack
 
 `src/lib/professionPose.ts` 提供手持副本挂点 `BowRelease`、各动作松弦时刻及飞行时长，随职业动作同步到游戏。修改后按照下文重建、导入预览并核对摘要。
 
-[职业装备](http://localhost:4173/?view=professions)按职业独立记住体型、装备、动作、播放进度与视角。首次进入穿一阶职业散件并拿上初始装备。选择军衔套装或职业散件系列只改变头、胸、手、腿、足五件防具。肩部、腰带、主手和副手分别更换或卸下。右侧「换装」按物品 ID 展示图标、名称、品质、等级和军衔要求。图鉴可自由预览任意军衔。选择其他武器后，动作列表会随之更新。
+[职业装备](http://localhost:4173/?view=professions)按职业独立记住体型、装备、动作、播放进度与视角。首次进入穿一阶职业散件并拿上初始装备。选择军衔套装或职业散件系列可以一次试穿七件防具，保留原有主手和副手。护肩和腰带也能独立更换或卸下。右侧「换装」按物品 ID 展示图标、名称、品质、等级和军衔要求。图鉴可自由预览任意军衔。选择其他武器后，动作列表会随之更新。
 
 | 职业 | 游戏 ID | 初始搭配 | 可试穿 |
 | --- | --- | --- | ---: |
-| [战士](http://localhost:4173/?view=professions&kind=mail) | `adventurer` | 拓荒者锁甲、巡路短剑 | 120 |
-| [骑士](http://localhost:4173/?view=professions&kind=shield) | `knight` | 见习骑士板甲、见习佩剑、橡木圆盾 | 113 |
-| [法师](http://localhost:4173/?view=professions&kind=staff) | `mage` | 初星布甲、初星法杖 | 98 |
-| [游侠](http://localhost:4173/?view=professions&kind=bow) | `archer` | 林地猎人皮甲、白蜡短弓、箭袋 | 113 |
+| [战士](http://localhost:4173/?view=professions&kind=mail) | `adventurer` | 拓荒者锁甲、巡路短剑 | 154 |
+| [骑士](http://localhost:4173/?view=professions&kind=shield) | `knight` | 见习骑士板甲、见习佩剑、橡木圆盾 | 147 |
+| [法师](http://localhost:4173/?view=professions&kind=staff) | `mage` | 初星布甲、初星法杖 | 132 |
+| [游侠](http://localhost:4173/?view=professions&kind=bow) | `archer` | 林地猎人皮甲、白蜡短弓、箭袋 | 147 |
 
-[试穿女法师护肩与腰带](http://localhost:4173/?view=professions&kind=staff&body=Regular_Female&shoulders=cloth_shoulders_4&belt=cloth_belt_4)。每种材质提供 1、5、15 级护肩和腰带。布甲借用游侠肩甲，女法师使用按体型适配的男款腰带。皮甲和布甲按原始节点拆分衣身与腰带，锁甲按内衬连通片分出腰带和扣环，板甲腰带取自同一内衬并调整尺寸。
+[试穿女法师护肩与腰带](http://localhost:4173/?view=professions&kind=staff&body=Regular_Female&shoulders=cloth_shoulders_4&belt=cloth_belt_4)。每种材质提供 1、5、15、20、25、30 级常规款，还有六阶职业散件、七档军装和[巨龙传奇款](http://localhost:4173/?view=professions&kind=staff&body=Regular_Female&shoulders=dragon_cloth_shoulders&belt=dragon_cloth_belt)。布甲借用游侠肩甲，女法师使用按体型适配的男款腰带。皮甲和布甲按原始节点拆分衣身与腰带，锁甲按内衬连通片分出腰带和扣环，板甲腰带取自同一内衬并调整尺寸。
 
 `scripts/outfit-catalog.json` 维护来源、款式及染色，`scripts/outfit-parts.mjs` 维护拆分与贴合，锁甲来源见 `scripts/professions.mjs`。在游戏中按顺序运行 `build-outfits.mjs`、`build-professions.mjs` 和 `build-wolf-guard.mjs`，再按下文导出装配表并导入。原件可能在同一款式下生成胸部和腰带两个节点，搜索索引须保留完整的节点列表。刷新对照表后运行 `npm run generate:labels`，再用 `node --test test/outfit-parts.test.js test/profession-preview.test.js test/material-api.test.js` 核对。
 
@@ -584,11 +584,11 @@ npm run extend:pack
 
 确认稿在 `generated/wolf-guard/male_wolf_guard.glb`。`scripts/wolf-guard.mjs` 统一调整战盔、护颏和全身甲片的贴合度，并生成披风形态键。[提剑跑动时](http://127.0.0.1:4173/?view=professions&kind=mail&body=Regular_Male&head=wolf_guard_head&shoulders=wolf_guard_shoulders&chest=wolf_guard_chest&hands=wolf_guard_hands&belt=wolf_guard_belt&legs=wolf_guard_legs&feet=wolf_guard_feet&mainHand=blade_4&skill=Blade_1H_Run)，`src/lib/wolfMantle.ts` 按步态控制披风的后扬、波纹和左右摆动。[双手斧跳起竖劈](http://127.0.0.1:4173/?view=professions&kind=mail&body=Regular_Male&head=wolf_guard_head&shoulders=wolf_guard_shoulders&chest=wolf_guard_chest&hands=wolf_guard_hands&belt=wolf_guard_belt&legs=wolf_guard_legs&feet=wolf_guard_feet&mainHand=axe_4&skill=Axe_2H_JumpChop)时，披风在起跳前开始向后展开，收腿时让开后靴，下劈后逐渐收回。可暂停并拖动时间轴到 0.60 至 0.70 秒，从侧面观察。游戏的普通跳跃沿用同一脚本，按起跳、腾空和落地三段播放。运行 `npm run generate:wolf-guard` 在 `.material-work/wolf-guard/parts/` 写出七件全精度模型，使用 `-- --check` 逐件核对。游戏通过 `tools/models/build-wolf-guard.mjs` 复用同一分件规则，压缩网格、贴图并从模型生成七枚图标。游戏导出图鉴清单后按下文更新预览包。详见[新增素材记录](新增素材记录.md)。
 
-每个职业可试穿六种体型、六阶职业散件和七套军装。四职业共用五件拾荒者防具，去重后共 429 件装备。[军用钢锭](游戏素材对照表.md#背包道具)可以单独开关，不占用装备位。复制的链接包含当前职业、体型、动作和各槽位的物品 ID。原有的性别、弓阶位和技能参数仍可用，例如[女游侠使用裂隙追风弓连射](http://localhost:4173/?view=professions&kind=bow&sex=female&tier=7&skill=flurry)。旧版战士持物示例对应游戏同类装备，原始动作道具仍在人物搭配里预览。关联音效打开后需手动试听。
+每个职业可试穿六种体型、六阶职业散件和七套军装。四职业共用五件拾荒者防具，去重后共 565 件装备，含四职业的 20、25、30 级普通护肩与腰带和巨龙专属传奇款。[军用钢锭](游戏素材对照表.md#背包道具)可以单独开关，不占用装备位。复制的链接包含当前职业、体型、动作和各槽位的物品 ID。原有的性别、弓阶位和技能参数仍可用，例如[女游侠使用裂隙追风弓连射](http://localhost:4173/?view=professions&kind=bow&sex=female&tier=7&skill=flurry)。旧版战士持物示例对应游戏同类装备，原始动作道具仍在人物搭配里预览。关联音效打开后需手动试听。
 
 游戏离线导出使用已安装的 pnpm 工作区依赖和 `tools/models` 依赖。装备快照由游戏的物品、职业、套装、图标和穿戴逻辑生成。图鉴核对发布文件摘要，按固定白名单把 64 个职业模型和材料模型、32 个静态发型、1 个黄铜烛台、35 张图标和 `equipment.json` 写入本机 `material-store-extend/game-preview/`。预览服务不挂载游戏目录。缺少完整包时仍可自由搭配原始人物与服装，普通手持只提供有挂点数据的装备。
 
-军装的底色、镶边、图标滤镜和钢锭颜色由 `src/lib/militaryStyles.ts` 维护。`militaryFabric.ts` 按部位在蒙皮前生成织纹与肩章，`militaryGlow.ts` 按第二高军装档位展示边缘、粒子与光环。七档依次为铁灰、青铜、银蓝、紫银、赤金、白金、黑金。大元帅五件可见金粒和双环，换成散件即取消相应光效。
+军装的底色、镶边、图标滤镜和钢锭颜色由 `src/lib/militaryStyles.ts` 维护。`militaryFabric.ts` 按部位在蒙皮前生成织纹与肩章，图鉴按游戏导出的 `countsForSet` 标记只计算头、胸、手、腿、足，`militaryGlow.ts` 按这五个部位中的第二高军装档位展示边缘、粒子与光环。七档依次为铁灰、青铜、银蓝、紫银、赤金、白金、黑金。大元帅的五个计件部位穿齐后可见金粒和双环，单独换掉护肩或腰带仍保留原有光效。
 
 设置 `GAME` 为游戏仓库的绝对路径。在图鉴根目录执行下列步骤。修改军装先导入共用材料代码，修改模型或接缝先重建职业素材。仅改物品数值时可从导出装备快照开始。预览包替换后，已运行的本地服务需重新扫描目录或重启，避免沿用旧文件索引。
 

@@ -46,7 +46,7 @@ function Workspace({ config, kind, state, update, choose, ...props }) {
       <h3>体型 <small>{role.name} · {items.length} 件装备</small></h3>
       <div className="skill-grid body-grid">{config.characters.map(c => <button key={c.id}
         aria-pressed={body.id === c.id} onClick={() => change({ body:c.id })}>{c.label}</button>)}</div>
-      <h3>军衔套装 <small>可预览全部七档</small></h3>
+      <h3>军衔套装 <small>每档七件，护肩和腰带不计套装件数</small></h3>
       <div className="tier-grid military-grid">{role.sets.map(s => <button key={s.id} aria-pressed={s === set}
         data-suit={s.id} onClick={() => change({ gear:{ ...ids, ...s.items } })}>
         <small>{s.rank} · {s.requiredLevel} 级</small> {s.name}</button>)}</div>
