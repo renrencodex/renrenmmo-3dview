@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { helmetFrame } from './lib/armorFocus.ts';
 import { assetUrl } from './lib/assets.js';
 import { dressProfession, modelPaths } from './lib/professionModel.js';
 import { read, save } from './lib/workspace.js';
@@ -40,11 +41,32 @@ function frame(ctx, zoom = false) {
   controls.update();
 }
 
+// 用当前角色头骨跟随动作。进入特写时记下全身视角，旋转、平移和滚轮仍由原控件处理。
+function trackHelmet(ctx) {
+  const { head, model, camera, controls } = ctx;
+  if (!head || !model) return;
+  const span = helmetFrame(model.root, head.point);
+  if (!span) return;
+  const distance = span / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * Math.min(1, camera.aspect));
+  const offset = head.offset.subVectors(camera.position, controls.target);
+  if (head.distance) {
+    controls.target.add(head.point).sub(head.last);
+    offset.multiplyScalar(distance / head.distance);
+  } else {
+    controls.target.copy(head.point);
+    offset.setLength(distance);
+  }
+  head.last.copy(head.point);
+  head.distance = distance;
+  camera.position.copy(controls.target).add(offset);
+}
+
 export default function ProfessionStage({ kind, body, gear, action, playback, steel }) {
   const canvas = useRef(null);
   const context = useRef(null);
   const options = useRef(playback);
   options.current = playback;
+  const [closeUp, setCloseUp] = useState(false);
   const [busy,setBusy] = useState(true);
   const [distant,setDistant] = useState(false);
   const [lodNote,setLodNote] = useState('');
@@ -59,6 +81,7 @@ export default function ProfessionStage({ kind, body, gear, action, playback, st
   const skill = action.id;
   const gearKey = Object.values(gear).map(item => item.id).join('/');
   useEffect(() => {
+    setCloseUp(false);
     const el = canvas.current;
     let renderer;
     try { renderer = new THREE.WebGLRenderer({ canvas:el, alpha:true, antialias:true }); }
@@ -110,6 +133,7 @@ export default function ProfessionStage({ kind, body, gear, action, playback, st
         const note = ctx.model.previewLod(showLod.current);
         if (note !== ctx.lodNote) { ctx.lodNote = note; setLodNote(note); }
       }
+      trackHelmet(ctx);
       controls.update();
       renderer.render(scene,camera);
     });
@@ -167,6 +191,33 @@ export default function ProfessionStage({ kind, body, gear, action, playback, st
     return () => { active = false; };
   }, [body,gearKey,skill,attempt,steel]);
 
+  function inspect(enabled) {
+    const ctx = context.current;
+    if (!ctx || enabled === !!ctx.head) return;
+    const { camera, controls } = ctx;
+    if (enabled) {
+      rememberCamera(ctx);
+      ctx.head = {
+        home:camera.position.clone(), target:controls.target.clone(),
+        last:new THREE.Vector3(), point:new THREE.Vector3(), offset:new THREE.Vector3(), distance:0,
+      };
+      // 只记住进特写前的视角，重进图鉴时不会误用上一件头盔的镜头。
+      ctx.cameraKey = null;
+      trackHelmet(ctx);
+    } else {
+      camera.position.copy(ctx.head.home);
+      controls.target.copy(ctx.head.target);
+      ctx.cameraKey = cameraKey;
+      ctx.head = null;
+    }
+    controls.update();
+    setCloseUp(enabled);
+  }
+  function preset(detail) {
+    inspect(false);
+    frame(context.current,detail);
+    rememberCamera(context.current);
+  }
   function seek(time) {
     const ctx = context.current;
     if (!ctx) return;
@@ -188,7 +239,12 @@ export default function ProfessionStage({ kind, body, gear, action, playback, st
       {error ? <div className="stage-error">{error}<button onClick={() => retry(attempt+1)}>重试</button></div>
         : busy && <div className="stage-loading">正在装配模型…</div>}
       <div className="stage-hint">拖动旋转 · 滚轮缩放 · 右键平移</div>
-      <StageTools context={context} reset={() => frame(context.current)} detail={() => frame(context.current,true)}>
+      <StageTools context={context} reset={() => preset(false)} detail={() => preset(true)}>
+        <button disabled={busy || !!error} aria-pressed={closeUp} onClick={event => {
+          inspect(!closeUp);
+          const menu = event.currentTarget.closest('details');
+          if (menu) menu.open = false;
+        }}>头部特写</button>
         <button aria-pressed={distant} onClick={() => setDistant(!distant)}>远景网格</button>
         {distant && <small aria-live="polite">{lodNote}</small>}
       </StageTools>

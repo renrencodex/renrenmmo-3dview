@@ -503,7 +503,7 @@ python scripts/audio/preview.py
 
 ### 游戏模型基准
 
-`generated/game-baseline.json` 按游戏相对路径记录当前使用的 206 份 GLB 和 10 份旧路径兼容 GLB。前者包含 12 份本地持械动作。兼容模型仅查摘要。32 份静态发型、黄铜烛台和 27 份采集相关成品由扩展包提供，进入「素材浏览」打开相应素材的「详情」，切换「原始素材」和「游戏成品」。没有对应成品时保留原素材预览。五个盾牌的完整精度握点保存在 `generated/shield-grips.json`。
+`generated/game-baseline.json` 按游戏相对路径记录当前使用的 312 份 GLB 和 10 份旧路径兼容 GLB。前者包含 12 份本地持械动作。兼容模型仅查摘要。32 份静态发型、黄铜烛台和 27 份采集相关成品由扩展包提供，进入「素材浏览」打开相应素材的「详情」，切换「原始素材」和「游戏成品」。没有对应成品时保留原素材预览。五个盾牌的完整精度握点保存在 `generated/shield-grips.json`。
 
 在图鉴根目录执行日常核对。需要基础库、游戏的持械动作包、职业装配快照和对应的图鉴扩展包。先在游戏仓库根目录用 `npm --prefix tools/models install --no-package-lock` 安装模型工具依赖。最后一步在原始工程齐全的制作机执行，重建当前使用的全部游戏模型并逐字节比对。
 
@@ -555,11 +555,65 @@ npm run extend:pack
 
 ### 对照人物远景网格
 
-在「职业装备」打开「视角与显示设置」，点「远景网格」可查看身体与护甲简化前后的面数。暂停动作后切换可以对照同一姿势，换装、换武器或切换体型仍会按当前装配重新计算。图鉴手动开启便于放大检查，游戏中只有流畅档和自动降档下的非重点远景玩家会自动切换。
+在「职业装备」打开「视角与显示设置」，点「远景网格」可查看身体与护甲简化前后的面数。暂停动作后切换可以对照同一姿势，换装、换武器或切换体型仍会按当前装配重新计算。图鉴手动开启便于放大检查，游戏中只有流畅档和自动降档下的非重点远景玩家会自动切换。量化防具在图鉴逐件简化，在游戏合批后仍按同样的分件边界简化。合并网格超过 65,535 个顶点时，游戏保留 32 位索引。精修防具在各自的量化框中简化，头盔相对误差上限为 0.003，其余六件为 0.004。识别时保留 `Outfit_head` 等七个部位名称。游戏近看和图鉴默认预览都使用完整网格。
 
 `src/lib/professionLod.js` 按游戏顺序合并已补齐接缝的可见皮肤分区，和服装共用 `src/lib/playerLod.ts`、`playerLodWorker.ts`、`playerLodSimplify.ts`。后台使用 meshoptimizer 1.1.1，许可见 [meshoptimizer](public/licenses/meshoptimizer.txt)。只计算新的三角形索引，保留原顶点、关节、材质、动作和装备挂点。原始模型、成品 GLB 与扩展清单格式保持不变。
 
 修改规则时在游戏仓库运行 `node tools/models/import-player-lod.mjs`，再次加 `--check` 复核。基础库单独存放时设置 `MATERIAL_ROOT` 为基础库路径、`MATERIAL_VIEWER` 为图鉴仓库路径。图鉴运行 `npm run generate:preview -- /游戏仓库绝对路径 --check` 与 `node --test test/profession-preview.test.js`。同步版本的游戏客户端和图鉴应锁定相同版本的 meshoptimizer。
+
+### 男女职业装和军装
+
+进入「职业装备」，展开「六档职业散件」或直接选择军衔套装。可在常规和健壮体型间切换，分别查看成年男款与女款。在「换装」中选中「肩部」或「腰带」后可单独卸下。部分冠饰保留发型，封闭盔面会隐藏脸部。选择「少年」时沿用基础库的原版分件。
+
+| 职业 | 职业装 | 军装 | 女靴跟高 |
+| --- | --- | --- | --- |
+| 战士 | CW1 至 CW6 | MW1 至 MW7 | 4 厘米 |
+| 骑士 | CK1 至 CK6 | MK1 至 MK7 | 5 厘米 |
+| 法师 | CM1 至 CM6 | MM1 至 MM7 | 6 厘米 |
+| 游侠 | CR1 至 CR6 | MR1 至 MR7 | 3 厘米 |
+
+本地服务启动后，可直接试穿[霜语女款](http://localhost:4173/?view=professions&kind=staff&body=Regular_Female&head=frostwhisper_head&chest=frostwhisper_chest&shoulders=frostwhisper_shoulders&hands=frostwhisper_hands&belt=frostwhisper_belt&legs=frostwhisper_legs&feet=frostwhisper_feet)和[大元帅·逐日女款](http://localhost:4173/?view=professions&kind=bow&body=Regular_Female&head=mil_archer_7_head&chest=mil_archer_7_chest&shoulders=mil_archer_7_shoulders&hands=mil_archer_7_hands&belt=mil_archer_7_belt&legs=mil_archer_7_legs&feet=mil_archer_7_feet)。
+
+[按 ID 查 364 件防具](游戏素材对照表.md#成年防具)或[打开 Excel 筛选表](游戏素材对照表.xlsx)。每个款号对应男、女两份制作文件，后缀分别为 `M` 和 `F`。例如 `scripts/armor/plans/CM2F.json` 记录霜语女款的原画位置、摘要、颜色、剪裁、模型节点和物品对应关系。头盔、胸甲、护肩、手套、腰带、腿甲和靴子各有独立蒙皮。原图和 `.blend` 工程单独归档。
+
+在图鉴「职业装备」的「视角与显示设置」中选「头部特写」可跟随动作看盔体，仍可旋转、平移和缩放。关闭特写会回到进入前的全身视角。可试穿[大元帅·圣裁](http://localhost:4173/?view=professions&kind=shield&body=Regular_Female&head=mil_knight_7_head&chest=mil_knight_7_chest&shoulders=mil_knight_7_shoulders&hands=mil_knight_7_hands&belt=mil_knight_7_belt&legs=mil_knight_7_legs&feet=mil_knight_7_feet)。游戏的背包和军衔套装窗口也可选「近看」。
+
+精修版离线试穿默认显示头部。按 H 切换头部与全身，按 V 对照同款初版与精修版。选择「单看头饰」并打开「素模」，可检查冠脊、透孔、颊片、后颈、兜帽缝边与耳饰的实际轮廓。按 P 或点「看单件」可独立转动任一防具，此时按数字键 1 至 7 切换部位。图录的「四职业短片」提供 36 秒新旧头饰对照，点职业可跳到相应片段，点「看模型」打开实时对照。「头部特写」和「初版对照」分别提供男女款与前后版本的三角度渲染。在「全部套装」中切换男、女款头饰，可按编号查看 104 张 768 × 768 的透明底渲染。归档中 `角色试装/` 有八个分组工程，使用相对路径链接 `Blender/` 中的单款。切换到所需场景后，在大纲视图选择男款或女款的正面、斜侧特写相机，按 Ctrl 加小键盘 0 设为当前相机。
+
+`head.py` 与各职业头饰脚本负责盔体和冠饰。`nape.py` 负责后颈与背面装饰，`surfacing.py` 生成十二种表面纹样及材质数据。七个部件的细节随同一个物品节点装卸。面罩闭合时同时隐藏脸、眉毛和发型，露面的款式按制作参数保留头发或只露出五官。成品用相同的三角面，游戏版另对位置与法向量量化。更改生成脚本清单、纹样或原图时同步核对 `registry.mjs`、`forge.py`、`from-blend.py` 和游戏的 `armor-pack.mjs`。
+
+在图鉴仓库根目录执行下列命令。初次构建需要完整的「人人大陆·全52套男女防具」目录、Blender 5.3.1、基础库和游戏现有的常规及健壮女性身体。原图根目录的两级分类为职业装或军装、职业，下一层为套名。无需将画稿复制到素材库。
+
+```bash
+VIEWER="$PWD"
+GAME=/path/to/renrenmmo
+ART=/path/to/人人大陆·全52套男女防具
+export BLENDER_BIN=/path/to/blender
+npm run generate:armor -- --game "$GAME" --art "$ART"
+npm run generate:armor -- --game "$GAME" --art "$ART" --check
+(cd "$GAME" && MATERIAL_VIEWER="$VIEWER" node tools/models/build-armor.mjs)
+(cd "$GAME" && MATERIAL_VIEWER="$VIEWER" node tools/models/build-armor.mjs --check)
+(cd "$GAME" && MATERIAL_VIEWER="$VIEWER" node tools/models/import-player-lod.mjs)
+(cd "$GAME" && MATERIAL_VIEWER="$VIEWER" node tools/models/import-player-lod.mjs --check)
+```
+
+生成器在 `.material-work/armor-v1/` 以 SHA-256 为文件名保存 104 份原始蒙皮和两款成年女性身体。精修版每份防具保留两张嵌入式原图、1152 × 1024 的纹样图、288 × 256 的线性材质图和 65 骨的绑定。游戏压缩、导出装配表后，按下文同步预览。游戏生成器同步 `src/lib/armorMotion.ts` 和 `src/lib/armorFocus.ts`，分别修正外部动作的落脚高度和计算头饰的取景范围。图鉴按 `server/armor-files.js` 和 `server/preview-files.js` 的文件白名单读取压缩版模型与图标。工作库、原图和 Blender 工程均不通过素材接口提供。
+
+日常重建对照 `generated/armor-v1.json` 验收。原图、版型或骨架有意变动时，先核对七部位及前侧背面的效果，再在制作机加 `--record` 登记。变动的源文件也需同步更新制作文件中的尺寸、原图采样位置和摘要。游戏基准单独按[游戏模型基准](#游戏模型基准)核对。没有原画的设备可以使用已校验的工作库和 `--check`，此时省略 `--art`，只核对配方、原始人物和工作库。
+
+可在独立目录重做某一件工程。下例生成霜语女款，目录应为空。
+
+```bash
+"$BLENDER_BIN" --background --factory-startup --disable-autoexec --python-exit-code 1 --python scripts/armor/forge.py -- "$ART" /path/to/blend-output /path/to/raw-output CM2F
+```
+
+要检查已经保存的单款文件，请在游戏仓库执行下列命令。工具调用本库的 `scripts/armor/from-blend.py`，在隔离的 Blender 后台进程读取骨架、七个部位、蒙皮与嵌入的四张贴图。检查不会写入两仓的产物。
+
+```bash
+(cd "$GAME" && MATERIAL_VIEWER="$VIEWER" node tools/models/armor-from-blend.mjs --check --archive /path/to/人人大陆·防具3D精修版)
+```
+
+可在编辑模式调整单款副本的网格、UV、装饰顶点色或权重。仅试改模式可读取初版双图工程。用 `--key CM2F --blend /path/to/试改副本.blend --output /path/to/新目录` 取代上例的 `--check --archive` 参数，会在新目录生成独立的制作源、试穿模型、游戏压缩模型和转换记录。可在归档的「试改对照」中载入试穿版或客户端版 GLB。要正式采用试改结果，先将变更写回可重建的制作规则，再从原图重建和验收。
 
 ### 装配与同步
 
@@ -576,9 +630,9 @@ npm run extend:pack
 | [法师](http://localhost:4173/?view=professions&kind=staff) | `mage` | 初星布甲、初星法杖 | 132 |
 | [游侠](http://localhost:4173/?view=professions&kind=bow) | `archer` | 林地猎人皮甲、白蜡短弓、箭袋 | 147 |
 
-[试穿女法师护肩与腰带](http://localhost:4173/?view=professions&kind=staff&body=Regular_Female&shoulders=cloth_shoulders_4&belt=cloth_belt_4)。每种材质提供 1、5、15、20、25、30 级常规款，还有六阶职业散件、七档军装和[巨龙传奇款](http://localhost:4173/?view=professions&kind=staff&body=Regular_Female&shoulders=dragon_cloth_shoulders&belt=dragon_cloth_belt)。布甲借用游侠肩甲，女法师使用按体型适配的男款腰带。皮甲和布甲按原始节点拆分衣身与腰带，锁甲按内衬连通片分出腰带和扣环，板甲腰带取自同一内衬并调整尺寸。
+[试穿女法师护肩与腰带](http://localhost:4173/?view=professions&kind=staff&body=Regular_Female&shoulders=cloth_shoulders_4&belt=cloth_belt_4)。每种材质提供 1、5、15、20、25、30 级常规款，还有六阶职业散件、七档军装和[巨龙传奇款](http://localhost:4173/?view=professions&kind=staff&body=Regular_Female&shoulders=dragon_cloth_shoulders&belt=dragon_cloth_belt)。使用原版分件时，布甲借用游侠肩甲，女法师使用按体型适配的男款腰带。皮甲和布甲按原始节点拆分衣身与腰带，锁甲按内衬连通片分出腰带和扣环，板甲腰带取自同一内衬并调整尺寸。
 
-`scripts/outfit-catalog.json` 维护来源、款式及染色，`scripts/outfit-parts.mjs` 维护拆分与贴合，锁甲来源见 `scripts/professions.mjs`。在游戏中按顺序运行 `build-outfits.mjs`、`build-professions.mjs` 和 `build-wolf-guard.mjs`，再按下文导出装配表并导入。原件可能在同一款式下生成胸部和腰带两个节点，搜索索引须保留完整的节点列表。刷新对照表后运行 `npm run generate:labels`，再用 `node --test test/outfit-parts.test.js test/profession-preview.test.js test/material-api.test.js` 核对。
+`scripts/outfit-catalog.json` 维护来源、款式及染色，`scripts/outfit-parts.mjs` 维护拆分与贴合，锁甲来源见 `scripts/professions.mjs`。在游戏中按顺序运行 `build-outfits.mjs`、`build-professions.mjs`、`build-wolf-guard.mjs` 和 `build-armor.mjs`，再按下文导出装配表并导入。原件可能在同一款式下生成胸部和腰带两个节点，搜索索引须保留完整的节点列表。刷新对照表后运行 `npm run generate:labels`，再用 `node --test test/outfit-parts.test.js test/profession-preview.test.js test/material-api.test.js` 核对。
 
 [试穿银狼卫](http://localhost:4173/?view=professions&kind=mail&body=Regular_Male&head=wolf_guard_head&shoulders=wolf_guard_shoulders&chest=wolf_guard_chest&hands=wolf_guard_hands&belt=wolf_guard_belt&legs=wolf_guard_legs&feet=wolf_guard_feet)。选择战士，点击「银狼卫 · 七件战士锁甲 · 15 级」替换七个防具位，保留当前武器。点右侧部位可单换或卸下。游戏内从 15–19 级怪物获取，最高伤害贡献者为战士时，普通怪有 2% 几率掉一件，精锐为 5%。七个部位各自掉落。胸甲保留披风，W03 左右肩甲合为一个护肩，W05 腰带单独装备。每件都不计入军装效果。
 
@@ -586,9 +640,9 @@ npm run extend:pack
 
 每个职业可试穿六种体型、六阶职业散件和七套军装。四职业共用五件拾荒者防具，去重后共 565 件装备，含四职业的 20、25、30 级普通护肩与腰带和巨龙专属传奇款。[军用钢锭](游戏素材对照表.md#背包道具)可以单独开关，不占用装备位。复制的链接包含当前职业、体型、动作和各槽位的物品 ID。原有的性别、弓阶位和技能参数仍可用，例如[女游侠使用裂隙追风弓连射](http://localhost:4173/?view=professions&kind=bow&sex=female&tier=7&skill=flurry)。旧版战士持物示例对应游戏同类装备，原始动作道具仍在人物搭配里预览。关联音效打开后需手动试听。
 
-游戏离线导出使用已安装的 pnpm 工作区依赖和 `tools/models` 依赖。装备快照由游戏的物品、职业、套装、图标和穿戴逻辑生成。图鉴核对发布文件摘要，按固定白名单把 64 个职业模型和材料模型、32 个静态发型、1 个黄铜烛台、35 张图标和 `equipment.json` 写入本机 `material-store-extend/game-preview/`。预览服务不挂载游戏目录。缺少完整包时仍可自由搭配原始人物与服装，普通手持只提供有挂点数据的装备。
+游戏离线导出使用已安装的 pnpm 工作区依赖和 `tools/models` 依赖。装备快照由游戏的物品、职业、套装、图标和穿戴逻辑生成。图鉴核对发布文件摘要，按固定白名单核对装配表中的 171 个模型与 422 张图标。连同静态发型和其他场景预览，共将 239 项模型与参照、472 张图片和 `equipment.json` 写入本机 `material-store-extend/game-preview/`。预览服务不挂载游戏目录。缺少完整包时仍可自由搭配原始人物与服装，普通手持只提供有挂点数据的装备。
 
-军装的底色、镶边、图标滤镜和钢锭颜色由 `src/lib/militaryStyles.ts` 维护。`militaryFabric.ts` 按部位在蒙皮前生成织纹与肩章，图鉴按游戏导出的 `countsForSet` 标记只计算头、胸、手、腿、足，`militaryGlow.ts` 按这五个部位中的第二高军装档位展示边缘、粒子与光环。七档依次为铁灰、青铜、银蓝、紫银、赤金、白金、黑金。大元帅的五个计件部位穿齐后可见金粒和双环，单独换掉护肩或腰带仍保留原有光效。
+成年男女军装保留画稿配色和专用图标，材质仍携带光效所需的军衔档位。基础款军装的底色、镶边、图标滤镜和钢锭颜色由 `src/lib/militaryStyles.ts` 维护。`militaryFabric.ts` 按部位在蒙皮前生成织纹与肩章，图鉴按游戏导出的 `countsForSet` 标记只计算头、胸、手、腿、足，`militaryGlow.ts` 按这五个部位中的第二高军装档位展示边缘、粒子与光环。七档依次为铁灰、青铜、银蓝、紫银、赤金、白金、黑金。大元帅的五个计件部位穿齐后可见金粒和双环，单独换掉护肩或腰带仍保留原有光效。
 
 设置 `GAME` 为游戏仓库的绝对路径。在图鉴根目录执行下列步骤。修改军装先导入共用材料代码，修改模型或接缝先重建职业素材。仅改物品数值时可从导出装备快照开始。预览包替换后，已运行的本地服务需重新扫描目录或重启，避免沿用旧文件索引。
 
@@ -598,6 +652,7 @@ VIEWER="$PWD"
 (cd "$GAME" && MATERIAL_VIEWER="$VIEWER" node tools/models/import-military.mjs --check)
 (cd "$GAME" && MATERIAL_VIEWER="$VIEWER" node tools/models/build-professions.mjs)
 (cd "$GAME" && MATERIAL_VIEWER="$VIEWER" node tools/models/build-professions.mjs --check)
+(cd "$GAME" && MATERIAL_VIEWER="$VIEWER" node tools/models/build-armor.mjs --check)
 (cd "$GAME" && pnpm --filter @mmo/server exec tsx ../../tools/models/export-atlas.mts)
 (cd "$GAME" && pnpm --filter @mmo/server exec tsx ../../tools/models/export-atlas.mts --check)
 npm run generate:preview -- "$GAME"

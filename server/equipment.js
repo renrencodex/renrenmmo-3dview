@@ -1,9 +1,15 @@
 import { characterIds } from './characters.js';
+import { armorSlots, armorIcon, armorModel } from './armor-files.js';
+import armorManifest from '../generated/armor-v1.json' with { type:'json' };
+import legacy from '../scripts/outfit-catalog.json' with { type:'json' };
 import { equipmentFiles, equipmentIcons } from './preview-files.js';
 
 const roles = ['adventurer','knight','mage','archer'];
 const suitSlots = ['head','chest','hands','legs','feet'];
 const armor = [...suitSlots,'shoulders','belt'];
+const designByItem = new Map(armorManifest.sets.flatMap(set => armorSlots.map(slot => [set.items[slot],set])));
+const coverage = { chest:['Shirt'],hands:['UpperSleeves','LowerSleeves','Hands'],legs:['Pants'],feet:['Boots'] };
+const match = (a,b) => Array.isArray(a) && a.length === b.length && b.every((s,i) => s === a[i]);
 const numbers = (value, n) => value?.length === n && Array.isArray(value) && value.every(Number.isFinite);
 
 // 不接受清单指定的 URL、任意文件或越职业的初始搭配。
@@ -17,16 +23,28 @@ export function validateEquipment(data) {
   for (const id of characterIds) {
     const body = data.bodies.find(b => b.id === id);
     check(body && known(body.file) && body.scale > 0 && numbers(body.quiver.position,3), id);
+    const expected = body.sex === 'female' && body.type !== 'teen'
+      ? (body.type === 'regular' ? 'human_female_regular_fit.glb' : 'human_female_fit.glb') : undefined;
+    check(body.fit === expected && (!expected || known(expected)), id + ' 体型');
     for (const name of ['Weapon_R','Pistol_R','Shield_L']) {
       const socket = body.sockets[name];
       check(numbers(socket.position,3) && numbers(socket.rotation,4), name);
     }
   }
   const ids = new Map();
+  let authored = 0;
   for (const item of data.items) {
     const {id, slot, classes, icon, file, worn} = item;
     check(/^[a-z][a-z0-9_]+$/.test(id) && !ids.has(id) && classes.length && classes.every(c => roles.includes(c)) &&
       equipmentIcons.includes(icon.file) && numbers(item.tint,3), id);
+    const design = designByItem.get(id);
+    if (design) {
+      authored++;
+      check(item.armor === design.code && design.items[slot] === id && classes.includes(design.role) &&
+        (design.code[0] === 'C' ? item.series : item.set) === design.id &&
+        icon.file === armorIcon(design.code,slot) && icon.index === undefined && item.teenWorn &&
+        item.hair === (slot === 'head' ? design.hair : undefined) && item.heel === (slot === 'feet' ? design.heel : undefined),id);
+    } else check(!item.armor && !item.teenWorn && !item.hair && !item.heel && !icon.file.startsWith('armor-'), id);
     const guard = id.startsWith('wolf_guard_');
     if (guard) check(armor.includes(slot) && id === 'wolf_guard_' + slot && item.material === 'mail' &&
       classes.length === 1 && classes[0] === 'adventurer' && icon.file === id + '.webp', id);
@@ -34,10 +52,20 @@ export function validateEquipment(data) {
       if (item.set) check(item.countsForSet === suitSlots.includes(slot), id);
       for (const sex of ['male','female']) {
         const ref = worn[sex];
-        const part = slot === 'shoulders' && item.material === 'plate'
-          ? (item.tier >= 2 ? 'shoulders_spike' : 'shoulders_round') : slot;
-        check(known(ref.file) && (guard ? ref.file === 'wolf_guard.glb' : ref.file.startsWith(sex + '_')) &&
-          ref.parts.length === 1 && ref.parts[0] === 'Outfit_' + part && Array.isArray(ref.covers), id);
+        if (design) {
+          const covers = slot === 'head' ? design.hair ? [] : design.face ? ['Hair'] : ['Skin','Eyes','Hair'] : coverage[slot] || [];
+          check(known(ref.file) && ref.file === armorModel(design.code,sex) &&
+            match(ref.parts,['Outfit_'+slot]) && match(ref.covers,covers),id);
+        }
+        // 少年使用图鉴维护的原分件。未换版的装备也要保持原有材质和节点对应关系。
+        const base = design ? item.teenWorn[sex] : ref;
+        const kind = legacy.armor[item.material];
+        check(kind && base && known(base.file),id);
+        const style = slot === 'head' ? kind.headStyle : slot === 'shoulders' ? kind.shoulderStyle : kind.style;
+        const part = !guard && slot === 'shoulders' ? kind.shoulderParts[item.tier >= 2 ? 1 : 0] : slot;
+        check(base.file === (guard ? 'wolf_guard.glb' : sex+'_'+style+'.glb') &&
+          match(base.parts,['Outfit_'+part]) && match(base.covers,guard && slot === 'head' ?
+            ['Skin','Eyes','Hair'] : coverage[slot] || []),id);
         if (slot === 'shoulders' || slot === 'belt') check(ref.covers.length === 0 && item.set !== 'scavenger', id);
       }
     } else {
@@ -48,6 +76,7 @@ export function validateEquipment(data) {
     }
     ids.set(id, item);
   }
+  check(authored === 364 && authored === designByItem.size, '职业装与军装七部位');
   check(armor.every(slot => ids.has('wolf_guard_' + slot)), '银狼卫七件');
   for (const role of roles) {
     const group = data.classes.find(c => c.id === role);
@@ -81,7 +110,7 @@ export function indexEquipment(config, files, labels) {
       file.usage = 'clothing';
       // 旧对照表中的套装 ID 曾指向别的模型。保留原件名称，按现用模型和节点重建物品关联。
       const sources = labels.outfitSources[file.path];
-      const matches = sources ? items.filter(i => i.worn && Object.values(i.worn).some(ref =>
+      const matches = sources ? items.filter(i => i.worn && Object.values(i.teenWorn || i.worn).some(ref =>
         ref.parts.some(part => sources[ref.file]?.includes(part)))) : [];
       file.professions = [...new Set(matches.flatMap(i => i.classes))];
       if (matches.length) {

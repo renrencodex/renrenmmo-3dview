@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "generate:armor": "node scripts/armor/rebuild.mjs",
     "generate:wolf-guard": "node scripts/wolf-guard.mjs",
     "generate:preview": "node scripts/import-preview.mjs",
     "baseline": "node scripts/game-baseline.mjs",

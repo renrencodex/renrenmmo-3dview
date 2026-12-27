@@ -1,5 +1,6 @@
 import { mining } from '../scripts/mining.mjs';
 import { characterIds } from './characters.js';
+import { armorIcons, armorModels } from './armor-files.js';
 
 // 只对外提供游戏发布后的材质，不接受清单或请求指定的任意路径。
 export const styles = ['Knight', 'Ranger', 'Wizard', 'Peasant'];
@@ -30,6 +31,7 @@ export const professionFiles = [...professionModels, ...professionReferences].ma
 const tiers = (prefixes, ext, count = 7) => prefixes.flatMap(prefix =>
   Array.from({ length:count }, (_, i) => prefix + '_' + (i + 1) + ext));
 export const equipmentModels = [
+  ...armorModels,
   ...professionModels,
   'outfits-v2/wolf_guard.glb',
   ...characterIds.map(id => {
@@ -41,6 +43,7 @@ export const equipmentModels = [
   ...tiers(['item_shield'], '.glb', 5), 'item_sword.glb', 'item_refined_iron.glb',
 ];
 export const equipmentIcons = [
+  ...armorIcons,
   ...tiers(['mail','plate','cloth','leather'].flatMap(m => [m + '_shoulders',m + '_belt']), '.webp', 2),
   ...['head','chest','hands','legs','feet','shoulders','belt'].map(slot => 'wolf_guard_' + slot + '.webp'),
   ...tiers(['pistol','mage_staff','bow'], '.webp'),

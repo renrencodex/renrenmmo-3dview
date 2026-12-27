@@ -15,6 +15,11 @@ export function bindClothing(base, mesh) {
 
 function tinted(material, item) {
   const copy = material.clone();
+  // 手绘图已包含职业配色，套装光效仍由独立层处理。
+  if (copy.name === 'RRA_Armor') {
+    if (item.style) copy.userData.militaryTier = item.tier;
+    return copy;
+  }
   if (/^MI_Regular_(Male|Female)$/.test(copy.name)) {
     copy.color.setHex(0xeccfb8);
     copy.roughness = Math.max(.5,copy.roughness);

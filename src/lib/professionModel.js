@@ -1,3 +1,4 @@
+import { fitArmorMotion } from './armorMotion.ts';
 import { professionLod } from './professionLod.js';
 import { splittingBlock, woodContact } from './forestScene.ts';
 import { seamPoint } from './isleOre.ts';
@@ -53,9 +54,21 @@ function previewShots(root, bow, action, samplePose) {
   };
 }
 
+// 装配引用来自游戏导出表，加载与挂载始终走同一套选择逻辑。
+function clothingFor(body,item) {
+  return body.type === 'teen' && item.teenWorn ? { ...item, worn:item.teenWorn } : item;
+}
+
+function crownHair(body,gear) {
+  if (body.type === 'teen' || !gear.head?.hair) return;
+  return body.sex === 'female' ? 'hair_long.glb' : 'hair_simple-parted.glb';
+}
+
 export function modelPaths(body, gear, action, steel) {
-  const paths = new Set([preview(body.file)]);
-  for (const item of Object.values(gear)) paths.add(preview(item.worn?.[body.sex].file || item.file));
+  const paths = new Set([preview(body.fit || body.file)]);
+  const hair = crownHair(body,gear);
+  if (hair) paths.add(preview(hair));
+  for (const item of Object.values(gear)) paths.add(preview(clothingFor(body,item).worn?.[body.sex].file || item.file));
   if (gear.mainHand?.kind === 'bow') paths.add(preview('quiver.glb'));
   if (steel) paths.add(preview(steel.file));
   if (action.tool) paths.add(preview(action.tool));
@@ -69,7 +82,9 @@ function copyMaterials(root, hidden = new Set()) {
     if (!node.isMesh) return;
     const copy = material => {
       const next = material.clone();
-      next.visible = material.name === 'Skin' || !hidden.has(material.name);
+      // 眉毛和发型均叫 Hair。遮头发时，眉毛跟眼睛一起判断是否可见。
+      const layer = node.name === 'Eyebrows' && material.name === 'Hair' ? 'Eyes' : material.name;
+      next.visible = material.name === 'Skin' || !hidden.has(layer);
       if (/^(Skin|Shirt|UpperSleeves|LowerSleeves|Hands|Pants|Boots)$/.test(material.name)) {
         next.color.setHex(0xeccfb8);
         next.metalness = 0;
@@ -84,9 +99,9 @@ function copyMaterials(root, hidden = new Set()) {
 // 待全部文件就绪后再替换上一个完整实例。换装时保留源 GLB，实例只拥有自己的骨架和材质。
 export function dressProfession(models, body, gear, action, steel) {
   const source = file => models.get(preview(file));
-  const human = source(body.file);
+  const human = source(body.fit || body.file);
   const root = clone(human.scene);
-  const armor = Object.values(gear).filter(i => i.worn);
+  const armor = Object.values(gear).filter(i => i.worn).map(i => clothingFor(body,i));
   const hidden = new Set(armor.flatMap(i => i.worn[body.sex].covers));
   copyMaterials(root,hidden);
   const seams = skinSeams(root);
@@ -107,6 +122,17 @@ export function dressProfession(models, body, gear, action, steel) {
     });
   }
   try {
+    const hairstyle = crownHair(body,gear);
+    if (hairstyle) {
+      const anchor = root.getObjectByName('Hair_' + body.sex);
+      if (!anchor) throw Error('人物缺少发型挂点 '+body.id);
+      const hair = source(hairstyle).scene.clone();
+      copyMaterials(hair);
+      hair.traverse(n => {
+        if (n.isMesh) for (const mat of [n.material].flat()) mat.color?.setHex(0x52362d);
+      });
+      anchor.add(hair);
+    }
     const clothing = [];
     for (const item of armor) {
       const group = makeArmor(root,source(item.worn[body.sex].file).scene,item,body.sex);
@@ -175,7 +201,8 @@ export function dressProfession(models, body, gear, action, steel) {
     const sequence = action.sequence.map(name => {
       const clip = library.animations.find(c => c.name === name);
       if (!clip) throw Error('缺少动作 ' + name);
-      return action.rig ? gameSideStep(clip,body.id) : clip;
+      const fitted = action.rig && body.fit ? fitArmorMotion(clip,library.scene,human.scene) : clip;
+      return action.rig ? gameSideStep(fitted,body.id) : fitted;
     });
     const duration = tool ? 4 : action.shot ? action.shot.cycleMs*action.shot.count/1000 :
       skillSeconds[action.id] || sequence.reduce((sum,c) => sum + c.duration,0);

@@ -49,7 +49,22 @@ def workbook():
             else:
                 data = table(name)
                 check(len(rows) == len(data)+2 == sizes[name], '行数不符 ' + name)
-                check(sheet.find('{*}autoFilter').get('ref') == f'A3:{chr(64+len(data[0]))}{len(rows)}', '筛选范围错误 ' + name)
+                expected = f'A3:{chr(64+len(data[0]))}{len(rows)}'
+                if name == '成年防具':
+                    # 这一页使用 Excel 原生表，筛选器随表范围保存。
+                    parts = sheet.findall('{*}tableParts/{*}tablePart')
+                    check(len(parts) == 1, '缺少成年防具筛选表')
+                    link = parts[0].get('{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id')
+                    rels = ET.fromstring(book.read(f'xl/worksheets/_rels/sheet{i}.xml.rels'))
+                    target = next(r.get('Target') for r in rels if r.get('Id') == link)
+                    import posixpath
+                    file = posixpath.normpath(posixpath.join('xl/worksheets', target)).lstrip('/')
+                    check(file.startswith('xl/tables/'), '表路径错误')
+                    native = ET.fromstring(book.read(file))
+                    check(native.get('ref') == expected and native.get('name') == 'AdultArmor', '表范围错误')
+                    check(native.find('{*}autoFilter').get('ref') == expected, '成年防具筛选范围错误')
+                else:
+                    check(sheet.find('{*}autoFilter').get('ref') == expected, '筛选范围错误 ' + name)
                 for number, row in enumerate(data, 3):
                     check(values(rows[number-1]) == row, f'表格内容不符 {name} 第 {number} 行')
             for link in sheet.findall('{*}hyperlinks/{*}hyperlink'):
@@ -74,13 +89,38 @@ def equipment(game):
                   item['file'] in r[3].split('、') for r in reverse), '手持模型或反查不符 ' + key)
         else:
             for index, sex in enumerate(['male', 'female'], 5):
-                ref = item['worn'][sex]
+                ref = (item.get('teenWorn') or item['worn'])[sex]
                 model = 'outfits-v2/' + ref['file']
                 check(row[index] == model and row[7].split(' + ') == ref['parts'], '服装模型或节点不符 ' + key)
                 for node in ref['parts']:
                     paths = {p[5] for p in pieces if p[2:4] == [model, node]}
                     matched = {r[1] for r in reverse if r[2:4] == [node, model] and name in r[4].split('、')}
                     check(paths and paths == matched, '服装部件反查不符 ' + key + ' ' + node)
+    fitted = table('成年防具')[1:]
+    sets = {s['code']: s for s in json.loads((root / 'generated/armor-v1.json').read_bytes())['sets']}
+    classes = {'adventurer': '战士', 'knight': '骑士', 'mage': '法师', 'archer': '游侠'}
+    check(len(fitted) == 364 and len(sets) == 52, '套数不符')
+    check({r[1] for r in fitted} == {k for k, item in by_id.items() if item.get('armor')}, '成年防具清单不符')
+    slots = {r[1]: r[2] for r in worn}
+    for row in fitted:
+        name, key, role, series, suit, slot, code, male, female, node, heel, pm, pf, art = row
+        item = by_id[key]
+        rule = sets[code]
+        check(item['name'] == name and item['armor'] == code and slot == slots[key] and
+              rule['items'][item['slot']] == key and classes[rule['role']] == role and suit == rule['name'] and
+              series == ('军装' if code[0] == 'M' else '职业装'), '成年防具类别错误 ' + key)
+        check(heel == (str(item['heel']) + ' 厘米' if item['slot'] == 'feet' else '—'), '靴跟高度不符 ' + key)
+        for sex, model, recipe in [('male', male, pm), ('female', female, pf)]:
+            ref = item['worn'][sex]
+            check(model == 'armor-v1/' + ref['file'] and ref['parts'] == [node], '新装模块不符 ' + key)
+            check(recipe == 'scripts/armor/plans/' + code + sex[0].upper() + '.json', '制作文件名不符')
+            data = json.loads((root / recipe).read_bytes())
+            check(data['turn'].rsplit('/', 1)[0] == data['atlas'].rsplit('/', 1)[0] == art and
+                  any(p['id'] == key and p['slot'] == item['slot'] for p in data['parts']), '原图目录不符 ' + key)
+    for body in atlas['bodies']:
+        if 'fit' in body:
+            check('armor-v1/' + body['fit'] in sections['人物体型'], '人物体型缺少新版模型')
+    print('已核对男女版、少年分件和原图目录，共', len(fitted), '件防具')
     steel = atlas['steel']
     props = [row for row in table('背包道具')[1:] if row[1] == steel['id']]
     check(len(props) == 1 and props[0][0] == steel['name'] and props[0][3] == steel['file'] and

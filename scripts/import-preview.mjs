@@ -10,6 +10,8 @@ import { gameDirectory, readExtension } from '../server/extension.js';
 import { publishGroup } from './extension-output.mjs';
 import { characterIds } from '../server/characters.js';
 import { validateEquipment } from '../server/equipment.js';
+import { armorIcons, armorModels, fittingBodies } from '../server/armor-files.js';
+import { normalize, readRegistry, registryFile } from './armor/registry.mjs';
 import { windowParts } from './village.mjs';
 import meadowFlowers from '../src/lib/meadowFlowers.json' with { type: 'json' };
 import { campParticles, isleModels, referenceModels, referenceName, gameReference, equipmentModels, equipmentIcons, channels, styles, previewFiles, groundFiles, professionModels, professionReferences } from '../server/preview-files.js';
@@ -196,6 +198,30 @@ for (const name of [...professionModels, ...professionReferences]) {
 const atlasDir = path.resolve(client, '../../local-assets/atlas');
 const atlas = JSON.parse(fs.readFileSync(path.join(atlasDir, 'manifest.json')));
 const { files, ...equipment } = atlas;
+// 在固定白名单内核对每个源摘要、打包结果和装配表，预览阶段不需要挂载工作目录。
+const armor = JSON.parse(read('armor-v1-manifest.json'));
+const original = readRegistry(path.resolve(client,'../..'));
+verify(normalize(fs.readFileSync(registryFile)),armor.recipeSha256,'男女防具制作登记');
+const armorCatalog = readSource(path.join(client,'src/armorCatalog.json'));
+verify(armorCatalog,armor.catalogSha256,'游戏防具目录');
+verify(readSource(new URL('../src/lib/armorMotion.ts', import.meta.url)),armor.motionSha256,'成年防具动作适配');
+verify(readSource(path.join(client,'src/armorMotion.ts')),armor.motionSha256,'游戏防具动作适配');
+verify(readSource(new URL('../src/lib/armorFocus.ts', import.meta.url)),armor.focusSha256,'防具头部取景');
+verify(readSource(path.join(client,'src/armorFocus.ts')),armor.focusSha256,'游戏防具头部取景');
+const assets = new Map(armor.assets.map(a=>[a.output,a]));
+if (armor.version !== 1 || assets.size !== armorModels.length || armor.assets.length !== assets.size ||
+    Object.keys(armor.icons).length !== armorIcons.length) throw Error('新增防具、体型或图标数量不符');
+for (const file of armorModels) {
+  const asset = assets.get(file);
+  const src = path.basename(file).replace(/^male_([CM][WKMR]\d)\.glb$/,'$1M.glb').replace(/^female_([CM][WKMR]\d)\.glb$/,'$1F.glb');
+  if (!asset || asset.source !== src || asset.sourceSha256 !== original.sources[src] ||
+      asset.sha256 !== files['models/'+file] || (fittingBodies.includes(src) && asset.sha256 !== asset.sourceSha256))
+    throw Error('男女防具与游戏发布不一致 '+file);
+}
+for (const icon of armorIcons) {
+  const file = 'ui/'+icon;
+  if (!armor.icons[file] || armor.icons[file] !== files[file]) throw Error('防具图标与游戏不符 '+file);
+}
 const outfits = JSON.parse(read('outfits-v2/manifest.json'));
 const outfitParts = readSource(new URL('./outfit-parts.mjs', import.meta.url));
 verify(outfitParts, outfits.outfitPartsSha256, '职业护甲分件');
@@ -236,7 +262,7 @@ for (const name of equipmentIcons) {
 for (const body of equipment.bodies) {
   body.index = equipment.bodies.indexOf(body);
   body.id = characterIds.find(id => id.toLowerCase() === body.type + '_' + body.sex);
-  const {json} = decode(models.get(body.file));
+  const {json} = decode(models.get(body.fit || body.file));
   body.sockets = {};
   for (const name of ['Weapon_R','Pistol_R','Shield_L']) {
     const index = json.nodes.findIndex(n => n.name === name);

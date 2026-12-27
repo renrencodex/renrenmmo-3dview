@@ -10,7 +10,7 @@ import { parameters, shareUrl, useMemory } from './lib/workspace.js';
 function Icon({ item }) {
   const { file, index } = item.icon;
   const sheet = Number.isInteger(index);
-  const style = item.style && MILITARY_STYLES[item.tier-1];
+  const style = item.style && !item.armor ? MILITARY_STYLES[item.tier-1] : undefined;
   const trim = style && '#' + style.trim.toString(16).padStart(6,'0');
   return <span className={'gear-icon ' + item.quality} aria-hidden="true" style={style && {
     background:'radial-gradient(ellipse, #' + style.base.toString(16).padStart(6,'0') + ', #161b1c 76%)',
@@ -77,6 +77,11 @@ function Workspace({ config, kind, state, update, choose, ...props }) {
   </>;
   const right = <div className="panel-scroll loadout">
     <h3>当前装备 <button onClick={() => update({ body:body.id, loop:playback.loop })}>恢复初始装备</button></h3>
+    {Object.values(gear).some(item => item.armor) && <small data-fitting={body.type}>
+      {body.type === 'teen' ? '少年体型沿用原有分件' :
+        (body.sex === 'female' ? '成年女款' : '成年男款') + ' · ' + (body.type === 'regular' ? '常规体型' : '健壮体型') +
+        (body.sex === 'female' && gear.feet?.heel ? ' · 靴跟 ' + gear.feet.heel + ' 厘米' : '')}
+    </small>}
     <div className="gear-slots">{Object.keys(ids).map(key => <button key={key} aria-pressed={key === slot}
       onClick={() => change({ slot:key })} aria-label={slots[key]} title={gear[key]?.name}>
       {gear[key] ? <Icon item={gear[key]}/> : <span className="gear-icon"/>}
@@ -89,7 +94,7 @@ function Workspace({ config, kind, state, update, choose, ...props }) {
       <button key={item.id} title={item.id} aria-pressed={gear[slot] === item} data-item={item.id}
         onClick={() => change({ gear:{ ...ids,[slot]:item.id } })}>
         <Icon item={item}/><span><strong>{item.name}</strong>
-          <small>{qualities[item.quality]} · {item.requiredLevel} 级{item.set ? ' · ' + item.rank + '起' + (item.style ? ' · ' + item.style : '') : item.worn ? ' · 非套装' : ''}</small>
+          <small>{qualities[item.quality]} · {item.requiredLevel} 级{item.set ? ' · ' + item.rank + '起' + (item.style ? ' · ' + item.style : '') : item.series ? ' · 职业装' : item.worn ? ' · 非套装' : ''}</small>
           <code>{item.id}</code></span>
       </button>)}</div>
   </div>;

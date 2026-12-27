@@ -4,6 +4,7 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import test from 'node:test';
 import { AnimationMixer, Box3, Vector3 } from 'three';
+import { helmetFrame } from '../src/lib/armorFocus.ts';
 import { AXE_TIP } from '../src/lib/miningPose.ts';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { getMaterialRoot } from '../server/material-paths.js';
@@ -548,5 +549,87 @@ preview('远景切换在原动作帧上完成，保留职业挂点、衣物遮�
   } finally {
     if (was === undefined) delete globalThis.Worker;
     else globalThis.Worker = was;
+  }
+});
+
+preview('52 套成年防具逐套装配，常规与健壮男女使用对应模型，少年沿用原版', async () => {
+  const published = JSON.parse(fs.readFileSync('generated/armor-v1.json'));
+  const expected = new Map(published.sets.map(s => [s.id,s]));
+  const items = new Set();
+  const used = new Set();
+  let looks = 0;
+  for (const kind of Object.keys(classIds)) {
+    const {role} = professionLook(config,kind);
+    for (const design of [...role.series,...role.sets]) {
+      const rule = expected.get(design.id);
+      assert.equal(rule.role,role.id);
+      assert.deepEqual(design.items,rule.items);
+      for (const id of characterIds) {
+        const look = professionLook(config,kind,{body:id,gear:design.items});
+        const {body,gear,action} = look;
+        const teen = body.type === 'teen';
+        const file = '@preview/' + body.sex + '_' + rule.code + '.glb';
+        const paths = [...modelPaths(body,gear,action)];
+        assert.equal(paths.filter(p=>p===file).length,teen ? 0 : 1);
+        assert.equal(paths.some(p=>p.endsWith('_fit.glb')),body.sex==='female' && !teen);
+        assert.equal(paths.some(p=>p.startsWith('@preview/hair_')),!teen && rule.hair);
+        if (!teen) used.add(file);
+        assert.equal(gear.feet.heel,rule.heel);
+        const instance = await dress(look);
+        try {
+          instance.sample(instance.duration*.31);
+          instance.root.updateMatrixWorld(true);
+          if (!teen) {
+            assert.equal(instance.root.getObjectByName('Eyebrows')?.material.visible, rule.face, id+' '+rule.code+' 眉毛');
+            assert.equal(instance.root.getObjectByName('Eyes')?.material.visible, rule.face, id+' '+rule.code+' 眼睛');
+          }
+          const center = new Vector3();
+          const span = helmetFrame(instance.root,center);
+          assert.ok(span > 0 && span < 1.2, id+' '+rule.code+' 头部画幅');
+          for (const [slot,key] of Object.entries(design.items)) {
+            items.add(key);
+            const node = instance.root.getObjectByName(key);
+            assert.ok(node?.children.length,key);
+            const part = node.children[0];
+            if (slot === 'head') {
+              // 镜头垂直视角 36°，绕目标任意方向旋转时，外接球仍在画幅内。
+              const point = new Vector3();
+              const radius = span * Math.cos(Math.PI/10) / 2;
+              let max = 0;
+              for (let i=0; i<part.geometry.attributes.position.count; i++) {
+                part.getVertexPosition(i,point).applyMatrix4(part.matrixWorld);
+                max = Math.max(max,point.distanceToSquared(center));
+              }
+              assert.ok(max <= radius*radius,id+' '+rule.code+' 头部边缘超出画面');
+            }
+            assert.equal(part.material.name === 'RRA_Armor',!teen,key);
+            if (!teen) {
+              assert.equal(part.name,'Outfit_'+slot);
+              assert.ok(part.skeleton.bones.every(b=>instance.root.getObjectByName(b.name) === b));
+              const point = part.getVertexPosition(0,new Vector3()).applyMatrix4(part.matrixWorld);
+              assert.ok(Number.isFinite(point.length()) && point.length()<5, key);
+            }
+          }
+        } finally { instance.dispose(); }
+        looks++;
+      }
+    }
+  }
+  assert.equal(looks,312);
+  assert.equal(used.size,104);
+  assert.equal(items.size,364);
+});
+preview('装配数据不允许错版、错部件、错图标或异常跟高', () => {
+  for (const change of [
+    gear=>{gear.worn.female.file=gear.worn.male.file;},
+    gear=>{gear.worn.male.parts=['Outfit_chest'];},
+    gear=>{gear.teenWorn.female.file=gear.worn.female.file;},
+    gear=>{gear.heel=12;},
+    gear=>{gear.icon.file='armor-CW1-head.webp';},
+  ]) {
+    const value = structuredClone(equipment);
+    const gear = value.items.find(i=>i.slot==='feet' && i.armor==='MM6');
+    change(gear);
+    assert.throws(()=>validateEquipment(value),/职业装配数据错误/);
   }
 });
