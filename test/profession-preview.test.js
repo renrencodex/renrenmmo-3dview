@@ -633,3 +633,26 @@ preview('装配数据不允许错版、错部件、错图标或异常跟高', ()
     assert.throws(()=>validateEquipment(value),/职业装配数据错误/);
   }
 });
+
+preview('两款成年女体卸盔后按游戏默认发型显示，封闭头盔仍按物品规则遮发', async () => {
+  for (const id of ['Regular_Female','Superhero_Female']) {
+    const look = professionLook(config,'mail',{body:id,gear:{head:''}});
+    const {body,gear,action} = look;
+    assert.equal(gear.head,undefined);
+    const paths = modelPaths(body,gear,action);
+    assert.ok(paths.includes('@preview/'+body.fit));
+    assert.ok(paths.includes('@preview/hair_long.glb'));
+    const outfit = await dress(look);
+    try {
+      outfit.sample(.2);
+      const socket = outfit.root.getObjectByName('Hair_female');
+      assert.ok(socket?.children.some(child=>child.getObjectByName('Hair_Long')));
+    } finally {
+      outfit.dispose();
+    }
+    const head = equipment.items.find(i=>i.slot==='head' && i.worn?.female.covers.includes('Skin'));
+    assert.ok(head);
+    const helmet = { ...gear, head };
+    assert.ok(!modelPaths(body,helmet,action).includes('@preview/hair_long.glb'));
+  }
+});

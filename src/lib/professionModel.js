@@ -60,7 +60,10 @@ function clothingFor(body,item) {
 }
 
 function crownHair(body,gear) {
-  if (body.type === 'teen' || !gear.head?.hair) return;
+  if (body.type === 'teen') return;
+  // 适配女体的发型与游戏一样单独挂在头骨上。卸下头饰后恢复默认发型。
+  if (!gear.head && body.sex === 'female' && body.fit) return 'hair_long.glb';
+  if (!gear.head?.hair) return;
   return body.sex === 'female' ? 'hair_long.glb' : 'hair_simple-parted.glb';
 }
 

@@ -53,7 +53,8 @@
     "hardware.py": "1e65d5abe3dec46d29d71bf2348c53fce6ce76e16c8057a27812a1f28b12e536",
     "exporter.py": "02ca26f6a9de6be6758b107d8c5b198b45dd5f4952294c9b8ed8f240045de336",
     "from-blend.py": "ad4fad5842ac74ae08a5c440403454329989190a12e4bbbfcc4c959afb746fef",
-    "fit-body.mjs": "0cf159062a6044471f24cfa302a74719de401297c619f85ed7bda3a82587c42c",
+    "fit-body.mjs": "e1418b4cce46524442dfb5f871abed2710cbbad3059e515d721e3731d99c9496",
+    "figure-sculpt.mjs": "db146f481614b28921f391f1dff363a27cf3a4142fd9cae10eeca6a0d18d5890",
     "rigFregular.json": "7a22b315160e0b6eea7ce45fe853cd53f2b946e85ef5a2655b21bdca1f42f70f",
     "rigMregular.json": "f9f1f09f2c94b4fd3d9b17ba83fc265ef3d0ca546a2929516cf374d0039c16dd",
     "brilliance.py": "d698fb5afe9d40c06bdd20664e6e69bfc742ab4aaa976a18863a60ad63971343",
@@ -175,12 +176,12 @@
     {
       "file": "human_female_regular_fit.glb",
       "clips": 40,
-      "keys": 3726
+      "keys": 4937
     },
     {
       "file": "human_female_fit.glb",
       "clips": 40,
-      "keys": 3687
+      "keys": 4893
     }
   ],
   "sets": [
@@ -1226,8 +1227,8 @@
     "MR6F.glb": "2709ebc849c8ce6df5758429b664b1b1ea9825fdfdbbb2a6884d6f5dcf89ce81",
     "MR7M.glb": "5b4b128448fa978eb7df1921a639af25c3f3bd14af26432200c5d42c757eb2ad",
     "MR7F.glb": "59ac5efd5b6838c35bbb48013c213d7d4dda6a9c6ea79f25bb96cba5877fb859",
-    "human_female_regular_fit.glb": "48441ce6e3d33a6b7b2c1d2fbd6f6f40b93c66fa8f6627eee70f9fd5ba8fc522",
-    "human_female_fit.glb": "e1a6a547fec968ac3adc6450aafb6294d8bc6081a797d8059f2d220f655e6c38"
+    "human_female_regular_fit.glb": "bcc42082679dad3feaaabc54624fdd37b37d47b4fd707aa42279dc2922f71e78",
+    "human_female_fit.glb": "3a5f6c76a7a8b2b5ae56648338457c446af5a4d6589cc57a4fc10e8d9ea26850"
   },
   "workshop": {
     "profile": "master-v3",

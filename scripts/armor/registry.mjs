@@ -22,7 +22,8 @@ const scripts = [
   'packs.py','hunt.py','skirt.py','tassets.py','knees.py','riding.py',
   'sashes.py','last.py','sabaton.py','softboots.py','linings.py','gilding.py',
   'porcelain.py','dragon.py','embroidery.py','legions.py','surfacing.py','cuisses.py',
-  'nape.py','hardware.py','exporter.py','from-blend.py','fit-body.mjs','rigFregular.json',
+  'nape.py','hardware.py','exporter.py','from-blend.py','fit-body.mjs','figure-sculpt.mjs',
+  'rigFregular.json',
   'rigMregular.json',
   'brilliance.py','regalia.py','atelier.py','detail.py','jointing.py','insignia.py'
 ];
