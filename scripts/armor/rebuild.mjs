@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { validateBytes } from 'gltf-validator';
 import { keys, rawFiles, rules, readRegistry, readSource, sourceDir, registryFile, sha, jsonOf,
-  bodyName, readBody, inspectSource, checkArt, readPlan, project } from './registry.mjs';
+  bodyName, readBody, inspectSource, checkArt, readPlan, project, readWorkshop } from './registry.mjs';
 import { armorCodes, armorRoles, fittingBodies } from '../../server/armor-files.js';
 import { fitBodies } from './fit-body.mjs';
 import { getMaterialRoot } from '../../server/material-paths.js';
@@ -37,6 +37,7 @@ function safeDir(dir) {
 const verify = (r,artwork) => {
   if (artwork) checkArt(artwork);
   for (const file of rawFiles) readSource(r,file);
+  readWorkshop(r);
   console.log('已核对',r.sets.length,'套防具与',Object.keys(r.sources).length,'个源文件');
 };
 if (check) {
@@ -53,7 +54,7 @@ if (check) {
   // 只在新目录内生成中间文件，已有工程不改写。模型分批重置场景并写出。
   const blender = option('--blender',process.env.BLENDER_BIN || 'blender');
   for (let i=0; i<keys.length; i+=16) {
-    execFileSync(blender,['--background','--factory-startup','--disable-autoexec','--python-exit-code','1',
+    execFileSync(blender,['--background','--factory-startup','--disable-autoexec','--threads','4','--python-exit-code','1',
       '--python',path.join(import.meta.dirname,'forge.py'),'--',fs.realpathSync(art),
       path.join(work,'blend'),raw,...keys.slice(i,i+16),'--raw-only'],{
       stdio:'inherit',windowsHide:true,env:{...process.env,BLENDER_USER_CONFIG:path.join(work,'blender-config'),
@@ -87,7 +88,25 @@ if (check) {
       items:Object.fromEntries(m.parts.map(p=>[p.slot,p.id]))};
   });
   assert.equal(new Set(sets.flatMap(s=>Object.values(s.items))).size,364);
-  const manifest = {version:1,recipes:rules(),bases,figures,sets,sources};
+  const workshop = {profile:'master-v3',normal:'',icons:{}};
+  function accessory(bytes,ext) {
+    const hash = sha(bytes),dest = path.join(sourceDir,hash+ext);
+    if (!fs.existsSync(dest)) fs.writeFileSync(dest,bytes,{flag:'wx'});
+    assert(fs.lstatSync(dest).isFile() && sha(fs.readFileSync(dest))===hash);
+    return hash;
+  }
+  workshop.normal=accessory(fs.readFileSync(path.join(raw,'relief.png')),'.png');
+  const provided=option('--icons');
+  const icons=fs.realpathSync(provided || path.join(game,'packages/client/public/ui'));
+  if (record && !provided) throw Error('接受新版需指定 --icons 指向大师版的装备图标目录');
+  for (const set of sets) for (const [slot,id] of Object.entries(set.items)) {
+    const icon=fs.realpathSync(path.join(icons,provided ? set.code+'/'+id+'.webp' : 'armor-'+set.code+'-'+slot+'.webp'));
+    assert(icon.startsWith(icons+path.sep));
+    const bytes=fs.readFileSync(icon);
+    assert(bytes.length>250 && bytes.toString('ascii',0,4)==='RIFF' && bytes.toString('ascii',8,12)==='WEBP');
+    workshop.icons[id]=accessory(bytes,'.webp');
+  }
+  const manifest = {version:1,recipes:rules(),bases,figures,sets,sources,workshop};
   if (reference) assert.deepEqual(manifest,reference,'重建结果与验收登记不一致');
   for (const [name,hash] of Object.entries(sources)) {
     const file = path.join(sourceDir,hash+'.glb');

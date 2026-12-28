@@ -224,6 +224,7 @@ def run(key,root,out,raw,options):
     global MATS
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.preferences.filepaths.save_version=0
+    bpy.context.preferences.filepaths.file_preview_type="NONE" if hasattr(bpy.context.preferences.filepaths,"file_preview_type") else "NONE"
     start=time.monotonic()
     d=read(BASE/'plans'/(key+'.json'));rigdata=read(BASE/('rig'+d['sex']+'regular.json'))
     init(d,rigdata)
@@ -234,20 +235,40 @@ def run(key,root,out,raw,options):
     bpy.context.scene.collection.children.link(collection)
     rig=buildRig(rigdata,collection)
     MATS=[addMat('RRA_Panel',paths[0]),addMat('RRA_Turn',paths[1]),addMat('RRA_Inlay',paths[2],paths[3])]
+    setNormal(MATS[-1])
     shirt();trouse();shoes();waist();gauntlets();shoulders();head()
+    fittings()
     for block in pieces.values():preparePaint(block)
     objects=[p.make(rig,collection) for p in pieces.values()]
     assert len(objects)==7
+    for ob in objects:
+        sealNormals(ob)
+        finishCap(ob)
+        polishRelief(ob)
+        finishCap(ob)
+        guardCharts(ob)
     if "--draft" not in options:
         for ob in objects:contactShadow(ob)
     pose(rig)
+    if key=='MK3M':
+        # Test the fine, sloped ribs of the shell in the inspection pose too.
+        cap=next(o for o in objects if o["slot"]=="head")
+        polishRelief(cap,posed=True)
+        guardCharts(cap)
     result=raw/(key+'.glb')
     count=emitGLB(result,rigdata,objects,paths)
+    if not (raw/'relief.png').exists() or _NORMAL_PATH.stat().st_size!=(raw/'relief.png').stat().st_size:(raw/'relief.png').write_bytes(_NORMAL_PATH.read_bytes())
     if '--raw-only' not in options:
         folder.mkdir(parents=True,exist_ok=True)
         sc=bpy.context.scene
+        # Drop unused painting slots only after exporting the unified runtime atlas.
+        for ob in objects:
+            me=ob.data
+            used={q.material_index for q in me.polygons}
+            for j in reversed(range(len(me.materials))):
+                if j not in used:me.materials.pop(index=j)
         sc['套装']=caption;sc['纹章']=item['theme'];sc['制作']=item['desc']
-        sc['表面工艺']='抛光与锤纹、针织和锦缎、皮纹和压线等十二格局部展面，另含粗糙度和金属度图。'
+        sc['表面工艺']='十七个工艺区域，附切线空间法线、遮蔽、粗糙度和金属度。原画裁片单独保留。'
         sc['绑定说明']='七处网格共用 Human。姿态模式全选后按 Alt R 复位为游戏绑定姿势。'
         showroom()
         bpy.context.view_layer.objects.active=objects[1]

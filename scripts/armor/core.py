@@ -206,6 +206,12 @@ def tube(rings,n,profile,w,paint,caps=None,smooth=True,flip=False,lock=True,ang=
                 coords=[(a,lower),(b,lower),(b,r),(a,r)]
                 paintval=paint((a+b)/2,(lower+r)/2,l,coords) if callable(paint) else paint
                 B.face([prev[j],prev[k],ring[k],ring[j]],paintval,not smooth,flip)
+                if B.kinds[-1]==2:
+                    zone=plateType(B.cols[-1])
+                    left=(zone+.5)/5-.052;v=192/2304-.052
+                    U=[(-2-left-.104*j/n,-2-left-.104*(j+1)/n)]
+                    T=[(-2-v-.104*(l-1)/(len(rings)-1),-2-v-.104*l/(len(rings)-1))]
+                    layFinish((U,T),0,0,flip)
         elif caps is not None:
             edge(ring,caps,True)
         prev=ring

@@ -62,6 +62,7 @@ def grating(us,vs,func,tint,w=HED,loop=False,rev=False,flat=False,cap=False,join
             row.append(tint(u,v) if callable(tint) else tone(tint) if type(tint)==str else tint)
         rows.append(ids);ramps.append(row)
     uv=finishUV(finish,rows,loop,join) if finish else None
+    if not uv:uv=gridmap(rows,ramps,loop,join)
     for k in range(len(vs)-(0 if join else 1)):
         L=(k+1)%len(vs)
         for j in range(len(us)-(0 if loop else 1)):

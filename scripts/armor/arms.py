@@ -233,6 +233,7 @@ class Sleeve:
         self.upper()
         self.bracer()
         self.emblems()
+        cuffStamp(self)
         handcraft(self.s)
 def gauntlets():
     use('hands')

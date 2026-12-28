@@ -171,8 +171,8 @@ def warriorArms(a):
         q=[a.at(t,.186,.381) for t in span(41,-.851,3.811)]
         braid(q,.67,gold,bronze,w,turns=9)
     elif seq==6:
-        dragonRelief(p+g*.17,n,6.41,base,metal,w,s,True)
-        for j in range(2):
+        wyrmMantle(a)
+        for j in range(0):
             q=a.at(1.3+j*.57,.659,.29)
             sweepHorn([q,q+out*7.18+Y*1.81-Z*1.166,q+out*8.161+Y*5.41-Z*(6.11-2.41*j),q+out*7.716+Y*10.58-Z*9.181],
              2.61-.73*j,charcoal,w,bands=3,trim=metal,n=12,sides=8)

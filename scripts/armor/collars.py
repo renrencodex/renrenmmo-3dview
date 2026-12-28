@@ -150,6 +150,7 @@ def furTippet(at):
     def p(t):
         h=2.517*max(0,cos(t))**3
         return at(t,.047,1.159)+radial(t)*.477-Y*h
+    if code=='CM2':plumes(p,w)
     rope([p(t) for t in span(32,0,TAU)],lambda t:(2.671+1.21*sin(TAU*t)**2,2.16+.59*cos(11*TAU*t)),c,w,7,look=Y,closed=True,metallic=False)
     for i,t in enumerate(span(cols,0,TAU)[:-1]):
         up=p(t)-radial(t)*1.096+Y*3.55

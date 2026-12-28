@@ -85,7 +85,8 @@ def lightArms(a):
                 pin(q,n,.941,g,w,n=7)
         if seq==4:
             falconMantle(a,base,cloth,tone('87558b'),'owl')
-            crescent(p+d*2.936+Y*1.884,n,3.587,tone('cea1f8'),w,.09)
+            # The shoulder emblem tapers to a point under the wrapped rim.
+            crescent(p+d*2.936+Y*1.884,n,3.587,tone('cea1f8'),w,.09,tip_floor=0.)
             pin(a.at(1.467,.21,1.841),a.n(1.467),.873,g,w)
         if seq==5:
             falconMantle(a,bone,base,sil,'wing')

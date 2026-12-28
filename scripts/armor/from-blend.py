@@ -5,25 +5,27 @@ import sys
 from pathlib import Path
 
 if not bpy.app.background:
-    raise SystemExit("请使用游戏库的 armor-from-blend.mjs，以免关闭当前工作文件")
+    raise SystemExit("请使用防具大师版的单款导出工具，以免关闭当前工作文件")
 
 HERE = Path(__file__).resolve().parent
 for library in ("core.py", "exporter.py"):
     path = HERE / library
     exec(compile(path.read_text(encoding="utf8"), str(path), "exec"), globals())
 
+def embedded(mat,kind):
+    def match(n):
+        if n.type!="TEX_IMAGE" or not n.image:return False
+        if kind=="base":return n.image.colorspace_settings.name!="Non-Color"
+        node="NORMAL_MAP" if kind=="relief" else "SEPARATE_COLOR"
+        return any(link.to_node.type==node for link in n.outputs["Color"].links)
+    texture,=[n for n in mat.node_tree.nodes if match(n)]
+    if not texture.image.packed_file:
+        raise RuntimeError("必须先打包图像 "+texture.image.name)
+    return bytes(texture.image.packed_file.data)
 class Packed:
-    """只读取工程中已打包的原画，不跟随图像路径。"""
-    def __init__(self, material, noncolor=False):
-        nodes = material.node_tree.nodes
-        texture, = [node for node in nodes if node.type == "TEX_IMAGE"
-                    and node.image and (node.image.colorspace_settings.name=="Non-Color")==noncolor]
-        assert texture.image and texture.image.packed_file, "工程需要打包的原画"
-        self.data = bytes(texture.image.packed_file.data)
-
-    def read_bytes(self):
-        return self.data
-
+    def __init__(self, material, kind="base"):
+        self.snapshot=embedded(material,kind)
+    def read_bytes(self):return self.snapshot
 def near(a, b, tolerance=0.00001):
     return all(abs(x-y) < tolerance for x, y in zip(a, b))
 
@@ -60,8 +62,17 @@ def validate_piece(arm, part):
     assert ob.modifiers[0].use_vertex_groups and not ob.modifiers[0].use_deform_preserve_volume
     me = ob.data
     assert not me.shape_keys and len(me.vertices) and len(me.polygons)
-    assert list(me.materials) == MATS and all(p.material_index < 3 for p in me.polygons)
-    assert len(me.uv_layers) == 1 and me.uv_layers[0].name == "Handpaint"
+    # 单件保存时会移除未用的材质槽。恢复为打包器使用的统一顺序，只操作后台加载的副本。
+    assert all(m in MATS for m in me.materials) and len(me.materials)>0
+    slot_map=[MATS.index(m) for m in me.materials]
+    if slot_map!=[0,1,2]:
+        mapping=[slot_map[p.material_index] for p in me.polygons]
+        me.materials.clear()
+        for m in MATS:me.materials.append(m)
+        me.polygons.foreach_set("material_index",mapping)
+    assert all(0<=z<=1 for v in me.uv_layers[0].data for z in v.uv), "UV 必须处于图集范围内"
+    
+    assert len(me.uv_layers) in (1,2) and me.uv_layers[0].name == "Handpaint"
     assert me.color_attributes["Inlay"].domain == "CORNER"
     assert all(g.name in arm.data.bones for g in ob.vertex_groups)
     assert all(abs(c) < 5 for v in me.vertices for c in v.co), "模型尺寸异常 " + ob.name
@@ -73,8 +84,8 @@ def export(key, source, output):
     assert source.is_file() and source.suffix.lower() == ".blend"
     assert not output.exists()
     item = read(HERE / "plans" / (key + ".json"))
-    spec, = [s for s in catalog["sets"] if s["code"] == key[:3]]
-    assert spec["id"] == item["id"] and key == item["key"]
+    spec,=[s for s in catalog["sets"] if s["code"]==key[:3]]
+    assert spec["id"]==item["id"] and key==item["key"]
     item.update(showFace=spec["face"], showHair=spec["hair"])
     rig = read(HERE / ("rig" + key[-1] + "regular.json"))
     reference(rig)
@@ -86,16 +97,17 @@ def export(key, source, output):
     arm = bpy.data.objects.get("Human")
     validate_rig(arm, rig)
     MATS = [bpy.data.materials[k] for k in ("RRA_Panel", "RRA_Turn", "RRA_Inlay")]
-    original = [Packed(mat) for mat in MATS[:2]]
-    finishes = [node for node in MATS[2].node_tree.nodes if node.type == "TEX_IMAGE"]
-    if finishes:
-        assert len(finishes) == 2, "工艺纹理和粗糙度贴图必须同时存在"
-        original.extend([Packed(MATS[2]), Packed(MATS[2], True)])
-    objects = [validate_piece(arm, part) for part in item["parts"]]
-    triangles = emitGLB(output, rig, objects, original)
+    original=[Packed(mat) for mat in MATS]+[Packed(MATS[2],"orm")]
+    relief=embedded(MATS[2],"relief")
+    objects=[validate_piece(arm,part) for part in item["parts"]]
+    assert len(objects)==7
+    triangles=emitGLB(output,rig,objects,original)
+    height=output.parent/"relief.png"
+    if height.is_file():
+        assert height.read_bytes()==relief,"不同套装使用了不同的法线图，请分批导出"
+    else:height.write_bytes(relief)
     print("FIT", key, triangles, flush=True)
-
-catalog = read(HERE.parents[1] / "generated" / "armor-v1.json")
-request = Path(sys.argv[sys.argv.index("--") + 1]).resolve(strict=True)
-for key, src in read(request).items():
-    export(key, Path(src), request.parent / (key + ".glb"))
+catalog=read(HERE.parents[1]/"generated"/"armor-v1.json")
+request=Path(sys.argv[sys.argv.index("--")+1]).resolve(strict=True)
+for key,src in read(request).items():
+    export(key,Path(src),request.parent/(key+".glb"))

@@ -23,11 +23,12 @@ const scripts = [
   'sashes.py','last.py','sabaton.py','softboots.py','linings.py','gilding.py',
   'porcelain.py','dragon.py','embroidery.py','legions.py','surfacing.py','cuisses.py',
   'nape.py','hardware.py','exporter.py','from-blend.py','fit-body.mjs','rigFregular.json',
-  'rigMregular.json'
+  'rigMregular.json',
+  'brilliance.py','regalia.py','atelier.py','detail.py','jointing.py','insignia.py'
 ];
 const detailMaps = [
-  '0cbecffb3b8753fe6a7cf391b140e743ba2f4f3c6a4891e926a733eb95d06b5f',
-  'c7366c865f0a8abc7764edc88a1ab9ed548c12ac3d09555f03641dcacab1cd2a'
+  '35c4f878f85d6311dc09074012090f34fce7778e40227d036624121294568b7f',
+  '194f0fe74e54a5bff7aef13ea910c052592759a4547174f7d46a891c13bad349'
 ];
 const inputs = [...scripts,...keys.map(key => 'plans/'+key+'.json')];
 export const rules = () => Object.fromEntries(inputs.map(name => [name,sha(normalize(source(name)))]));
@@ -110,6 +111,10 @@ export function readRegistry(game) {
     assert(typeof set.face === 'boolean' && typeof set.hair === 'boolean');
   }
   assert.equal(items.size,364);
+  assert.equal(r.workshop.profile,"master-v3");
+  assert(/^[a-f0-9]{64}$/.test(r.workshop.normal));
+  assert.deepEqual(new Set(Object.keys(r.workshop.icons)),items);
+  for (const h of Object.values(r.workshop.icons)) assert(/^[a-f0-9]{64}$/.test(h));
   for (const file of fittingBodies) {
     if (game) assert.equal(sha(readBody(game,file)),r.bases[bodyName(file)],'人物原件已变化 '+file);
   }
@@ -126,4 +131,24 @@ export function readSource(r,file) {
     assert.equal(info.face,set.face); assert.equal(info.hair,set.hair);
   }
   return data;
+}
+
+// 校验并加载共用切线空间法线图与 364 张按物品编号登记的透明图标。
+export function readWorkshop(r) {
+  function file(h,extension) {
+    assert(/^[a-f0-9]{64}$/.test(h));
+    const f = path.join(sourceDir,h+extension);
+    assert(fs.lstatSync(f).isFile());
+    const data = fs.readFileSync(f);
+    assert.equal(sha(data),h,'防具附件已变化 '+h);
+    return data;
+  }
+  const normal = file(r.workshop.normal,'.png');
+  assert(normal[0]===137 && normal.toString('ascii',1,4)==='PNG');
+  const icons = Object.fromEntries(Object.entries(r.workshop.icons).map(([id,h])=>{
+    const image=file(h,'.webp');
+    assert(image.toString('ascii',0,4)==='RIFF' && image.toString('ascii',8,12)==='WEBP');
+    return [id,image];
+  }));
+  return { normal, icons };
 }

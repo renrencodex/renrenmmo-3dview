@@ -12,6 +12,7 @@ def waist():
     elif role=='K':knightBuckle(b)
     elif role=='M':mageBuckle(b)
     else:hunterBuckle(b)
+    waistwork(b)
 def warriorBuckle(b):
     c=b.ed;w=b.w;p=b.p
     if code=='CW1':

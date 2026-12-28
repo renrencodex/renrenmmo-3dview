@@ -4,12 +4,27 @@ def iceSpike(p,v,u,r,c,w=HED,n=5):
     height=V(v).length
     x=V(u).cross(d).normalized()
     y=d.cross(x).normalized()
-    sections=[(0,.09),(.143,.41),(.529,1),(.61,.96),(.932,.23),(1,.021)]
+    sections=[(0,.09),(.143,.33),(.54,1),(.607,.988),(.932,.19),(1,.021)]
     def at(a,i):return p+d*height*sections[i][0]+(cos(a)*x+sin(a)*y*.77)*r*sections[i][1]
     def shade(a,i):
-        return patina(c,[.61,.96,1.08,1.38,1.31,1.87][i]+.331*cos(a*2.0+i*.94)+.26*sin(a+.29))
+        return patina(c,[.542,.794,.93,1.33,1.247,1.91][i]+.414*cos(a*2.0+i*.94)+.221*sin(a+.29))
     start=len(B.pts)
-    grating(span(n,pi/2,TAU+pi/2),list(range(6)),at,shade,w,True,False,True,True)
+    if code=='CM2':
+        facets=[]
+        for i in range(6):
+            ring=[B.pt(at(pi/2+j*TAU/n,i),w) for j in range(n)]
+            facets.append(ring)
+            if i:
+                prev=facets[-2]
+                for j in range(n):
+                    k=(j+1)%n
+                    v=pi/2+j*TAU/n
+                    c0=shade(v,i-1);c1=shade(v,i);c2=shade(v+TAU/n,i);c3=shade(v+TAU/n,i-1)
+                    shine=tone('e4fbff') if (i+j)%3==1 else colorMix(iceDeep,c1,.86)
+                    B.face([prev[j],prev[k],ring[k]],[c0,c3,c2],True)
+                    B.face([prev[j],ring[k],ring[j]],[patina(c0,1.18),shine,c1],True)
+        B.face(facets[0],iceDeep,True,True);B.face(facets[-1],frost,True)
+    else:grating(span(n,pi/2,TAU+pi/2),list(range(6)),at,shade,w,True,False,True,True)
     B.glass.append((start,len(B.pts)))
     for a in [pi/2,pi/2+TAU/n,pi/2-TAU/n]:
         rope([at(a,i) for i in range(6)],lambda t:r*(.017+.045*sin(t*pi)),pearl,w,4)
@@ -78,9 +93,9 @@ def frostDiadem():
         s=sgn(j);i=abs(j)
         a=.338*j
         root=at(a,.93,.18)
-        height=[11.99,8.89,6.21,3.98][i]
+        height=[12.676,9.55,6.831,3.79][i]
         dir=V((s*[0,2.91,4.31,3.16][i],height,-[1.66,1.83,2.53,2.76][i]))
-        iceSpike(root,dir,radial(a),[2.15,1.64,1.35,.81][i],ice if i%2 else icy)
+        iceSpike(root,dir,radial(a),[2.206,1.636,1.341,.687][i],tone("358bea") if i%2 else tone("36bdfa"),n=7)
         gemcut(root+Y*.47+radial(a)*.49,radial(a),1.21 if i==0 else .91,icy,1.16,6,seat=edge,simple=True)
     for s in [-1,1]:
         path=[at(s*a,.67,.23)+Y*(2.32*sin(pi*u)**1.63+.14) for u,a in zip(span(16),span(16,0,1.24))]
@@ -102,10 +117,11 @@ def frostDiadem():
         d=V((sin(a),cos(a),0))
         leaf(p+Z*.34,p+Z*1.14+d*2.36,p+d*4.12,.73,edge,HED,Z,lip=steel,depth=.55,n=6)
         gemcut(p+Z*.82+d*2.34,Z,.61,ice,1.35,4,seat=edge,simple=True)
-    gemcut(p+Z*1.14,Z,1.72,icy,1.13,6,seat=edge)
+    snowflower(at,p,icy,edge)
 def solarCrown():
     goldPlate=tone('e8972d');ruby=tone('e4161c');warm=tone('ffb53e')
     at=tiaraBase(goldPlate,rubine)
+    celestialClasp(at)
     for s in [-1,1]:
         def at2(t,h,b=0):return at(s*t,.32,b)+V((s*.23,h,0))
         # Open filigree. Each S-scroll is pulled up into a pair of heraldic dragon necks.

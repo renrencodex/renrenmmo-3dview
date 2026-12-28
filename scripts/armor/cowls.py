@@ -42,7 +42,11 @@ def hoodForm():
         if code=='CM4':
             y+=8.38*peak;p-=8.11*peak
         if code=='CR3':
-            y+=1.43*peak-4.31*ease(.91,1,t);p-=12.47*peak
+            y+=4.83*peak-4.63*ease(.923,1,t)+1.73*bell(t-.894,.104)
+            p-=15.74*peak+2.26*bell(t-.983,.047)
+            d+=1.49*bell(t-.789,.133); r+=.917*bell(t-.84,.092)
+            y+=2.14*bell(t-.658,.092)*face
+            p+=2.29*face*bell(t-.679,.108)
         if code=='CM3':
             y+=5.46*peak-3.91*ease(.921,1,t);p-=11.32*peak
         if code=='CM1':
@@ -129,6 +133,7 @@ def hoodForm():
     path=[arcPos(0,t,.073) for t in rows if t>=.683]+[arcPos(1,t,.117) for t in rows[::-1]]
     rope(path,.12 if code not in ('CM4','CR1','CR5') else .223,patina(flap,.81),HED,5)
     cowlTrim(arcPos,colour,flap,hem,wide)
+    stitchHood(arcPos)
     if code!='CR6':
         for s in [-1,1]:
             pts=[arcPos(.977*s,t,.11) for t in rows if .104<t<.896]
@@ -145,7 +150,7 @@ def hoodForm():
     if code=='CM5':lunar(arcPos)
     rearCowl(arcPos,colour,flap,hem)
     if code=='CR1':oak(arcPos)
-    if code=='CR3':arrows(arcPos)
+    if code=='CR3':windStitch(arcPos);arrows(arcPos)
     if code=='CR4':owl(arcPos)
     if code=='CR5':eagle(arcPos)
     if code=='CR6':wyvern(arcPos)
@@ -276,13 +281,13 @@ def rift(fn):
     disk(p-Z*1.071,radial(0,.31),2.624,darkVelvet,2.143,4,aspect=1.62,angle=pi/2)
     disk(p,radial(0,.31),3.19,metal,.87,4,aspect=1.48,angle=pi/2)
     gemcut(p+Z*.6,radial(0,.31),2.76,jewel,1.55,4,seat=glow)
-def crescent(center,normal,r,c,w=HED,angle=0):
+def crescent(center,normal,r,c,w=HED,angle=0,tip_floor=.001177):
     # A real curled crescent, modelled from its concave inner edge to the lip.
     e,f,n=frame(normal)
     u=e*cos(angle)+f*sin(angle);v=f*cos(angle)-e*sin(angle)
     def moon(t,h,j=1):
         x=2*t-1
-        y=(1-x*x)**.64
+        y=max(tip_floor,1-x*x)**.64
         return V(center)+r*(x*u+v*(.57-y*(.55+.53*h))+n*(j*.129*y*(.6+.4*sin(h*pi))))
     for j in [-1,1]:
         grating(22,[0,.17,.42,.79,.93,1],lambda t,h:moon(t,h,j),
@@ -412,17 +417,26 @@ def oak(fn):
 def arrows(fn):
     cream=tone('efd6a2');pine=tone('1d6f65')
     def beak(a,t):
-        p=fn(.000001*sgn(a),.655-.145*abs(a)**1.42)
-        b=fn(a*.282,.787-.102*abs(a))
-        return p.lerp(b,t)+V((.31*a,.79*t,1.34+4.66*bell(a,.43)*(1-t)**2.77))
-    grating(span(26,-1,1),span(7),beak,lambda a,t:enamel(pine,t,a*2.6))
+        m=abs(a);side=sgn(a)
+        p=fn(side*.000001,.657-.155*m**1.7)
+        b=fn(a*.326,.859-.173*m)
+        point=fn(side*.037,.671)
+        # V-shaped brow and a lowered overhanging point at the apex, bound into the hood.
+        edge=p.lerp(point,.34*bell(a,.57))
+        edge.y-=2.594*bell(a,.39)
+        edge.z+=5.433*bell(a,.52)
+        return edge.lerp(b,t)+V((.16*a,.48*sin(pi*t),.837+1.163*sin(pi*t)*(1-m)))
+    grating(span(32,-1,1),span(12),beak,lambda a,t:enamel(pine,t,a*2.6),finish='hide')
+    for s in (-1,1):
+        grating(span(16,0,1),[0,.5,1],lambda u,t:beak(s*u,0).lerp(fn(s*.000001,.657-.155*u**1.7)-Z*.61,t),lambda u,t:patina(tone('17383d'),1-.51*t),rev=s>0)
+        rope([beak(s,t) for t in span(12)],.199,cream,HED,5)
     for i in (0,1):
         path=[beak(a,i) for a in span(26,-1,1)]
         rope(path,.46 if not i else .176,cream,HED,5)
     for j in [0,1]:
         for s in (-1,1):
-            pts=[beak(s*t,.24+.32*j+.28*t) + V((0,.25,.67)) for t in span(9,0,.56-j*.13)]
-            ribbon(pts,lambda t:.61-.53*t,cream,HED,radial(s*.36,.65),.31)
+            pts=[beak(s*t,.118+.259*j+.586*t) + V((0,.02,.357)) for t in span(12,0,.829-j*.106)]
+            ribbon(pts,lambda t:.834-.574*t,cream,HED,radial(s*.36,.65),.31)
     p=fn(1,.818,.537)
     disk(p,-Z,1.96,gold,1.136,10)
     gemcut(p-Z*.917,-Z,1.423,pine,1.171,4,seat=cream)
@@ -434,7 +448,7 @@ def arrows(fn):
                    -d-.449*cos(3.14*u+1.619*t)+.649*sin(t*7.3+j)))
         for dir in [-1,1]:
             grating(span(6,-1.31,1.31),18,lambda u,t:stream(u,t,.164*dir),
-                    lambda u,t:patina(pine,.691+.193*sin(u*4+t)+.14*cos(t*8.77)),rev=dir<0,finish='weave')
+                    lambda u,t:patina(cream,.86+.217*sin(u*4+t)+.143*cos(t*8.77)),rev=dir<0,finish='weave')
             arcLine(lambda t:stream(1.31*dir,t),0,1,.179,cream,18)
             arcLine(lambda t:stream(t,1,.083*dir),-1.31,1.31,.173,cream,9)
         for i in range(3):
@@ -447,7 +461,8 @@ def arrows(fn):
 def owl(fn):
     satin=tone('452848');silver=tone('bc92ae')
     dark=tone('291e32')
-    cover=necker(dark,silver,True,-1.89,-17.24,3,True)
+    # Ease the high diagonal seam under the lower eyelid, preserving the pointed mask at the nose.
+    cover=necker(dark,silver,True,(-2.52 if F else -2.34),-17.24,3,True)
     for s in (-1,1):
         # Projecting owl tufts and a split silver brow.
         p=fn(s*.191,.677,.21)

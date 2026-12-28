@@ -555,7 +555,7 @@ npm run extend:pack
 
 ### 对照人物远景网格
 
-在「职业装备」打开「视角与显示设置」，点「远景网格」可查看身体与护甲简化前后的面数。暂停动作后切换可以对照同一姿势，换装、换武器或切换体型仍会按当前装配重新计算。图鉴手动开启便于放大检查，游戏中只有流畅档和自动降档下的非重点远景玩家会自动切换。量化防具在图鉴逐件简化，在游戏合批后仍按同样的分件边界简化。合并网格超过 65,535 个顶点时，游戏保留 32 位索引。精修防具在各自的量化框中简化，头盔相对误差上限为 0.003，其余六件为 0.004。识别时保留 `Outfit_head` 等七个部位名称。游戏近看和图鉴默认预览都使用完整网格。
+在「职业装备」打开「视角与显示设置」，点「远景网格」可查看身体与护甲简化前后的面数。暂停动作后切换可以对照同一姿势，换装、换武器或切换体型仍会按当前装配重新计算。图鉴手动开启便于放大检查，游戏中只有流畅档和自动降档下的非重点远景玩家会自动切换。量化防具在图鉴逐件简化，在游戏合批后仍按同样的分件边界简化。合并网格超过 65,535 个顶点时，游戏保留 32 位索引。大师版防具在各自的量化框中简化，头盔相对误差上限为 0.003，其余六件为 0.004。识别时保留 `Outfit_head` 等七个部位名称。简化后若有受保护的蒙皮点丢失，先锁定邻接顶点重试。仍有缺失时，该件保留游戏档原网格。游戏近看和图鉴默认预览都使用游戏档。
 
 `src/lib/professionLod.js` 按游戏顺序合并已补齐接缝的可见皮肤分区，和服装共用 `src/lib/playerLod.ts`、`playerLodWorker.ts`、`playerLodSimplify.ts`。后台使用 meshoptimizer 1.1.1，许可见 [meshoptimizer](public/licenses/meshoptimizer.txt)。只计算新的三角形索引，保留原顶点、关节、材质、动作和装备挂点。原始模型、成品 GLB 与扩展清单格式保持不变。
 
@@ -578,18 +578,19 @@ npm run extend:pack
 
 在图鉴「职业装备」的「视角与显示设置」中选「头部特写」可跟随动作看盔体，仍可旋转、平移和缩放。关闭特写会回到进入前的全身视角。可试穿[大元帅·圣裁](http://localhost:4173/?view=professions&kind=shield&body=Regular_Female&head=mil_knight_7_head&chest=mil_knight_7_chest&shoulders=mil_knight_7_shoulders&hands=mil_knight_7_hands&belt=mil_knight_7_belt&legs=mil_knight_7_legs&feet=mil_knight_7_feet)。游戏的背包和军衔套装窗口也可选「近看」。
 
-精修版离线试穿默认显示头部。按 H 切换头部与全身，按 V 对照同款初版与精修版。选择「单看头饰」并打开「素模」，可检查冠脊、透孔、颊片、后颈、兜帽缝边与耳饰的实际轮廓。按 P 或点「看单件」可独立转动任一防具，此时按数字键 1 至 7 切换部位。图录的「四职业短片」提供 36 秒新旧头饰对照，点职业可跳到相应片段，点「看模型」打开实时对照。「头部特写」和「初版对照」分别提供男女款与前后版本的三角度渲染。在「全部套装」中切换男、女款头饰，可按编号查看 104 张 768 × 768 的透明底渲染。归档中 `角色试装/` 有八个分组工程，使用相对路径链接 `Blender/` 中的单款。切换到所需场景后，在大纲视图选择男款或女款的正面、斜侧特写相机，按 Ctrl 加小键盘 0 设为当前相机。
+大师版归档有两个入口。在「打开防具图录.html」选择套装，按 H 看头肩，按 V 比较前后版本，按 1 到 7 检查各部位。打开「打开3D试穿.html」可旋转模型、播放动作、切换精度和逐件穿脱。对照游戏时请选择「游戏」档。每款在 `GLB/` 下另有近景、试穿和远景三个档位。模型在 `Blender/` 按职业、系列和款号归档。
 
-`head.py` 与各职业头饰脚本负责盔体和冠饰。`nape.py` 负责后颈与背面装饰，`surfacing.py` 生成十二种表面纹样及材质数据。七个部件的细节随同一个物品节点装卸。面罩闭合时同时隐藏脸、眉毛和发型，露面的款式按制作参数保留头发或只露出五官。成品用相同的三角面，游戏版另对位置与法向量量化。更改生成脚本清单、纹样或原图时同步核对 `registry.mjs`、`forge.py`、`from-blend.py` 和游戏的 `armor-pack.mjs`。
+`head.py` 与职业脚本生成头盔和冠饰，`nape.py` 负责后颈。大师版增加龙首护颊、天秤肩饰、霜晶吊坠和兜帽折层等立体结构。面罩闭合时隐藏五官、眉毛与发型，开口款按版型选择露出五官或保留发型。颜料、鎏金与浮雕细节随七个装备节点装卸。工作工程的第二层 UV `UniqueBake` 用于 4096 × 4096 遮蔽图和部位分区图，客户端按游戏档读取颜色、线性材质与法线，避免重复叠加遮蔽。
 
-在图鉴仓库根目录执行下列命令。初次构建需要完整的「人人大陆·全52套男女防具」目录、Blender 5.3.1、基础库和游戏现有的常规及健壮女性身体。原图根目录的两级分类为职业装或军装、职业，下一层为套名。无需将画稿复制到素材库。
+在图鉴仓库根目录执行下列命令。初次构建需要完整的「人人大陆·全52套男女防具」目录、大师版归档的「装备图标」目录、Blender 5.3.1、基础库和游戏现有的常规及健壮女性身体。原图根目录的两级分类为职业装或军装、职业，下一层为套名。无需将画稿复制到素材库。
 
 ```bash
 VIEWER="$PWD"
 GAME=/path/to/renrenmmo
 ART=/path/to/人人大陆·全52套男女防具
+BOOK=/path/to/人人大陆·防具大师版
 export BLENDER_BIN=/path/to/blender
-npm run generate:armor -- --game "$GAME" --art "$ART"
+npm run generate:armor -- --game "$GAME" --art "$ART" --icons "$BOOK/装备图标"
 npm run generate:armor -- --game "$GAME" --art "$ART" --check
 (cd "$GAME" && MATERIAL_VIEWER="$VIEWER" node tools/models/build-armor.mjs)
 (cd "$GAME" && MATERIAL_VIEWER="$VIEWER" node tools/models/build-armor.mjs --check)
@@ -597,9 +598,9 @@ npm run generate:armor -- --game "$GAME" --art "$ART" --check
 (cd "$GAME" && MATERIAL_VIEWER="$VIEWER" node tools/models/import-player-lod.mjs --check)
 ```
 
-生成器在 `.material-work/armor-v1/` 以 SHA-256 为文件名保存 104 份原始蒙皮和两款成年女性身体。精修版每份防具保留两张嵌入式原图、1152 × 1024 的纹样图、288 × 256 的线性材质图和 65 骨的绑定。游戏压缩、导出装配表后，按下文同步预览。游戏生成器同步 `src/lib/armorMotion.ts` 和 `src/lib/armorFocus.ts`，分别修正外部动作的落脚高度和计算头饰的取景范围。图鉴按 `server/armor-files.js` 和 `server/preview-files.js` 的文件白名单读取压缩版模型与图标。工作库、原图和 Blender 工程均不通过素材接口提供。
+生成器在 `.material-work/armor-v1/` 按 SHA-256 保存 104 个制作源 GLB、两款成年女体、共用法线和 364 张共用图标。单款源保留 65 骨绑定、两张原画、2304 × 2304 纹样与 1152 × 1152 线性材质。游戏的 `tools/models/armor-master.cjs` 负责分档压缩。图鉴仅通过 `server/armor-files.js` 和 `server/preview-files.js` 的白名单读取游戏预览成品。工作库、原画和 Blender 工程不通过素材接口提供。
 
-日常重建对照 `generated/armor-v1.json` 验收。原图、版型或骨架有意变动时，先核对七部位及前侧背面的效果，再在制作机加 `--record` 登记。变动的源文件也需同步更新制作文件中的尺寸、原图采样位置和摘要。游戏基准单独按[游戏模型基准](#游戏模型基准)核对。没有原画的设备可以使用已校验的工作库和 `--check`，此时省略 `--art`，只核对配方、原始人物和工作库。
+日常重建核对 `generated/armor-v1.json` 中的 `master-v3` 登记。已同步的游戏库也可提供图标，此时可省略 `--icons`。无原画时可用 `--game "$GAME" --check` 核对配方、基础人物和工作库。更改原图、版型或骨架后，先在制作机核对七部位的正侧背面及动作，再用完整输入和 `--record` 显式登记。登记时必须指定 `--icons`。重新生成游戏包后按[游戏模型基准](#游戏模型基准)和[素材同步与验收](#素材同步与验收)刷新基准、预览与索引。
 
 可在独立目录重做某一件工程。下例生成霜语女款，目录应为空。
 
@@ -607,13 +608,13 @@ npm run generate:armor -- --game "$GAME" --art "$ART" --check
 "$BLENDER_BIN" --background --factory-startup --disable-autoexec --python-exit-code 1 --python scripts/armor/forge.py -- "$ART" /path/to/blend-output /path/to/raw-output CM2F
 ```
 
-要检查已经保存的单款文件，请在游戏仓库执行下列命令。工具调用本库的 `scripts/armor/from-blend.py`，在隔离的 Blender 后台进程读取骨架、七个部位、蒙皮与嵌入的四张贴图。检查不会写入两仓的产物。
+以下命令在隔离的 Blender 后台进程中回读已保存的单款工程，复核骨架、七件网格、蒙皮和打包贴图。工具用 `scripts/armor/from-blend.py` 重建制作源，再逐字节核对归档的近景档、游戏档、客户端文件和共用图标。
 
 ```bash
-(cd "$GAME" && MATERIAL_VIEWER="$VIEWER" node tools/models/armor-from-blend.mjs --check --archive /path/to/人人大陆·防具3D精修版)
+(cd "$GAME" && MATERIAL_VIEWER="$VIEWER" node tools/models/armor-from-blend.mjs --check --archive "$BOOK")
 ```
 
-可在编辑模式调整单款副本的网格、UV、装饰顶点色或权重。仅试改模式可读取初版双图工程。用 `--key CM2F --blend /path/to/试改副本.blend --output /path/to/新目录` 取代上例的 `--check --archive` 参数，会在新目录生成独立的制作源、试穿模型、游戏压缩模型和转换记录。可在归档的「试改对照」中载入试穿版或客户端版 GLB。要正式采用试改结果，先将变更写回可重建的制作规则，再从原图重建和验收。
+用 `--key CM2F --blend /path/to/试改副本.blend --output /path/to/新目录` 替代 `--check --archive "$BOOK"` 可试改本版单款。导出的「试穿」目录使用近景精度，「客户端」目录使用游戏精度。可在离线试穿的「试改对照」中载入对应 GLB。改变轮廓后须在制作工程中更新独占 UV 和烘焙贴图。正式采用前，将修改写回制作规则并重新验收。
 
 ### 装配与同步
 

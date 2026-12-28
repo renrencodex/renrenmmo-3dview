@@ -204,6 +204,7 @@ class Shoulder:
             raisedWeave(pos,n,1.917,cloth,self.w,metal)
     def make(self):
         self.plate()
+        crestTrim(self)
         if code in ("CW4","CW2","CK3","CK2","MK1","MR1"):self.armourBinding()
         if code=='MK7':justiceScale(self)
         elif code[:2]=='CK':orderArms(self)

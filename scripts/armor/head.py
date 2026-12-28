@@ -32,6 +32,7 @@ def capSurf(a,t,large=0):
     furrow=(.23 if helm in ('judge','plume','dragon','grill','shark') else .07)*sin(pi*t)*cos(12*a)
     return hp((r+large+furrow)*powc(s,p),y+large*.69*t,-1.37+(d+large+furrow)*powc(k,p))
 def carapace(c,ribs=0,barColor=None,capstone=False,flute=0):
+    flange(c,ribs)
     n=44 if ribs!=12 else 48
     def color(a,t):
         shade=-.39*bell(t,.14)-.14*bell(t-.26,.06)+.092*cos((ribs or 8)*a)+flute*.105*cos(24*a)
@@ -146,7 +147,7 @@ def vPoint(a,t,d=0):
     if helm in ['barrel','grill','close','thorn','broken']:brow=-.58+.71*u;chin+=.85
     if code=='CK5':brow-=1.06*bell(u-.43,.19)
     if helm=='lancet':brow+=1.21*bell(u-.69,.23)
-    if helm=='judge':brow+=.36*bell(u-.48,.39);chin-=.29
+    if helm=='judge':brow+=.44*bell(u-.63,.34)-.98*bell(u-.37,.39);chin-=.83
     if helm in ('dragon','eclipse','hawk','jackal','lynx','mask'):brow+=.05+2.01*u;chin+=1.1*u
     if helm in ('grill','steed','shell'):brow-=1.86*hi**7
     y=lerp(chin,brow,t)
@@ -233,8 +234,7 @@ def justice():
     ribbon(ridge,lambda t:.93-.52*t,trim,HED,lambda t:V((0,sin(t*1.56),cos(t*1.56))),.34)
     # A matching pointed saddle on the crown carries the upper ruby.
     q=capSurf(0,.855,.59);d=radial(0,.834)
-    disk(q-d*1.19,d,2.416,bronze,2.071,4,aspect=1.364,angle=pi/2)
-    gemcut(q,d,2.124,garnet,1.41,4,seat=trim)
+    disk(q-d*.88,d,1.79,bronze,2.41,4,aspect=1.261,angle=pi/2)
     # The gilded return underneath the nose contrasts with the recessed eye.
     for s in [-1,1]:
         path=[vPoint(s*(.74+.37*t),.106+.712*t,.213) for t in span(9)]
@@ -280,6 +280,7 @@ def justice():
         ribbon(arc(path,8),lambda t:1.13-.45*t,trim,HED,Z,.88)
         disk(h,Z,1.19,bronze,1.169,8,aspect=1.285)
         gemcut(h+Z*.61,Z,1.01,garnet,1.29,4,seat=trim,simple=True)
+    judicium(clock)
     # A split high gorget, closed round the nape with a gold rolled rim and an ivory lining.
     def collar(a,t,h=0):
         h0=-20.05+4.22*abs(sin(a*.5))**.62+1.34*abs(sin(a))**.73
@@ -326,3 +327,4 @@ def head():
     elif code[:2]=='MR':rangerHat(seq)
     else:raise ValueError('未制作 '+code)
     if expose and not item['showHair']:liningEdges()
+    signatureHead()

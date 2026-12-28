@@ -15,6 +15,7 @@ def pagodaStack(levels,c,edge,dome=True,fan=0):
             y=h0+5.91*t**1.31+rise+d
             if fan and j==0:y+=2.28*max(0,z)**3*(1-t)**1.26+.74*abs(x)**3*(1-t)
             return hp(r*powc(x,sq),y,-1.37+(r+.84)*powc(z,sq))
+        moonTile(pt,j,c,edge)
         def color(a,t):
             return enamel(c,t,a,.07*cos(a*16)-.18*bell(.85-t,.19))
         grating(span(48,0,TAU),[0,.052,.13,.29,.54,.7,.92,1],lambda a,t:pt(a,t),color,loop=True,finish='lacquer')

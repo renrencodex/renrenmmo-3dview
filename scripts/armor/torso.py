@@ -118,3 +118,4 @@ def shirt():
     neckline()
     overskirt()
     chestMark()
+    filletChest()

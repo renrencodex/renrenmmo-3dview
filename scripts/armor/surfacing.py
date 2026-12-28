@@ -15,9 +15,9 @@ def swatchImage():
     if _SWATCH_PATH is not None:return _SWATCH_PATH
     import numpy as np
     _SWATCH_DIR=tempfile.TemporaryDirectory(prefix='RRA-')
-    canvas=np.full((1024,1152),255,np.uint8)
+    canvas=np.full((2304,2304),255,np.uint8)
     # UV-safe island in each 288 x 320 cell, trailing 64 pixels serve as neutral material samples.
-    y,x=np.mgrid[0:320,0:288]
+    y,x=np.mgrid[0:640,0:576]*.5
     x=x.astype(float)-16.+.5
     y=y.astype(float)-16.+.5
     def wave(a):return np.sin(a*2*math.pi)
@@ -44,9 +44,9 @@ def swatchImage():
     gouache=grain(x/11,(y-.871*x)/4.81,43,True)+.67*grain((x+.17*y)/3.81,y/25,29,True)
     fade=ramp((edge+6.)/13.)
     def lay(idx,A):
-        i=(idx%4)*288;j=(idx//4)*320
+        i=(idx%4)*576;j=(idx//4)*640
         a=236.+(A-236.)*fade
-        canvas[j:j+320,i:i+288]=np.clip(np.rint(a),119,255).astype(np.uint8)
+        canvas[j:j+640,i:i+576]=np.clip(np.rint(a),119,255).astype(np.uint8)
     def etch(d,w=1.39):
         # Flat bevel, cut, and painted reflection on the high edge.
         return 16*gauss(d+w*1.31,w*.91)-39*gauss(d,w*.864)+11*gauss(d-w*1.28,w*.945)
@@ -152,6 +152,7 @@ def swatchImage():
     leaf=bead(foliage,.188)+.61*bead(x1,1.127)+.633*etch(y1+.895*(np.abs(x1)-12.),.896)*ramp(-2.*foliage)
     lay(10,234.+pores*.816+leaf+5.932*dapple)
     lay(11,brush+ornament(x,angled(y-33.,57.6))+etch(angled(y-3.82,57.6),1.193)+.574*bead(angled(y-7.,57.6),1.312))
+    return masterSwatch(canvas)
     # Encode directly to a compact 8-bit Blender image block. No original pixels are involved.
     def chunk(kind,data):
         return struct.pack('>I',len(data))+kind+data+struct.pack('>I',zlib.crc32(kind+data))

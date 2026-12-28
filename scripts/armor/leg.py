@@ -174,6 +174,7 @@ def trouse():
         elif role=='K':orderKnee(s)
         elif role=='R':huntKnee(s)
         elif role=='M':mageKnee(s)
+        legwork(s)
         B.localToBind=None
 
 def shoes():
@@ -183,4 +184,5 @@ def shoes():
         l=Last(s)
         l.sole();l.instep();l.heel();l.stem()
         shoeUpper(l)
+        footwork(l)
         B.localToBind=None

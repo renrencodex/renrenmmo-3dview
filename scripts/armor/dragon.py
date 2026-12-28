@@ -9,7 +9,7 @@ def dragonMask(hollow):
     if not hollow:darkInner(charcoal)
     carapace(patina(c,.81),0)
     mailSkirt(tone('494259'),trim if hollow else charcoal,limit=-16.09,gap=.815 if hollow else .0,
-              columns=21 if hollow else 29,rows=6,flare=.78,start=2.6,dyed=hollow)
+              columns=21 if hollow else 31,rows=6,flare=.78,start=2.6,dyed=hollow)
     if not hollow:
         grating(span(30,0,TAU),[-15,-12,-6,0,2.3],
                 lambda a,t:ringp(a,t,9.83-3.81*ease(-7,-15,t),12.41-4.41*ease(-7,-15,t),-2.),lambda a,t:patina(charcoal,.43+.12*cos(a*18)),loop=True,cap=ink)
@@ -33,6 +33,9 @@ def dragonMask(hollow):
               (1.33,10.67,1.79,-4.73,8.93,7.411,-8.86)]
         x0,y0,z0,x1,y1,z1=curve(rows,m)
         k=sin(pi*t)
+        if not hollow:
+            z0+=5.18*bell(m,.388);y0+=1.88*bell(m,.331)
+            z1+=1.12*bell(m,.42);y1+=2.6*bell(m,.29)
         return hp(s*(lerp(x0,x1,t)+sin(m*1.84)*1.51*k),
              lerp(y0,y1,t)+(.981 if hollow else 1.24)*k,
              lerp(z0,z1,t)+(1.78+1.22*cos(m*3.191))*k)+radial(u*1.36,.27+1.22*t*t)*b
@@ -80,7 +83,7 @@ def dragonMask(hollow):
                    p(.612,.799,1.29),xyz(11.31,13.47,6.13),xyz(12.82,15.877,3.71)])
             ribbon(path,lambda t:.149+.87*sin(t*pi)**.661,pale,HED,radial(s*.59,.523),.854,raw)
             for j in range(2):
-                q=p(.137+j*.358,.043,.038)
+                q=p((.123 if F and j==0 else .137)+j*.358,.043,.038)
                 end=q+V((s*(-.651+.21*j),-4.713+j*2.86,1.66-j*.65))
                 sweepHorn([q,q+V((-s*.414,-3.58+j*1.95,.842)),end],.917-.284*j,iv,n=8,sides=7,tip=bone)
             # Carved tapered nasal vent just below the bridge.
@@ -91,13 +94,14 @@ def dragonMask(hollow):
             for j in [-1,1]:
                 rope([duct(t,j,.063) for t in span(9)],.154,raw if j<0 else iv,HED,5)
         else:
+            wyrmFace(s,p,lid)
             q=p(.584,.563,1.28)
             sweepHorn([q,q+Y*2.879+Z*.96+X*s*1.26,q+Y*5.394-Z*1.72+X*s*2.09],
                        1.71,trim,n=9,sides=7,tip=tone('fff3a1'))
             path=through([p(.166,.073,.04),p(.407,.108,.936),p(.679,.146,.947),p(.83,.072,.513),p(.952,.222,1.27),xyz(15.42,1.67,6.44)])
             ribbon(path,lambda t:.183+.783*sin(t*pi),trim,HED,radial(s*1.11),.813)
             q=p(.344,.063,.109)
-            sweepHorn([q,q+V((s*.111,-2.441,.521)),q+V((1.114*s,-6.17,1.113))],1.521,iv,n=10,sides=8,tip=trim)
+            sweepHorn([q,q+V((s*1.071,-1.56,1.684)),q+V((.68*s,-4.27,1.46)),q+V((-.93*s,-5.91,.48))],1.328,tone("e7902c"),n=13,sides=9,tip=iv)
         # Knuckles of the horns have two metal clamp rings in contact with the shaft.
         anchor=xyz(8.51,10.31,-.47)
         direction=V((.643*s,.38,-.68)).normalized()
@@ -122,18 +126,18 @@ def dragonMask(hollow):
             sweepHorn([q,xyz(12.573,17.38,-7.47),xyz(14.81,14.23,-14.62),xyz(16.91,19.22,-23.883)],3.52,
                  pale,look=Y,n=14,sides=9,bands=4,trim=trim,tip=iv)
         else:
-            path=[anchor,xyz(16.631,12.684,-4.23),xyz(21.73,13.29,-15.07),xyz(20.13,17.21,-20.39),xyz(18.08,23.677,-21.69)]
-            ps=sweepHorn(path,5.743,tone('34202c'),look=Z,n=24,sides=11,bands=8,tip=scale,bulge=.087)
-            for i in [4,8,12,16]:
+            path=[anchor,xyz(13.4,11.02,-.83),xyz(21.82,14.48,-5.53),xyz(18.71,22.24,-14.33),xyz(11.69,23.72,-14.92),xyz(11.19,27.84,-9.75),xyz(15.88,30.35,-5.45)]
+            ps=wyrmHorn(path,5.3,HED)
+            for i in []:
                 q=ps[i]
                 leaf(q+Y*(5.631-i*.213),q+X*s*(5.447-i*.187)+Z*1.644,q+X*s*(5.654-.228*i)-Y*(3.067-.089*i),
                      1.463-.04*i,patina(red,1.18) if i==16 else tone('514054'),HED,radial(s*.78,.391),lip=raw,n=5)
         # Staggered fins, one shorter row covers the roots of the next.
-        for j in range(3):
+        for j in range(3 if hollow else 0):
             q=xyz(8.43,9.64-j*4.38,-2.631)
             end=xyz(13.891-j*.344,13.19-j*6.454,-17.12-j*.971)
             leaf(q,q+V((s*8.81,2.45,-6.41)),end,3.876,col if j!=1 else c,HED,radial(s*1.76),lip,1.72,7)
-        for j in range(4):
+        for j in range(4 if hollow else 0):
             q=xyz(9.34,2.34-j*3.324,4.088)
             tip=xyz(15.58-j*.317,-1.08-j*4.557,-9.294)
             path=[q,q+V((s*4.891,.011,-1.23)),q+V((s*5.01,-1.239,-5.76)),tip]
@@ -168,10 +172,11 @@ def dragonMask(hollow):
             bevelPoly(pts,n,scale,1.09,HED,patina(scale,1.263),.161,1.376)
         q=surf(0,.183,1.956)
         gemcut(q,n,2.747,tone('ec473b'),1.139,4,seat=lip)
-    for i in range(4):
+    if not hollow:wyrmNeck(surf)
+    for i in range(4 if hollow else 0):
         q=capSurf(pi,.989-.151*i,-.13)
         sweepHorn([q,q+V((0,3.97,-1.21)),q+V((0,6.58-i*.598,-5.31-i*1.521))],2.445,c,n=10,sides=8,tip=col)
-    for j in range(3):
+    for j in range(3 if hollow else 0):
         q=capSurf(pi,.847-j*.269,.35)
         for s in [-1,1]:
             path=through([q-Y*2.16,capSurf(pi+s*.483,.861-j*.267,.376),capSurf(pi+s*.876,.906-j*.218,.688)])

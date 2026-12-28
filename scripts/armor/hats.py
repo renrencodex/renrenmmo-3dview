@@ -31,6 +31,7 @@ def hatCore(c,edge,sets,bend=0,indent=0,square=1,pleat=0,columns=40):
         i=indent*(1-max(0,sin(pi*t))**.44)*cos(2*a)+pleat*sin(7*a+t*4)*.61
         q=(i+d)*min(1,r*.52)
         return hp(x+(r+q)*powc(sx,square),h+bend*sx+.61*i,-1.49+off+(z+q)*powc(co,square))
+    sewnHat(fn,c,edge)
     ts=sorted(set([k[0] for k in sets]+span(16)))
     grating(span(columns,0,TAU),ts,lambda a,t:fn(a,t),
             lambda a,t:patina(c,.72+.24*t+.11*cos(3*a+.43*t)+.06*sin(11*a+4.66*t)+.14*bell(t-.77,.21)-.24*bell(t-.1,.08)),
