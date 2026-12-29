@@ -589,6 +589,7 @@ npm run extend:pack
 - `scripts/armor/figure-sculpt.mjs` 以毫米记录截面变化。先按原始位置建立邻接关系，再对躯干和四肢局部细分。分区共用顶点流，纹理接缝两侧共用几何边。`figure-detail.mjs` 为面部、耳廓和手足补充局部细分，按关节位置塑造脊背和膝部。
 - `runway-v3` 延续垂臂站姿下的肩部修形，对齐颈根、肩峰与三角肌外缘，分别给两种体型的腋下留出活动空间。离线采样挥剑、翻滚、换弹等姿势和镜像，按变形后各三角面的有向面积调整上臂、锁骨与上胸权重。接缝两侧使用同一组权重，每点最多受四根骨骼影响。游戏和图鉴直接加载结果。
 - 成年女性手型以掌心握点为中心收拢，食指至小指指根间距从 72.54 收至 64.93 毫米。制作时分别调整静止曲面、指骨与逆绑定，保留皮肤贴图和武器挂点。`gloveFit` 仅用于装配手套。`src/lib/armorMotion.ts` 限制空手待机时的弯指幅度，另为持杖右手适配杖柄。游戏端通过 `tools/models/build-armor.mjs` 同步此文件并生成对应摘要。
+- 女款护肩在 `src/lib/armorMotion.ts` 中按标准、健壮和少女三种体型及实际网格贴合。少女仍穿按材质选取的普通护肩。`dressProfession` 与游戏共用 `femaleShoulderFit`，只调整穿戴实例的肩部绑定。试穿[少女圆肩甲](http://localhost:4173/?view=professions&kind=shield&body=Teen_Female&shoulders=plate_shoulders_1&chest=plate_chest_1&hands=plate_hands_1)时，可分别摘下胸甲和手甲检查单穿及叠穿。改动后从游戏仓库运行 `node tools/models/build-armor.mjs` 和 `node tools/models/build-armor.mjs --check`，并在这里运行 `node --test test/profession-preview.test.js`。
 - `scripts/armor/figure-portrait.mjs` 生成眼球、眉弓、分束睫毛和对应的颜色纹理。两只眼共用虹膜图，眉睫与头发仍可染色。`figure-surface.mjs` 使用游戏 `tools/models` 里的 sharp，根据三维位置将面部颜色、指甲和内衬滚边写入 2048 × 2048 的共用贴图。两款身体含眉眼分别有 50,614 和 51,242 个三角面。
 - 成年女性披肩发 `hair/long.glb` 用 `scripts/long-hair.mjs` 细分发束、加十缕细发并生成发丝纹理。沿用 `Hair_female` 挂点。修改后按游戏 `--hair-candidate` 和 `--accept-hair` 流程复核，再更新基准与预览。单独重建身体不会生成发型。
 - `scripts/armor/fit-body.mjs` 从游戏的 `characters-v2/human_female_regular.glb` 与 `characters-v2/human_female.glb` 生成身体，重算逆绑定矩阵。每段动作沿用原时长，以每秒 60 个时间间隔为下限，在接地点切换处追加采样。只替换骨盆平移曲线，外部持械动作由 `armorMotion.ts` 适配。

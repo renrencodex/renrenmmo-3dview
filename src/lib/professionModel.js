@@ -1,4 +1,4 @@
-import { bagIdleClips, fitArmorMotion, freeHandIdle } from './armorMotion.ts';
+import { bagIdleClips, femaleShoulderFit, fitArmorMotion, freeHandIdle } from './armorMotion.ts';
 import { professionLod } from './professionLod.js';
 import { splittingBlock, woodContact } from './forestScene.ts';
 import { seamPoint } from './isleOre.ts';
@@ -139,6 +139,9 @@ export function dressProfession(models, body, gear, action, steel) {
     const clothing = [];
     for (const item of armor) {
       const group = makeArmor(root,source(item.worn[body.sex].file).scene,item,body.sex);
+      if (body.sex === 'female' && item.slot === 'shoulders') {
+        femaleShoulderFit(group, body.type)?.(hidden.has('Shirt'), hidden.has('UpperSleeves'));
+      }
       clothing.push(group);
       root.add(group);
     }

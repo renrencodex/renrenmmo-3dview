@@ -269,6 +269,7 @@ preview('银狼卫跳起竖劈在收腿前展开，腾空让开后靴，落地�
     assert.equal(look.action.id,'Axe_2H_JumpChop');
     const actor = await dress(look);
     try {
+      checkShoulders(actor.root.getObjectByName(gear.shoulders).children[0],look.body,look.gear.shoulders);
       const cloth = actor.root.getObjectByName('WolfGuard_Mantle');
       const offsets = cloth.geometry.morphAttributes.position[0];
       let tip = 0;
@@ -614,6 +615,24 @@ preview('远景切换在原动作帧上完成，保留职业挂点、衣物遮�
   }
 });
 
+// 同一件银狼卫会被不同性别共享。图鉴不得把一位角色的肩宽写入缓存模型。
+function checkShoulders(part, body, item) {
+  const ref = (body.type === 'teen' && item.teenWorn || item.worn)[body.sex];
+  const source = models.get('@preview/' + ref.file).scene.getObjectByName(ref.parts[0]);
+  let raw;
+  source.traverse(node => { if (node.isSkinnedMesh && node.name === part.name) raw = node; });
+  assert.ok(raw, item.id + ' 原件');
+  const { bones, boneInverses } = part.skeleton;
+  const adjusted = [];
+  for (const [index, bone] of bones.entries()) {
+    if (!/^(clavicle|upperarm)_[lr]$/.test(bone.name)) continue;
+    if (!boneInverses[index].equals(raw.skeleton.boneInverses[index])) adjusted.push(bone.name);
+  }
+  const expected = body.sex !== 'female' ? [] : part.name === 'Outfit_shoulders'
+    ? ['clavicle_l', 'clavicle_r', 'upperarm_l', 'upperarm_r'] : ['upperarm_l', 'upperarm_r'];
+  assert.deepEqual(adjusted.sort(), expected, body.id + ' ' + item.id);
+}
+
 preview('52 套成年防具逐套装配，常规与健壮男女使用对应模型，少年沿用原版', async () => {
   const published = JSON.parse(fs.readFileSync('generated/armor-v1.json'));
   const expected = new Map(published.sets.map(s => [s.id,s]));
@@ -653,6 +672,7 @@ preview('52 套成年防具逐套装配，常规与健壮男女使用对应模�
             const node = instance.root.getObjectByName(key);
             assert.ok(node?.children.length,key);
             const part = node.children[0];
+            if (slot === 'shoulders') checkShoulders(part,body,gear.shoulders);
             if (slot === 'head') {
               // 镜头垂直视角 36°，绕目标任意方向旋转时，外接球仍在画幅内。
               const point = new Vector3();
