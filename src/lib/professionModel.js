@@ -1,4 +1,4 @@
-import { fitArmorMotion } from './armorMotion.ts';
+import { bagIdleClips, fitArmorMotion, freeHandIdle } from './armorMotion.ts';
 import { professionLod } from './professionLod.js';
 import { splittingBlock, woodContact } from './forestScene.ts';
 import { seamPoint } from './isleOre.ts';
@@ -201,9 +201,15 @@ export function dressProfession(models, body, gear, action, steel) {
       }
     }
     const pose = new ProfessionPose(root);
+    const idle = action.bagIdle ? bagIdleClips(human) : undefined;
+    if (action.bagIdle && !idle) throw Error('背包预览缺少站姿分层');
+    // 站姿可以比上身动作短，循环和拖动时间轴时均按自己的时长取样。
+    if (idle) mixer.clipAction(idle.stance).play();
     const sequence = action.sequence.map(name => {
-      const clip = library.animations.find(c => c.name === name);
+      const clip = idle ? idle.gestures.get(name) : library.animations.find(c => c.name === name);
       if (!clip) throw Error('缺少动作 ' + name);
+      if (body.fit && !gear.mainHand && !gear.offHand && !tool && !action.rig)
+        return freeHandIdle(clip, human.scene);
       const fitted = action.rig && body.fit ? fitArmorMotion(clip,library.scene,human.scene) : clip;
       return action.rig ? gameSideStep(fitted,body.id) : fitted;
     });

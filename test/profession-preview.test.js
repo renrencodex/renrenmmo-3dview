@@ -89,6 +89,68 @@ async function dress(look, steel) {
   return dressProfession(models,body,gear,action,steel);
 }
 
+preview('成年女性持杖时右手指节环绕杖柄，跑动和施法都保持腕部挂点', async () => {
+  for (const body of equipment.bodies.filter(b=>b.fit)) {
+    const look = professionLook(config,'staff',{body:body.id,gear:{mainHand:'mage_staff_1',hands:''}});
+    const sampled = new Set();
+    for (const action of look.actions) {
+      const model = await dress({ ...look, action });
+      try {
+        const socket = model.root.getObjectByName('StaffSocket');
+        assert.equal(socket.parent.name,'hand_r');
+        assert.equal(model.root.getObjectByName('mage_staff_1').parent,socket);
+        for (const name of action.sequence) sampled.add(name);
+        for (let frame=0;frame<=12;frame++) {
+          model.sample(model.duration*frame/12);
+          for (const finger of ['thumb','index','middle','ring','pinky']) {
+            const joint = model.root.getObjectByName(finger+'_03_r');
+            const p = socket.worldToLocal(joint.getWorldPosition(new Vector3()));
+            // 右手覆盖处的杖柄半径约 32 mm，末节骨心应在外侧一指厚度以内。
+            const radius = Math.hypot(p.x,p.z);
+            assert(radius>.036 && radius<.050, [body.id,action.id,frame,finger,radius].join(' '));
+          }
+        }
+      } finally { model.dispose(); }
+    }
+    for (const name of ['Staff_Idle','Staff_Run','Staff_Charge_Loop','Staff_Channel_Loop','Staff_Area_Release','Staff_Fireball_Release'])
+      assert(sampled.has(name),name);
+  }
+});
+
+preview('背包环顾和低头只影响成年女性的上身，时间轴跨过站姿循环后仍可回放', async () => {
+  for (const body of equipment.bodies) {
+    const state = { body:body.id, gear:{ mainHand:'', offHand:'' } };
+    const rest = professionLook(config,'mail',state);
+    const gestures = rest.actions.filter(a => a.bagIdle);
+    if (!body.fit) {
+      assert.equal(gestures.length,0);
+      continue;
+    }
+    assert.deepEqual(gestures.map(a => a.id),['Idle_LookAround_Loop','Idle_Tired_Loop']);
+    const baseline = await dress(rest);
+    try {
+      for (const action of gestures) {
+        const model = await dress({ ...rest, action });
+        try {
+          let changed = false;
+          for (const t of [.2,model.duration*.92,model.duration*.5,.2]) {
+            model.sample(t);
+            baseline.sample(t % baseline.duration);
+            for (const name of ['pelvis','thigh_l','thigh_r','calf_r','foot_l','foot_r']) {
+              const a = model.root.getObjectByName(name), b = baseline.root.getObjectByName(name);
+              assert.ok(a.position.distanceTo(b.position) < 1e-6, name);
+              assert.ok(1-Math.abs(a.quaternion.dot(b.quaternion)) < 1e-6, name);
+            }
+            const head = model.root.getObjectByName('Head'), restHead = baseline.root.getObjectByName('Head');
+            if (head.quaternion.angleTo(restHead.quaternion) > .05) changed = true;
+          }
+          assert.ok(changed, action.label);
+        } finally { model.dispose(); }
+      }
+    } finally { baseline.dispose(); }
+  }
+});
+
 preview('从游戏物品 ID 恢复职业搭配，拒绝跨职业装备、道具、路径和失效动作', () => {
   assert.deepEqual(equipment.classes.map(c => equipment.items.filter(i => i.classes.includes(c.id)).length),[154,147,132,147]);
   assert.deepEqual(equipment.items.filter(i => i.classes.length > 1).map(i => i.id),

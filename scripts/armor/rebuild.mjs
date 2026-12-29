@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { validateBytes } from 'gltf-validator';
 import { keys, rawFiles, rules, readRegistry, readSource, sourceDir, registryFile, sha, jsonOf,
-  bodyName, readBody, inspectSource, checkArt, readPlan, project, readWorkshop } from './registry.mjs';
+  bodyRecipes, bodyName, readBody, inspectSource, checkArt, readPlan, project, readWorkshop } from './registry.mjs';
 import { armorCodes, armorRoles, fittingBodies } from '../../server/armor-files.js';
 import { fitBodies } from './fit-body.mjs';
 import { getMaterialRoot } from '../../server/material-paths.js';
@@ -48,7 +48,7 @@ function previousArmor(reference) {
   assert(!args.includes('--icons'),'只重建身体时沿用防具图标');
   const previous = reference ?? JSON.parse(fs.readFileSync(registryFile));
   const armorRules = recipes => Object.fromEntries(Object.entries(recipes)
-    .filter(([file]) => !['fit-body.mjs','figure-sculpt.mjs'].includes(file)));
+    .filter(([file]) => !bodyRecipes.includes(file)));
   assert.equal(previous.version,1);
   assert.equal(previous.workshop.profile,'master-v3');
   assert.deepEqual(armorRules(previous.recipes),armorRules(rules()),'防具制作规则有变化，请做完整重建');

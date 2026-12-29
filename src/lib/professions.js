@@ -1,4 +1,5 @@
 import { BOW_SHOTS } from './professionPose.ts';
+import { CLIP_IDLE, CLIP_IDLE_VARIANTS } from './armorMotion.ts';
 
 export const professions = { bow: '游侠', shield: '骑士', mail: '战士', staff: '法师' };
 export const bowNames = ['白蜡短弓', '绿荫猎弓', '风语长弓', '暮影猎弓', '苍鹰之翼', '龙牙战弓', '裂隙追风弓'];
@@ -50,6 +51,10 @@ export function professionActions(config, body, gear) {
   // 保留旧链接的动作 ID，普通前跑与游戏一样使用新步态。旧扩展包仍可加载。
   if (body.clips.includes('Jog_Free_Loop')) for (const action of actions) {
     if (action.sequence[0] === 'Jog_Fwd_Loop') action.sequence = ['Jog_Free_Loop'];
+  }
+  if (body.fit && main !== 'pistol' && body.clips.includes(CLIP_IDLE)) {
+    const labels = { Idle_LookAround_Loop:'背包环顾', Idle_Tired_Loop:'背包低头' };
+    for (const id of CLIP_IDLE_VARIANTS) actions.push({ id, label:labels[id], sequence:[id], bagIdle:true });
   }
   return actions.filter(action => body.clips.includes(action.sequence[0]));
 }

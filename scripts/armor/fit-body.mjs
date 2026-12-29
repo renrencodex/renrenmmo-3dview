@@ -1,5 +1,9 @@
 // 在经核对的游戏基础骨架上调整成年女版。保留原有动作名、挂点与体型分支。
+import { createRequire } from 'node:module'
 import * as T from 'three'
+import { fitHandPoint, handScale } from './figure-detail.mjs'
+import { bakeSkin } from './figure-surface.mjs'
+import { detailPortrait, paintPortrait } from './figure-portrait.mjs'
 import { figure, byHeight, storeBody } from './figure-sculpt.mjs'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import assert from 'node:assert/strict'
@@ -50,14 +54,31 @@ function shiftRig(d,bin){
   if(/^foot_[lr]$/.test(name))return 0
   return dy(parents.get(i))
  }
+ // 掌骨和指骨共用缩小后的手型，挂点不继承缩放。只改指节的静止位置，
+ // 不给骨骼加 scale，这样额外装载的武器、动作包和特效仍按原尺寸工作。
+ const shifts=d.nodes.map((n,i)=>{
+  const shift=new T.Vector3(0,dy(i),0)
+  const wrist=/^hand_[lr]$/.test(n.name)
+  if(!wrist&&!/^(thumb|index|middle|ring|pinky)_0[1234](_leaf)?_[lr]$/.test(n.name))return shift
+  const g=orig(i),point=new T.Vector3().setFromMatrixPosition(g).add(shift)
+  const diff=fitHandPoint(point).sub(point)
+  // 服装有独立的逆绑定矩阵。以关节局部空间记录手套的缩放及掌心偏移。
+  // 指节已平移至新位置，不需要再加偏移。
+  const offset=wrist?diff.clone().applyMatrix3(new T.Matrix3().setFromMatrix4(g).invert()):new T.Vector3()
+  if(!n.name.includes('_leaf_'))n.extras={...n.extras,gloveFit:[handScale,...offset.toArray()]}
+  return wrist?shift:shift.add(diff)
+ })
+ for(const clip of d.animations)for(const {target} of clip.channels){
+  if(d.nodes[target.node].extras?.gloveFit)assert.equal(target.path,'rotation','手部轨道需要重新适配')
+ }
  for(let i=0;i<d.nodes.length;i++){
   const p=parents.get(i);if(p==null)continue
-  let delta=dy(i)-dy(p)
-  if(Math.abs(delta)<1e-8)continue
+  const delta=shifts[i].clone().sub(shifts[p])
+  if(delta.lengthSq()<1e-16)continue
   const n=d.nodes[i]
   assert(!n.matrix)
-  let v=new T.Vector3(0,delta,0).applyMatrix3(new T.Matrix3().setFromMatrix4(orig(p)).invert())
-  n.translation=new T.Vector3(...(n.translation||[0,0,0])).add(v).toArray()
+  delta.applyMatrix3(new T.Matrix3().setFromMatrix4(orig(p)).invert())
+  n.translation=new T.Vector3(...(n.translation||[0,0,0])).add(delta).toArray()
  }
  const done=new Set()
  for(let sk of d.skins){
@@ -67,11 +88,11 @@ function shiftRig(d,bin){
  let a=d.accessors[k],view=d.bufferViews[a.bufferView]
  assert(a.componentType===5126&&a.type==='MAT4')
  for(let j=0;j<a.count;j++){
- const ix=sk.joints[j],s=dy(ix)
- if(!s)continue
+ const ix=sk.joints[j],s=shifts[ix]
+ if(!s.lengthSq())continue
  const off=(view.byteOffset||0)+(a.byteOffset||0)+j*(view.byteStride||64)
  const A=new T.Matrix4().fromArray(Array.from({length:16},(_,l)=>bin.readFloatLE(off+4*l)))
- const G=orig(ix),delta=new T.Matrix4().makeTranslation(0,-s,0)
+ const G=orig(ix),delta=new T.Matrix4().makeTranslation(-s.x,-s.y,-s.z)
  const B=G.clone().invert().multiply(delta).multiply(G).multiply(A)
  for(let l=0;l<16;l++)bin.writeFloatLE(B.elements[l],off+4*l)
  }
@@ -147,7 +168,7 @@ function shoulderSamples(model,mesh) {
 }
 
 
-export async function alter(source,athletic=false){
+export async function alter(source,athletic=false,textures={}){
  const {d,bin}=glb(Buffer.from(source))
  const model=await getGLB(source),used=meshes(model.scene)
  const data=[],stream=(id,values,n,bounds=false,normalized=false)=>{
@@ -184,14 +205,36 @@ export async function alter(source,athletic=false){
    const world=m.getVertexPosition(i,sample).applyMatrix4(m.matrixWorld)
    assert(raw.distanceToSquared(world)<1e-10,'基础网格的绑定空间已变动')
   }
-  if(m===parts[0])continue
-  assert(['Eyebrows','Eyes'].includes(m.name))
-  const a=d.meshes[model.parser.associations.get(m).meshes].primitives[0].attributes
-  const array=[]
-  for(let i=0;i<pos.count;i++)array.push(pos.getX(i),pos.getY(i)+figure.upper,pos.getZ(i))
-  stream(a.POSITION,new Float32Array(array),3,true)
+  assert(m===parts[0]||['Eyebrows','Eyes'].includes(m.name))
  }
- storeBody(d,body,parts[0],index,stream,athletic,shoulderSamples(model,parts[0]))
+ const surface=storeBody(d,body,parts[0],index,stream,athletic,shoulderSamples(model,parts[0]))
+ detailPortrait(d,used,surface,stream,figure.upper,athletic)
+ function embed(image,bytes){
+   image.bufferView=d.bufferViews.length
+   d.bufferViews.push({buffer:0,byteOffset:off,byteLength:bytes.length})
+   const pad=Buffer.alloc((4-bytes.length%4)%4)
+   data.push(bytes,pad);off+=bytes.length+pad.length
+ }
+ const skin=d.images.find(img=>img.name==='Skin')
+ const block=d.bufferViews[skin.bufferView]
+ const atlas=bin.subarray(block.byteOffset,block.byteOffset+block.byteLength)
+ const {sharp,skinAtlas}=textures
+ // 交付工程可选内嵌烘焙稿以便离线复建。素材库由游戏工具链从原贴图重新烘焙。
+ assert((typeof sharp==='function')!==Buffer.isBuffer(skinAtlas),'需要 sharp 或已烘焙的身体贴图')
+ const baked=skinAtlas??await bakeSkin(sharp,atlas,surface,athletic)
+ assert(baked.toString('ascii',0,4)==='RIFF'&&baked.toString('ascii',8,12)==='WEBP')
+ embed(skin,baked)
+ paintPortrait((name,bytes)=>{
+   const i=d.images.findIndex(img=>img.name===name)
+   const image=d.images[i]
+   const texture=d.textures.find(tex=>tex.extensions?.EXT_texture_webp?.source===i)
+   assert(image && texture)
+   delete texture.extensions.EXT_texture_webp
+   if(!Object.keys(texture.extensions).length)delete texture.extensions
+   texture.source=i
+   image.mimeType='image/png'
+   embed(image,bytes)
+ })
  d.asset.extras={...d.asset.extras,figure:figure.name,reference:figure.reference}
  shiftRig(d,bin)
  return compact(d,Buffer.concat([bin,Buffer.alloc((4-bin.length%4)%4),...data]))
@@ -300,8 +343,8 @@ function addTracks(d,bin){
  }
 }
 // 按基础动作的最低点修正骨盆曲线，对落地和转折段加密采样。
-export async function fitBody(source,athletic=false){
- const bytes=await alter(source,athletic)
+export async function fitBody(source,athletic=false,textures={}){
+ const bytes=await alter(source,athletic,textures)
  const old=await getGLB(source),newer=await getGLB(bytes),{d,bin}=glb(bytes),out=addTracks(d,bin)
  const lowO=lowMaker(old.scene),lowN=lowMaker(newer.scene)
  const restPosition=newer.scene.getObjectByName('pelvis'),orig=old.scene.getObjectByName('pelvis')
@@ -349,10 +392,11 @@ export async function fitBody(source,athletic=false){
  return {bytes:out.done(),clips}
 }
 export async function fitBodies(game,output){
+ const codec=createRequire(path.resolve(game,'tools/models/package.json'))('sharp')
  const result=[]
  for(const name of files) {
    const source=fs.readFileSync(path.resolve(game,'packages/client/public/models',name+'.glb'))
-   const {bytes,clips}=await fitBody(source,name==='characters-v2/human_female')
+   const {bytes,clips}=await fitBody(source,name==='characters-v2/human_female',{sharp:codec})
    const file=path.basename(name)+'_fit.glb'
    fs.writeFileSync(path.join(output,file),bytes)
    result.push({file,clips:clips.length,keys:clips.reduce((n,c)=>n+c.frames,0)})

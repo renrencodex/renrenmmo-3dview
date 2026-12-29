@@ -1,3 +1,4 @@
+import { outfitInverse } from './armorMotion.ts';
 import { militaryFabric } from './militaryFabric.ts';
 import { MILITARY_STYLES } from './militaryStyles.ts';
 import { Color, Group, Quaternion, Skeleton, SkinnedMesh } from 'three';
@@ -9,7 +10,7 @@ export function bindClothing(base, mesh) {
   const bones = original.bones.map(({ name }) =>
     base.getObjectByName(suffix && name.endsWith(suffix) ? name.slice(0,-suffix.length) : name));
   if (bones.some(bone => !bone?.isBone)) throw Error('缺少服装骨骼 ' + mesh.name);
-  mesh.bind(new Skeleton(bones, original.boneInverses.map(m => m.clone())), mesh.bindMatrix.clone());
+  mesh.bind(new Skeleton(bones, original.boneInverses.map((m, i) => outfitInverse(bones[i], m))), mesh.bindMatrix.clone());
   mesh.frustumCulled = false;
 }
 

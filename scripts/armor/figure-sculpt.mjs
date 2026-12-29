@@ -3,10 +3,11 @@
 // 冠顶、肩线、腰窝、裆点、膝盖、踝部分别约在第 89、338、573、800、1074、1440 行。
 // 以左右轮廓的平均值拟合。脚趾受俯视影响，脚底以踝部下方的落脚平面估计。
 import { Vector3 } from 'three';
+import { fineEdge, fineWeight, finishShape } from './figure-detail.mjs';
 import assert from 'node:assert/strict';
 
 export const figure = {
-  name:'runway-v2',
+  name:'runway-v3',
   reference:'950c7e4acc48241a5b9915ebcea87c4a0486c53905d9f9ff5415d28cd0f8fcc4',
   knee:.035, pelvis:.046, upper:.030,
 };
@@ -272,6 +273,9 @@ export function makeBody(original,parts,athletic,names){
       lookup.set(key,g);
     }
     const uv=[original.uv.getX(i),original.uv.getY(i)];
+    // 健壮版右嘴角两个控制点的 U 相同。细分前移开 4 个量化单位（1024 图约 1/16 像素）。
+    if(athletic && Math.round(uv[0]*65535)===9506 && Math.round(uv[1]*65535)===43018 && old.x>.0241)
+      uv[0]+=4/65535;
     vertices.push({g,uv,bones:weightsAt(original,i),normal:vec(original.normal,i)});
   }
   const directions=new Map();
@@ -286,8 +290,8 @@ export function makeBody(original,parts,athletic,names){
         a.neighbors.add(b);b.neighbors.add(a);
         const key=edgeId(a.id,b.id);
         directions.set(key,(directions.get(key)??0)+1);
-        // 细分躯干、手臂、大腿、小腿及颈根。眼周、手指、脚趾沿用原拓扑。
-        if((a.w+b.w)>.48 && a.old.distanceToSquared(b.old)>.000041)marked.add(key);
+        // 近景细分和原躯干细分共用一份邻接表，UV 岛两边同时拆分。
+        if(((a.w+b.w)>.48 && a.old.distanceToSquared(b.old)>.000041)||fineEdge(a.old,b.old))marked.add(key);
       }
     }
   }
@@ -321,7 +325,7 @@ export function makeBody(original,parts,athletic,names){
     if(!marked.has(geo))return -1;
     const id=edgeId(i,j);
     if(midpoints.has(id))return midpoints.get(id);
-    const w=(a.w+b.w)*.5;
+    const w=Math.max(a.w+b.w,fineWeight(a.old)+fineWeight(b.old))*.5;
     let g=newGroups.get(geo);
     if(!g){
       const dir=b.p.clone().sub(a.p);
@@ -359,6 +363,7 @@ export function makeBody(original,parts,athletic,names){
     }
   }
   fitShoulders(vertices,result,athletic,names);
+  finishShape(groups,vertices,result,athletic);
   for(const g of groups)g.normal.setScalar(0);
   for(const indices of result)for(let i=0;i<indices.length;i+=3)
     addNormal(vertices[indices[i]].g,vertices[indices[i+1]].g,vertices[indices[i+2]].g);
@@ -507,4 +512,5 @@ export function storeBody(d,body,mesh,sections,write,athletic,poses){
     // 单独在 Blender 或标准 glTF 查看器中打开也使用原始贴肤衣纹理。
     d.materials[part.material].pbrMetallicRoughness={...skin};
   }
+  return {vertices,indices};
 }

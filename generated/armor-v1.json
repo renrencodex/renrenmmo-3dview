@@ -53,8 +53,11 @@
     "hardware.py": "1e65d5abe3dec46d29d71bf2348c53fce6ce76e16c8057a27812a1f28b12e536",
     "exporter.py": "02ca26f6a9de6be6758b107d8c5b198b45dd5f4952294c9b8ed8f240045de336",
     "from-blend.py": "ad4fad5842ac74ae08a5c440403454329989190a12e4bbbfcc4c959afb746fef",
-    "fit-body.mjs": "e1418b4cce46524442dfb5f871abed2710cbbad3059e515d721e3731d99c9496",
-    "figure-sculpt.mjs": "db146f481614b28921f391f1dff363a27cf3a4142fd9cae10eeca6a0d18d5890",
+    "fit-body.mjs": "3ce34ac8aebc42a486ba78fc7bf84c7b8dfa79a5f2e1d42cc2516de9ab59ec8b",
+    "figure-sculpt.mjs": "831eff5afcb02c9e4c81f7c236d1791704bab7768d7b4384a15e905a964797a3",
+    "figure-detail.mjs": "37480b73bb7892c06e9e1ecb9d73639fa19aabc05df262434ee7cde3ebaaa606",
+    "figure-portrait.mjs": "899273a2824b266d6754f52c4f5015e9f23ca6a1737ae1785118379b013d9223",
+    "figure-surface.mjs": "b1c8e3e00bfb9a0134ecfbe301d5db95ae7a028783b292ee2238da7f201644a2",
     "rigFregular.json": "7a22b315160e0b6eea7ce45fe853cd53f2b946e85ef5a2655b21bdca1f42f70f",
     "rigMregular.json": "f9f1f09f2c94b4fd3d9b17ba83fc265ef3d0ca546a2929516cf374d0039c16dd",
     "brilliance.py": "d698fb5afe9d40c06bdd20664e6e69bfc742ab4aaa976a18863a60ad63971343",
@@ -176,12 +179,12 @@
     {
       "file": "human_female_regular_fit.glb",
       "clips": 40,
-      "keys": 4937
+      "keys": 5180
     },
     {
       "file": "human_female_fit.glb",
       "clips": 40,
-      "keys": 4893
+      "keys": 5019
     }
   ],
   "sets": [
@@ -1227,8 +1230,8 @@
     "MR6F.glb": "2709ebc849c8ce6df5758429b664b1b1ea9825fdfdbbb2a6884d6f5dcf89ce81",
     "MR7M.glb": "5b4b128448fa978eb7df1921a639af25c3f3bd14af26432200c5d42c757eb2ad",
     "MR7F.glb": "59ac5efd5b6838c35bbb48013c213d7d4dda6a9c6ea79f25bb96cba5877fb859",
-    "human_female_regular_fit.glb": "bcc42082679dad3feaaabc54624fdd37b37d47b4fd707aa42279dc2922f71e78",
-    "human_female_fit.glb": "3a5f6c76a7a8b2b5ae56648338457c446af5a4d6589cc57a4fc10e8d9ea26850"
+    "human_female_regular_fit.glb": "545abd5efef82a503e047f60b9cb51c8deb5f29337e5557f0aa73ed32e71ce3d",
+    "human_female_fit.glb": "cfb233f8f1f0bb3820612bc57aadb27950e9d95e904d870511d438cefc13e112"
   },
   "workshop": {
     "profile": "master-v3",

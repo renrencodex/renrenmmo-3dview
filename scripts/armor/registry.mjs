@@ -13,6 +13,9 @@ export const rawFiles = [...keys.map(id => id+'.glb'),...fittingBodies];
 export const sha = data => createHash('sha256').update(data).digest('hex');
 export const normalize = bytes => bytes.toString('utf8').replaceAll('\r\n','\n').trimEnd()+'\n';
 const source = file => fs.readFileSync(path.join(import.meta.dirname,file));
+export const bodyRecipes = [
+  'fit-body.mjs','figure-sculpt.mjs','figure-detail.mjs','figure-portrait.mjs','figure-surface.mjs',
+];
 const scripts = [
   'forge.py','core.py','shadows.py','jewelwork.py','torso.py','leg.py',
   'arms.py','pauldrons.py','head.py','chasing.py','knights.py','warrior.py',
@@ -22,7 +25,7 @@ const scripts = [
   'packs.py','hunt.py','skirt.py','tassets.py','knees.py','riding.py',
   'sashes.py','last.py','sabaton.py','softboots.py','linings.py','gilding.py',
   'porcelain.py','dragon.py','embroidery.py','legions.py','surfacing.py','cuisses.py',
-  'nape.py','hardware.py','exporter.py','from-blend.py','fit-body.mjs','figure-sculpt.mjs',
+  'nape.py','hardware.py','exporter.py','from-blend.py',...bodyRecipes,
   'rigFregular.json',
   'rigMregular.json',
   'brilliance.py','regalia.py','atelier.py','detail.py','jointing.py','insignia.py'
