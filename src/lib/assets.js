@@ -31,8 +31,9 @@ export function assetUrl(assetPath) {
   return '/asset/' + assetPath.split('/').map(segment => segment ? encodeURIComponent(segment) : '').join('/');
 }
 
-export function modelUrl(assetPath) {
+export function modelUrl(assetPath, lite = false) {
   const url = assetUrl(assetPath);
+  if (lite && !assetPath.startsWith('@') && /\.glb$/i.test(assetPath)) return url + '?preview=lite';
   return /^(人物\/|服装\/|Universal Base Characters|Modular Character Outfits).*\.glb$/i.test(assetPath)
     ? url + '?preview=shared' : url;
 }

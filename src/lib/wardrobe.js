@@ -134,3 +134,18 @@ export function currentMotion(config, look) {
       && config.outfits.find(o => o.gender === 'Male' && o.style === 'Knight' && o.variant === 'Cloth')?.path,
   };
 }
+
+export function characterStageProps(config,look,motion,playback,gameView) {
+  const character = config.characters.find(c => c.id === look.id);
+  const { style, slots } = look.selection;
+  const variant = style === 'Knight' && slots.Body?.includes('Body_Cloth') ? 'Cloth' : '';
+  const poster = config.outfits.find(item => item.gender === character.gender &&
+    item.style === style && item.variant === variant)?.thumbnail || character.thumbnail;
+  return {
+    mode:'character', gameView, character, poster, lite:config.litePreview, equipment:config.equipment,
+    handItems:config.handItems, selection:look.selection, animationLibrary:motion.human || config.animationLibrary,
+    materialMaps:config.materialMaps, groundPreview:config.groundPreview,
+    motion:{ ...motion, replay:playback.replayId, finish:playback.finishId },
+    playback:{ ...playback, animation:look.animation, finish:motion.clip?.hold ? playback.release : null },
+  };
+}

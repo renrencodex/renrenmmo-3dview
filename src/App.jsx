@@ -3,6 +3,7 @@ import AtlasNav from './AtlasNav.jsx';
 import Character from './Character.jsx';
 import { api, view } from './lib/workspace.js';
 
+const CloudRenderer = lazy(() => import('./CloudRenderer.jsx'));
 const Catalog = lazy(() => import('./Catalog.jsx'));
 const Professions = lazy(() => import('./Professions.jsx'));
 
@@ -25,6 +26,8 @@ export default function App() {
   }, [scan]);
   const reload = () => setScan(n => n + 1);
   const Page = view === 'assets' ? Catalog : view === 'professions' ? Professions : Character;
+  // 渲染端从首页启动，也要能为不含人物的素材库提供单模型预览。
+  if (window.atlasRenderer && !error && summary?.config.cloudPreview) return <CloudRenderer config={summary.config}/>;
   if (!summary || error || (view === 'character' && !summary.config.characters.length)) return <>
     <AtlasNav/><main className="status">
       {error || (busy ? '正在读取素材目录…' : '未找到可用人物，请检查素材库。')}

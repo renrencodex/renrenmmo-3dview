@@ -536,3 +536,103 @@ test('详情只在安装对应成品时提供切换，成品沿用同源预览�
   }
   assert.equal((await request(assetUrl('@preview/hair_fake.glb'),'GET',headers)).status,404);
 });
+
+test('快速预览沿用同源只读限制、可单独取原图，缺包时仍使用共享预览', {skip:!migrated}, async () => {
+  const file = catalog.config.parts[0].path;
+  const url = modelUrl(file,true);
+  const headers = { 'sec-fetch-site':'same-origin', 'sec-fetch-dest':'empty' };
+  const http = (path,extra={}) => request(path,'GET',{...headers,...extra});
+  const br = { 'accept-encoding':'gzip, br' };
+  const plain = await http(url);
+  assert.equal(plain.status,200);
+  assert.equal(plain.headers['Content-Encoding'],undefined);
+  assert.equal((await request(url)).status,403);
+  // 没有 Fetch Metadata 的浏览器也要核对预览页来源。
+  const same = { host:'atlas:4173',referer:'https://atlas:4173/?view=assets' };
+  const other = { ...same,referer:'https://other.test/' };
+  assert.equal((await request(url,'HEAD',same)).status,200);
+  for (const referer of [other.referer,'https://atlas:4174/','ftp://atlas:4173/','无效来源'])
+    assert.equal((await request(url,'HEAD',{ ...same,referer })).status,403);
+  assert.equal((await http(url+'&download=1')).status,403);
+  assert.equal((await request(url,'POST',headers)).status,405);
+  for (const path of ['/material-store-lite/manifest.json', '/material-store%2dlite%2Fmanifest.json?raw',
+    '/@fs/'+fileURLToPath(new URL('../material-store-lite/manifest.json',import.meta.url)), '/material-store-lite.zip']) {
+    assert.equal((await request(path)).status,403);
+  }
+  assert.equal((await http(assetUrl('@lite/'+'0'.repeat(64)+'.webp'))).status,404);
+  assert.equal((await http(assetUrl('@lite/manifest.json'))).status,404);
+  if (!catalog.config.litePreview) {
+    assert.deepEqual(plain.body,(await http(modelUrl(file))).body);
+    return;
+  }
+  const { brotliDecompressSync } = await import('node:zlib');
+  const { digest } = await import('../server/extension.js');
+  const packed = await http(url,br);
+  assert.equal(packed.headers['Content-Encoding'],'br');
+  assert.equal(packed.headers.Vary,'Accept-Encoding');
+  assert.deepEqual(brotliDecompressSync(packed.body),plain.body);
+  const head = await request(url,'HEAD',{...headers,...br});
+  assert.equal(head.headers['Content-Length'],packed.body.length);
+  assert.equal(head.body.length,0);
+  assert.equal((await http(url,{'accept-encoding':'br;q=0'})).headers['Content-Encoding'],undefined);
+  const raw = await http(assetUrl(file),br);
+  assert.equal(raw.headers['Content-Encoding'],undefined);
+  const {json} = decode(plain.body);
+  assert.ok(json.images.length && json.skins.length);
+  for (const {uri,extras} of json.images) {
+    const texture = new URL(uri,'http://localhost'+url).pathname;
+    const [offset,len] = extras.atlasRange;
+    const original = await http(assetUrl(file),{ ...br,range:'bytes='+offset+'-'+(offset+len-1) });
+    assert.equal(original.status,206);
+    assert.equal(original.headers['Content-Encoding'],undefined);
+    assert.deepEqual(original.body,raw.body.subarray(offset,offset+len));
+    assert.equal(texture,'/asset/%40lite/'+digest(original.body)+'.webp');
+    for (const size of [512,1024]) {
+      const image = await http(texture+'?size='+size);
+      assert.equal(image.status,200);
+      assert.equal(image.headers['Content-Type'],'image/webp');
+      assert.equal(image.body.toString('ascii',8,12),'WEBP');
+    }
+    assert.equal((await http(texture+'?size=2048')).status,404);
+    assert.equal((await request(texture,'HEAD',same)).status,200);
+    assert.equal((await request(texture,'HEAD',other)).status,403);
+    assert.equal((await http(texture+'?download')).status,403);
+    assert.equal((await request(texture,'GET',{'sec-fetch-site':'cross-site'})).status,403);
+    assert.equal((await request(texture,'DELETE',headers)).status,405);
+  }
+  for (const path of [catalog.config.animationLibrary.path,catalog.config.humanLibrary[0].path]) {
+    const animation = assetUrl(path);
+    const compressed = await http(animation,br);
+    assert.equal(compressed.headers['Content-Encoding'],'br');
+    assert.deepEqual(brotliDecompressSync(compressed.body),(await http(animation)).body);
+    const range = await http(animation,{ ...br,range:'bytes=0-3' });
+    assert.equal(range.status,206);
+    assert.equal(range.headers['Content-Encoding'],undefined);
+    assert.equal(range.body.toString(),'glTF');
+  }
+});
+
+test('按需动作只读取通用库里实际存在的片段，装配库和任意路径不能借用该接口', {skip:!clean}, async () => {
+  const library = catalog.config.animationLibrary;
+  const url = (file,name) => modelUrl(file,true)+'&clip='+encodeURIComponent(name);
+  const headers = { 'sec-fetch-site':'same-origin', 'accept-encoding':'br' };
+  for (const clip of ['../Idle_Loop','','未知动作','Axe_2H_Combo']) {
+    assert.equal((await request(url(library.path,clip),'GET',headers)).status,404);
+  }
+  assert.equal((await request(url(catalog.config.parts[0].path,'Idle_Loop'),'GET',headers)).status,404);
+  const idle = url(library.path,'Idle_Loop');
+  const response = await request(idle,'GET',headers);
+  if (!library.perClip) {
+    assert.equal(response.status,404);
+    return;
+  }
+  const { brotliDecompressSync } = await import('node:zlib');
+  assert.equal(response.status,200);
+  assert.equal(response.headers['Content-Encoding'],'br');
+  const {json} = decode(brotliDecompressSync(response.body));
+  assert.deepEqual(json.animations.map(a=>a.name),['Idle_Loop']);
+  assert.equal(json.meshes,undefined);
+  assert.equal((await request(idle)).status,403);
+  assert.equal((await request(idle+'&download=1','GET',headers)).status,403);
+  assert.equal((await request(idle,'POST',headers)).status,405);
+});

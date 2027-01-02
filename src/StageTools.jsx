@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Focus, Pause, Play, RefreshCw, RotateCcw, SlidersHorizontal } from './icons.jsx';
 import { read, save, useKey } from './lib/workspace.js';
 
-export function restoreCamera(ctx, key) {
+export function restoreCamera(ctx, key, initialView) {
   ctx.cameraKey = key;
-  const { position, target } = read('camera.' + key);
+  const { position, target } = initialView?.cameraKey === key ? initialView : read('camera.' + key);
   if (![position,target].every(v => Array.isArray(v) && v.length === 3 && v.every(Number.isFinite))) return;
   ctx.camera.position.fromArray(position);
   ctx.controls.target.fromArray(target);
@@ -16,7 +16,26 @@ export function rememberCamera(ctx) {
   });
 }
 
-export function StageTools({ context, reset, children, detail }) {
+const directions = { 正:[0,0,1], 背:[0,0,-1], 左:[-1,0,0], 右:[1,0,0], 顶:[0,1,.001] };
+// 固定视角前结束上次拖动的惯性，避免低帧率时镜头继续滑动。
+export function stopCameraInertia(controls) {
+  if (!controls.enableDamping) return;
+  controls.enableDamping = false;
+  controls.update(0);
+  controls.enableDamping = true;
+}
+
+export function pointCamera(ctx, side) {
+  if (!ctx || !Object.hasOwn(directions,side)) return;
+  const { camera, controls } = ctx;
+  stopCameraInertia(controls);
+  const distance = camera.position.distanceTo(controls.target);
+  camera.position.fromArray(directions[side]).normalize().multiplyScalar(distance).add(controls.target);
+  controls.update();
+  rememberCamera(ctx);
+}
+
+export function StageTools({ context, reset, children, detail, command }) {
   const [auto, setAuto] = useState(false);
   const menu = useRef(null);
   useEffect(() => {
@@ -24,26 +43,18 @@ export function StageTools({ context, reset, children, detail }) {
     document.addEventListener('pointerdown', close);
     return () => document.removeEventListener('pointerdown', close);
   }, []);
-  function point(vector) {
-    const ctx = context.current;
-    if (!ctx) return;
-    const { camera, controls } = ctx;
-    const distance = camera.position.distanceTo(controls.target);
-    camera.position.fromArray(vector).normalize().multiplyScalar(distance).add(controls.target);
-    controls.update();
-    rememberCamera(ctx);
-  }
   return <div className="stage-tools">
-    <button title="重置视角" aria-label="重置视角" onClick={() => { reset(); rememberCamera(context.current); }}><Focus size={17}/></button>
+    <button title="重置视角" aria-label="重置视角" onClick={() => { reset(); rememberCamera(context?.current); }}><Focus size={17}/></button>
     <button title={auto ? '停止旋转' : '自动旋转'} aria-label="自动旋转" aria-pressed={auto} onClick={() => {
-      if (context.current) context.current.controls.autoRotate = !auto;
+      if (command) command('auto',!auto);
+      else if (context.current) context.current.controls.autoRotate = !auto;
       setAuto(!auto);
     }}><RefreshCw size={16}/></button>
     <details ref={menu}>
       <summary aria-label="视角与显示设置" title="视角与显示设置"><SlidersHorizontal size={17}/></summary>
       <div className="stage-options">
-        <div className="choices directions">{Object.entries({ 正:[0,0,1], 背:[0,0,-1], 左:[-1,0,0], 右:[1,0,0], 顶:[0,1,.001] }).map(
-          ([name,vector]) => <button key={name} onClick={() => point(vector)}>{name}面</button>)}</div>
+        <div className="choices directions">{Object.keys(directions).map(name =>
+          <button key={name} onClick={() => command ? command('point',name) : pointCamera(context.current,name)}>{name}面</button>)}</div>
         {detail && <button onClick={detail}>聚焦装备</button>}
         {children}
       </div>

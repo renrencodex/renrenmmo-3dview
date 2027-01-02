@@ -29,7 +29,7 @@ export function gameMaterials(body, parts, id) {
 }
 
 // 原材质仍由查看器的共享贴图计数器管理。新贴图属于本次预览，换档或卸装时统一释放。
-export function showGameMaterials(entries, high, anisotropy, loader = new TextureLoader()) {
+export function showGameMaterials(entries, high, anisotropy, loader = new TextureLoader(), defer = false) {
   const textures = new Map();
   const copies = new Map();
   let active = true;
@@ -58,6 +58,9 @@ export function showGameMaterials(entries, high, anisotropy, loader = new Textur
     for (const pending of textures.values()) pending.then(map => map.dispose(), () => {});
   }
 
+  function apply() {
+    if (active) for (const { mesh,material } of entries) mesh.material = copies.get(material);
+  }
   const ready = Promise.all(entries.map(async ({ material, key, exposed, skin }) => {
     if (copies.has(material)) return;
     const copy = material.clone();
@@ -89,12 +92,12 @@ export function showGameMaterials(entries, high, anisotropy, loader = new Textur
     }
   })).then(() => {
     if (!active) return false;
-    for (const { mesh, material } of entries) mesh.material = copies.get(material);
+    if (!defer) apply();
     return true;
   }).catch(error => {
     if (!active) return false;
     dispose();
     throw error;
   });
-  return { ready, dispose };
+  return { ready, dispose, apply };
 }

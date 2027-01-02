@@ -15,7 +15,7 @@ export function decode(bytes) {
   return { json, bin:bytes.subarray(end + 8, end + 8 + json.buffers[0].byteLength) };
 }
 
-function encode(json, chunks, size) {
+export function encode(json, chunks, size) {
   const text = Buffer.from(JSON.stringify(json));
   const end = 20 + align(text.length);
   const bytes = Buffer.alloc(end + 8 + align(size));

@@ -133,7 +133,7 @@ export function Studio({ title, subtitle, left, right, children, tools, link, re
             <span>{rightTitle}</span>{panels.right ? <ChevronRight size={15}/> : <ChevronLeft size={15}/>}</button>}
         </div>
         <div className="view-body" onDoubleClick={e => {
-          if (e.target.closest('canvas,.image-preview')) setFocus(!focus);
+          if (e.target.closest('canvas,.cloud-video,.image-preview')) setFocus(!focus);
         }}>{children}</div>
         {hint && <div className="toast" role="status">{hint}</div>}
       </section>

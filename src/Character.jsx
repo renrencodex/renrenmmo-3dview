@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Check, Search, X } from './icons.jsx';
 import { professionUrl } from './lib/professions.js';
 import { SLOT_LABELS, STYLE_LABELS } from './lib/assets.js';
-import { actionList, currentMotion, equip, fitBody, itemName, newLook, runProp } from './lib/wardrobe.js';
+import { actionList, characterStageProps, currentMotion, equip, fitBody, itemName, newLook, runProp } from './lib/wardrobe.js';
 import { parameters, recent, shareUrl, useKey, useMemory, useScroll } from './lib/workspace.js';
 import { usePlayback } from './usePlayback.js';
 import { Copy, Studio, Thumb } from './Studio.jsx';
@@ -52,11 +52,8 @@ export function MotionOptions({ motion, change }) {
 }
 
 export function CharacterStage({ config, look, motion, playback, gameView, cameraKey }) {
-  const character = config.characters.find(c => c.id === look.id);
-  return <ViewerStage mode="character" {...{ gameView, character, cameraKey }}
-    equipment={config.equipment} handItems={config.handItems} selection={look.selection} animationLibrary={motion.human || config.animationLibrary} materialMaps={config.materialMaps}
-    groundPreview={config.groundPreview} motion={{ ...motion, replay:playback.replayId, finish:playback.finishId }}
-    playback={{ ...playback, animation:look.animation, finish:motion.clip?.hold ? playback.release : null }}/>;
+  return <ViewerStage {...characterStageProps(config,look,motion,playback,gameView)} cameraKey={cameraKey}
+    cloud={config.cloudPreview} look={look}/>;
 }
 
 export default function Character({ config, reload, busy }) {

@@ -44,6 +44,9 @@ export function createFrameMonitor() {
 }
 
 export function createLighting(renderer, scene) {
+  const gl = renderer.getContext();
+  const info = gl.getExtension('WEBGL_debug_renderer_info');
+  const software = !!info && /SwiftShader|llvmpipe|softpipe|software renderer/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.15;
@@ -70,25 +73,25 @@ export function createLighting(renderer, scene) {
 
   let environment;
   return {
-    shadow,
+    shadow, software,
     game(enabled, high) {
+      // 软件光栅化时保留脚下的接触阴影，避免每帧再绘制大尺寸光照阴影图。
+      renderer.shadowMap.enabled = high || !software;
+      scene.environment = renderer.shadowMap.enabled && environment ? environment.texture : null;
+      sky.intensity = scene.environment ? 1.4 : 2.6;
       key.target.position.y = enabled ? 0.85 : 0;
       key.castShadow = !enabled || high;
       shadow.needsUpdate = true;
     },
     // Build just once, on first successful model load. Keep the transparent
     // canvas background and use the studio only for diffuse/specular light.
-    prepare() {
-      if (environment) return;
-      if (!renderer.extensions.has('EXT_color_buffer_float') && !renderer.extensions.has('EXT_color_buffer_half_float')) {
-        sky.intensity = 2.6;
-        return;
-      }
+    prepare(high) {
+      if (environment || (software && !high)) return;
+      if (!renderer.extensions.has('EXT_color_buffer_float') && !renderer.extensions.has('EXT_color_buffer_half_float')) return;
       const room = new RoomEnvironment();
       const generator = new THREE.PMREMGenerator(renderer);
       try {
         environment = generator.fromScene(room, 0.025);
-        scene.environment = environment.texture;
         scene.environmentIntensity = 0.34;
       } finally {
         generator.dispose();
@@ -104,10 +107,10 @@ export function createLighting(renderer, scene) {
   };
 }
 
-export function resizePreview({ renderer, camera, quality }, host) {
+export function resizePreview({ renderer, camera, quality, worker }, host) {
   const width = Math.max(1, host.clientWidth);
   const height = Math.max(1, host.clientHeight);
-  const ratio = THREE.MathUtils.clamp(window.devicePixelRatio || 1, quality.minRatio, quality.maxRatio);
+  const ratio = worker ? 1 : THREE.MathUtils.clamp(window.devicePixelRatio || 1, quality.minRatio, quality.maxRatio);
   renderer.setDrawingBufferSize(width, height, ratio);
   camera.aspect = width / height;
   camera.updateProjectionMatrix();

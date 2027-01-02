@@ -120,8 +120,9 @@ export default function Catalog({ config, summary, reload, busy }) {
     update({ path:file.path, paths:state.recent ? paths : recent(paths,file.path) });
   }
   useEffect(() => {
-    history.replaceState(null,'','?view=assets');
-  },[]);
+    // 首个模型异步选定后，查看器才会读到链接中的 render 参数。
+    if (!loading) history.replaceState(null,'','?view=assets');
+  },[loading]);
   useEffect(() => {
     const request = new AbortController();
     wait(true);
@@ -235,6 +236,7 @@ export default function Catalog({ config, summary, reload, busy }) {
     {!asset ? <div className="status">{loading ? '正在读取目录…' : '从目录选择素材或关联预览'}</div>
       : asset.kind === 'document' ? <DocumentPreview key={asset.path} asset={asset}/>
       : asset.kind === 'image' ? <ImagePreview key={asset.path} asset={asset}/>
-      : <ViewerStage mode="asset" asset={game ? {...asset, previewPath:asset.gamePath} : asset} playback={playback} materialMaps={config.materialMaps}/>}
+      : <ViewerStage mode="asset" asset={game ? {...asset, previewPath:asset.gamePath} : asset} playback={playback}
+        cloud={config.cloudPreview} lite={config.litePreview} materialMaps={config.materialMaps}/>}
   </Studio>;
 }

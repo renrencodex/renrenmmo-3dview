@@ -9,14 +9,19 @@ import { campParticles, isleModels, referenceModels, referenceName, gameReferenc
 import { gameDirectory, readExtension } from './extension.js';
 import { characterIds, characterLabels } from './characters.js';
 import { walk, indexTextures } from './material-files.js';
-import { extendRoot, getMaterialRoot, modelPath, readModelJSON } from './material-paths.js';
+import { extendRoot, getMaterialRoot, liteRoot, modelPath, readModelJSON } from './material-paths.js';
+import { acceptsBrotli, indexLite, motionLibrary } from './lite.js';
+import { cloudService, cloudSettings } from './cloud.js';
 export { indexTextures };
 
 const root = getMaterialRoot();
+const cloud = cloudSettings();
 const project = fileURLToPath(new URL('../', import.meta.url));
 const materialDirs = [root, fs.realpathSync(root)];
-if (materialDirs.some(dir => dir === extendRoot || dir.startsWith(extendRoot + path.sep) || extendRoot.startsWith(dir + path.sep)))
-  throw Error('原库与扩展包目录不能重叠');
+for (const output of [extendRoot,liteRoot]) {
+  if (materialDirs.some(dir => dir === output || dir.startsWith(output + path.sep) || output.startsWith(dir + path.sep)))
+    throw Error('原库与预览包目录不能重叠');
+}
 const legacyAnimationPath = 'Universal Animation Library[Pro]/Unreal-Godot/UAL1.glb';
 const axeDirectory = fileURLToPath(new URL('../generated/animations/TwoHandAxe/', import.meta.url));
 const staffDirectory = fileURLToPath(new URL('../generated/animations/Staff/', import.meta.url));
@@ -65,6 +70,7 @@ function makeCatalog() {
   const thumbnails = indexThumbnails(files, extension.thumbnails);
   for (const file of files) Object.assign(file, labels.assets[file.path]);
   const fileMap = new Map(files.map(file => [file.path, file]));
+  const lite = indexLite(root,fileMap);
   const lowerMap = new Map(files.map(file => [file.path.toLowerCase(), file]));
   const modelsByPackAndStem = new Map();
   for (const file of files) {
@@ -75,6 +81,7 @@ function makeCatalog() {
   }
   for (const file of files) {
     file.previewPath = preferredPreview(file, modelsByPackAndStem, fileMap);
+    if (lite.models.get(file.previewPath)?.model) file.litePreview = true;
     const ref = gameReference(file.path);
     if (ref && game.has(ref)) file.gamePath = '@preview/' + ref;
   }
@@ -92,6 +99,9 @@ function makeCatalog() {
     kinds.set(file.kind, (kinds.get(file.kind) || 0) + 1);
   }
   const config = makeConfigurator(files, fileMap);
+  config.litePreview = lite.textures.size > 0;
+  if (config.animationLibrary?.path === motionLibrary && lite.clips.size) config.animationLibrary.perClip = true;
+  config.cloudPreview = !!cloud;
   const available = name => game.has(name);
   config.gamePreview = previewFiles.every(available);
   config.forestPreview = ['logging_axe.glb','item_wood_log.glb','item_firewood.glb'].every(available);
@@ -120,7 +130,7 @@ function makeCatalog() {
     config,
   };
   const links = buildLinks(config, audio.listing.tracks);
-  return { files, fileMap, lowerMap, summary, findTexture, audio, thumbnails, game, links };
+  return { files, fileMap, lowerMap, summary, findTexture, audio, thumbnails, game, links, lite };
 }
 
 function makeConfigurator(files, fileMap) {
@@ -289,36 +299,43 @@ function handleAsset(req, res, url) {
     (catalog.summary.config.groundPreview && catalog.game.has(groundTextures.get(relative)) && groundTextures.get(relative));
   const audio = catalog.audio.files.get(relative);
   const thumbnail = catalog.thumbnails.get(relative);
-  const file = relative.startsWith('@thumb/') ? thumbnail : relative.startsWith('@audio/') ? audio
+  const image = catalog.lite.textures.get(relative)?.get(Number(url.searchParams.get('size') ?? 1024));
+  const file = relative.startsWith('@lite/') ? image && { ...image, kind:'image' }
+    : relative.startsWith('@thumb/') ? thumbnail : relative.startsWith('@audio/') ? audio
     : profession ? { path: profession, kind: profession.endsWith('.webp') ? 'image' : 'model' } : texture ? { path: texture, kind: 'image' } : generated ? { path: generated.file, kind: 'model' }
     : catalog.fileMap.get(relative) || catalog.lowerMap.get(relative.toLowerCase()) || catalog.findTexture(relative);
   if (!file) { res.writeHead(404); res.end('Asset not found'); return true; }
   const fetchSite = req.headers['sec-fetch-site'];
   const fetchDest = req.headers['sec-fetch-dest'];
   const previewDest = !fetchDest || fetchDest === 'empty' || fetchDest === (audio ? 'audio' : 'image');
-  const legacyPreview = !fetchSite && req.headers.referer &&
-    (!audio || (req.headers.host && URL.parse(req.headers.referer)?.host === req.headers.host));
+  const referer = !fetchSite && req.headers.referer ? URL.parse(req.headers.referer) : null;
+  const legacyPreview = referer && ['http:', 'https:'].includes(referer.protocol) && referer.host === req.headers.host;
   if ((!audio && !previewKinds.has(file.kind)) || url.searchParams.has('download') ||
       !previewDest || (fetchSite !== 'same-origin' && !legacyPreview)) {
     res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
     res.end('Preview only');
     return true;
   }
-  const directory = thumbnail ? thumbnailDir : audio ? audio.directory : (texture || profession) ? gameDirectory : human ? humanDirectory : generated ? path.resolve(axe ? axeDirectory : staffDirectory) : root;
+  const directory = image ? liteRoot : thumbnail ? thumbnailDir : audio ? audio.directory : (texture || profession) ? gameDirectory : human ? humanDirectory : generated ? path.resolve(axe ? axeDirectory : staffDirectory) : root;
   let absolute = path.resolve(directory, file.path);
   const ctime = texture || profession ? catalog.game.get(file.path) : file.ctime;
   if (ctime !== undefined && fs.lstatSync(absolute, { throwIfNoEntry: false })?.ctimeMs !== ctime) {
     res.writeHead(404); res.end(); return true;
   }
-  if (!texture && !generated && file.extension === '.glb' && url.searchParams.get('preview') === 'shared') {
+  const requested = url.searchParams.get('preview');
+  const clip = requested === 'lite' ? url.searchParams.get('clip') : null;
+  const lite = directory === root && file.extension === '.glb' && (clip === null
+    ? catalog.lite.models.get(file.path) : file.path === motionLibrary && catalog.lite.clips.get(clip));
+  if (clip !== null && !lite) { res.writeHead(404); res.end(); return true; }
+  if (directory === root && file.extension === '.glb' && (requested === 'shared' || (requested === 'lite' && !lite))) {
     const preview = path.resolve(directory, '.preview', file.path + '.shared');
     if (fs.existsSync(preview)) absolute = preview;
   }
   const resolved = path.join(fs.realpathSync(directory), path.relative(directory, absolute));
-  if (((texture || profession || thumbnail || audio) && resolved !== absolute) || !absolute.startsWith(directory + path.sep) || fs.realpathSync(absolute) !== resolved) {
+  if ((directory !== root && resolved !== absolute) || !absolute.startsWith(directory + path.sep) || fs.realpathSync(absolute) !== resolved) {
     res.writeHead(403); res.end(); return true;
   }
-  const stat = fs.statSync(absolute);
+  let stat = fs.statSync(absolute);
   const ext = path.extname(file.path).toLowerCase();
   const headers = {
     'Content-Type': mimeTypes[ext] || 'application/octet-stream',
@@ -327,6 +344,23 @@ function handleAsset(req, res, url) {
     'X-Content-Type-Options': 'nosniff',
     'Content-Disposition': 'inline',
   };
+  // Range 是原始字节坐标，永远不在压缩流上截取。原件和共享预览也不能误用轻量 GLB 的副本。
+  if (ext === '.glb') {
+    headers.Vary = 'Accept-Encoding';
+    const useBr = !req.headers.range && acceptsBrotli(req.headers['accept-encoding']);
+    const preview = requested === 'lite' && lite?.model;
+    const br = useBr && (generated || profession ? catalog.lite.compressed(absolute,stat)
+      : lite && (preview || !lite.model) && lite.br);
+    const variant = br || preview;
+    if (variant) {
+      absolute = path.join(liteRoot, variant.path);
+      stat = fs.lstatSync(absolute,{ throwIfNoEntry:false });
+      if (!stat?.isFile() || stat.ctimeMs !== variant.ctime || fs.realpathSync(absolute) !== absolute) {
+        res.writeHead(404); res.end(); return true;
+      }
+      if (br) headers['Content-Encoding'] = 'br';
+    }
+  }
   let start = 0;
   let end = stat.size - 1;
   const range = req.headers.range?.match(/^bytes=(\d*)-(\d*)$/);
@@ -344,7 +378,11 @@ function handleAsset(req, res, url) {
   headers['Content-Length'] = end - start + 1;
   res.writeHead(range ? 206 : 200, headers);
   if (req.method === 'HEAD') res.end();
-  else fs.createReadStream(absolute, { start, end }).pipe(res);
+  else {
+    const stream = fs.createReadStream(absolute, { start, end });
+    res.once('close', () => stream.destroy());
+    stream.on('error', error => res.destroy(error)).pipe(res);
+  }
   return true;
 }
 
@@ -352,7 +390,7 @@ function handleAsset(req, res, url) {
 // including when it is a project subdirectory with a custom name.
 function privateStaticPath(pathname, previewRoot) {
   const decoded = decodeURIComponent(pathname).replaceAll('\\', '/');
-  if (/(?:^|\/)(?:material-store(?:-extend)?(?:\.zip)?|\.material-work|generated\/game-preview)(?:\/|$)/i.test(decoded)) return true;
+  if (/(?:^|\/)(?:material-store(?:-extend|-lite)?(?:\.zip)?|\.material-work|generated\/game-preview)(?:\/|$)/i.test(decoded)) return true;
   const inLibrary = file => materialDirs.some(dir => file === dir || file.startsWith(dir + path.sep));
   if (decoded.startsWith('/@fs/')) return inLibrary(path.resolve('/', decoded.slice('/@fs/'.length)));
   const privateProjectFile = inLibrary(path.resolve(project, '.' + decoded));
@@ -363,9 +401,10 @@ function privateStaticPath(pathname, previewRoot) {
 }
 
 export function materialApiPlugin() {
-  const middleware = previewRoot => (req, res, next) => {
+  const middleware = (stream, previewRoot) => (req, res, next) => {
     const url = new URL(req.url, 'http://localhost');
     try {
+      if (url.pathname === '/api/cloud/offer' || url.pathname === '/api/cloud/close') return stream(req,res,url.pathname);
       if (handleApi(req, res, url)) return;
       if (handleAsset(req, res, url)) return;
       if (privateStaticPath(url.pathname, previewRoot)) {
@@ -381,9 +420,9 @@ export function materialApiPlugin() {
   };
   return {
     name: 'material-api',
-    configureServer(server) { server.middlewares.use(middleware()); },
+    configureServer(server) { server.middlewares.use(middleware(cloudService(server.httpServer,cloud))); },
     configurePreviewServer(server) {
-      server.middlewares.use(middleware(path.resolve(server.config.root, server.config.build.outDir)));
+      server.middlewares.use(middleware(cloudService(server.httpServer,cloud),path.resolve(server.config.root, server.config.build.outDir)));
     },
   };
 }

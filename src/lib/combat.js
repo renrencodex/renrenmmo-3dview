@@ -25,7 +25,7 @@ function impactSparks() {
 
 // The opponent is an illusion made from the existing horned armour. Only load
 // its geometry and skin, so the preview needs no second set of 4K textures.
-export async function loadOpponent(url, animations) {
+export async function loadOpponent(path, animations, resources, signal) {
   const loader = new GLTFLoader().register(parser => ({
     name: 'OpponentGeometry',
     beforeRoot() {
@@ -36,7 +36,7 @@ export async function loadOpponent(url, animations) {
       for (const mesh of data.meshes) for (const primitive of mesh.primitives) delete primitive.material;
     },
   }));
-  const { scene } = await loader.loadAsync(url);
+  const { scene } = await resources.gltf(path,signal,{loader});
   scene.name = 'SparringPartner';
   scene.rotation.y = Math.PI;
   const materials = new Set();
