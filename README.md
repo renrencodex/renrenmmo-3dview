@@ -242,8 +242,31 @@ ATLAS_CLOUD=1 npm start -- --host 127.0.0.1
 | `ATLAS_CLOUD_LIMIT` | 每个服务进程同时开放 1 至 8 个会话，默认 2 个。单次会话最长 30 分钟，结束后可重新连接。 |
 | `ATLAS_CLOUD_ICE` | 为渲染端设置 JSON 格式的 ICE 服务器数组，默认空数组。跨网段无法直连时配置自有 STUN 或 TURN，条目用 `urls`，认证信息用 `username` 和 `credential`，只放在服务端环境中。 |
 | `ATLAS_CLOUD_SOFTWARE=1` | 供隔离测试机用 SwiftShader 验证流程，软件渲染的帧率可能很低。 |
+| `ATLAS_CLOUD_ACCESS_FILE` | 渲染进程读取的随机访问码文件。仅接受 24 至 128 位英文字母、数字、下划线和短横线。应存于项目外，限制读取权限。重启渲染进程会使旧的登录凭据失效。 |
+| `ATLAS_CLOUD_RELAY=1` | WebRTC 数据通道在 3 秒内未建立时，尝试用同源 WebSocket 继续串流。沿用原有席位、模型、镜头和控制协议。默认关闭。 |
+| `ATLAS_CLOUD_PROXY_PORT` | 公网图鉴进程使用的本机渲染端口。仅转发云端授权、协商、关闭和客户端中继请求。与本进程的 `ATLAS_CLOUD=1` 互斥。 |
 
 远程服务应由带访问控制的 HTTPS 入口转发，保留原始 Host 和 Origin，并确认 WebRTC 媒体通路或 TURN 中继可达。普通 HTTP 反向代理只处理页面和协商请求。云端模式下客户端仍会加载界面、索引和缩略图。启用云端功能会保留同源本地预览接口，涉及保密素材还需单独限制这些接口和授权范围。
+
+#### 独立渲染服务与受限的公网入口
+
+两个进程使用同一次构建、同一个只读素材库和相同的扩展包。示例在已安装 Playwright Chromium 的机器上运行。先在项目外生成随机访问码，例如 `(umask 077 && openssl rand -hex 16 > "$HOME/atlas-access")`，已有文件时直接沿用。由 systemd 托管时可以用 `LoadCredential` 让独立的渲染用户读取访问码，并用 `PLAYWRIGHT_BROWSERS_PATH` 指向该用户能读取的浏览器目录。
+
+```bash
+# 渲染端仅监听回环地址。使用同一构建启动第二个 Vite 实例。
+ATLAS_CLOUD=1 ATLAS_CLOUD_LIMIT=1 ATLAS_CLOUD_RELAY=1 \
+ATLAS_CLOUD_ACCESS_FILE="$HOME/atlas-access" \
+./node_modules/.bin/vite preview --host 127.0.0.1 --port 4188 --strictPort --bypass-lock
+
+# 另一终端启动图鉴入口，HTTPS 代理转发到 4173。
+ATLAS_CLOUD_PROXY_PORT=4188 npm start -- --port 4173
+```
+
+打开 `/?render=cloud`，首次连接输入访问码。也可私下传递带 `#invite=访问码` 的专用链接。图鉴读取后会清除地址栏里的片段，通过同源请求换取仅限 HTTPS 的会话 Cookie。不要把访问码放在查询参数、公开文档、源代码或构建文件中。仅云端渲染需要访问码，首页仍使用本地快速预览。
+
+公网代理须支持 `/api/cloud/relay` 的 WebSocket 升级。保留 `Origin`、`Host`、`Cookie` 和 `Set-Cookie`，不缓存会话接口。直连或使用 TURN 时，展台标为「云端串流 · WebRTC」。直连失败且启用中继时，展台标为「云端中继 · WebSocket」，传输 VP8 视频，缺少编解码能力时使用连续 JPEG 帧。中继通过 HTTPS 域名下的 WSS 连接工作，不提供通用 TURN 服务。两条通路都不向展台发送模型或原始贴图。
+
+使用 `ATLAS_TEST_ACCESS_FILE=/本机访问码文件 npm run verify:preview -- https://自己的图鉴域名/ --cloud` 检查 WebRTC。改用 `--relay` 模拟不具备直连条件的客户端，核对中继、镜头、换装、逐帧和刷新恢复。仅对自己的可信入口传入访问码文件。
 
 ### 画质与材质
 
@@ -327,8 +350,10 @@ npm start
 | `GET /asset/@preview/<文件名>`、`HEAD /asset/@preview/<文件名>` | 仅开放已安装包的固定 GLB 和 WebP 文件，装配表和游戏仓库目录不对外开放。 |
 | `GET /asset/<模型>?preview=lite` | 读取轻量 GLB，沿用原库索引与同源只读限制。仅 `动作/UAL1.glb` 可用 `clip` 参数选择原库已有的单段动作。 |
 | `GET /asset/@lite/<摘要>.webp` | 仅提供有效轻量模型引用的贴图，`size` 可选 512 或 1024。模型和贴图都支持 `HEAD`。 |
-| `POST /api/cloud/offer` | 启用后仅接受同源的 WebRTC JSON 会话提议，最大 64 KiB。席位满时返回 429，未启用时返回 404。 |
+| `POST /api/cloud/access` | 检查云端权限。配置访问码后需要授权，通过后设置同源会话 Cookie。 |
+| `POST /api/cloud/offer` | 启用后仅接受同源的 WebRTC JSON 会话提议，最大 64 KiB。未授权返回 401，席位满时返回 429，未启用时返回 404。 |
 | `POST /api/cloud/close` | 通过协商时返回的随机会话标识主动归还席位。重复关闭不会影响其他会话。 |
+| `WebSocket /api/cloud/relay` | 经授权的同源客户端可凭已有席位切换传输。仅开放给启用了中继的服务。 |
 | `GET /asset/@thumb/<索引名>`、`HEAD /asset/@thumb/<索引名>` | 只提供当前目录索引已匹配的 WebP 预览，需满足同源预览限制。 |
 | `GET /asset/@audio/<文件名>`、`HEAD /asset/@audio/<文件名>` | 仅允许同源播放器读取已通过校验的 MP3 和 WAV，支持单个字节范围请求。 |
 | `POST /api/reindex` | 重新扫描素材、动作和扩展包，更新内存索引并返回新摘要。原始文件保持不变。 |

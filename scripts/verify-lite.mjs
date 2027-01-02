@@ -1,9 +1,11 @@
 // 只测已启动的预览服务，不写素材库，不触发重建索引。
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 
 const args = process.argv.slice(2);
-const cloud = args.includes('--cloud');
+const relay = args.includes('--relay');
+const cloud = relay || args.includes('--cloud');
 const base = args.find(a => !a.startsWith('--')) || 'http://127.0.0.1:4173/';
 const browser = await chromium.launch({args:['--enable-unsafe-swiftshader']});
 const page = await browser.newPage({ viewport:{width:1160,height:740} });
@@ -24,7 +26,7 @@ const time = async () => Number(await el('[aria-label="动作进度"]').inputVal
 const transferred = () => requests.reduce((sum,r)=>sum+r.bytes,0)/1048576;
 const reset = () => { requests.length = 0; };
 async function ready() {
-  await el(cloud ? '.cloud-video' : '.stage canvas').waitFor();
+  await el(cloud ? '.cloud-video:visible' : '.stage canvas').waitFor();
   await page.waitForTimeout(250);
   await el('.stage-loading').waitFor({state:'hidden'});
   await page.waitForTimeout(180);
@@ -116,12 +118,28 @@ async function local() {
 }
 
 async function remote() {
+  if (process.env.ATLAS_TEST_ACCESS_FILE) {
+    const {origin,protocol,hostname} = new URL(base);
+    assert.ok(protocol === 'https:' || ['localhost','127.0.0.1','[::1]'].includes(hostname));
+    const login = await page.request.post(origin + '/api/cloud/access',{
+      headers:{origin},maxRedirects:0,data:{code:readFileSync(process.env.ATLAS_TEST_ACCESS_FILE,'utf8').trim()},
+    });
+    assert.ok(login.ok() && (await login.json()).granted,'无法获得云端预览席位权限');
+  }
+  if (relay) await page.addInitScript(() => {
+    // 测试浏览器禁用直连且不配置 TURN，真实走同源 WebSocket 中继。
+    window.RTCPeerConnection = class extends RTCPeerConnection {
+      constructor(options) { super({...options,iceTransportPolicy:'relay'}); }
+    };
+  });
   await go({render:'cloud'});
   await ready();
-  const video = el('.cloud-video');
-  const [width,height] = await video.evaluate(v=>[v.videoWidth,v.videoHeight]);
+  const video = el('.cloud-video:visible');
+  const protocol = relay ? 'WebSocket' : 'WebRTC';
+  assert.equal(await el('.stream-switch').getAttribute('data-transport'),protocol);
+  const [width,height] = await video.evaluate(v=>[v.videoWidth ?? v.width,v.videoHeight ?? v.height]);
   assert.ok(width>0 && height>0);
-  assert.equal(await el('.stage canvas').count(),0);
+  assert.equal(await el('.stage canvas').count(),relay ? 1 : 0);
   await choose('暂停');
   await page.waitForTimeout(650);
   const at = await time();
@@ -149,7 +167,7 @@ async function remote() {
   await el('button[aria-label^="移除"][aria-label*="围巾"]').click();
   await ready();
   assert.deepEqual(requests,[]);
-  console.log('WebRTC',width+'×'+height,'旋转、缩放、暂停、逐帧和卸装通过，客户端未取模型或材质');
+  console.log(protocol,width+'×'+height,'旋转、缩放、暂停、逐帧和卸装通过，客户端未取模型或材质');
   await el('summary[aria-label="视角与显示设置"]').click();
   await choose('左面');
   // 镜头与逐帧指令共用有序通道。进度更新后再刷新，避免猜测渲染延迟。
@@ -185,7 +203,8 @@ async function remote() {
   await go({view:'assets',render:'cloud',path:'道具/集市/Stall_Potions.glb'});
   await ready();
   assert.deepEqual(requests,[]);
-  assert.ok(await video.evaluate(v=>v.videoWidth>0));
+  assert.ok(await video.evaluate(v=>(v.videoWidth ?? v.width)>0));
+  assert.equal(await el('.stream-switch').getAttribute('data-transport'),protocol);
   console.log('返回本地后重新打开单模型云端链接通过');
 }
 

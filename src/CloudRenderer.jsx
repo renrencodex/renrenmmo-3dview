@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { LocalStage } from './ViewerStage.jsx';
 import { localDescription, monitorConnection, rendererBridge } from './lib/cloud.js';
+import { relayEncoder } from './lib/relay.js';
 import { api } from './lib/workspace.js';
 import { actionList, characterStageProps, currentMotion, fitBody } from './lib/wardrobe.js';
 
@@ -43,11 +44,12 @@ export default function CloudRenderer({ config }) {
   const worker = useMemo(rendererBridge,[]);
   const [props,setProps] = useState({mode:'asset',playback:{paused:true,speed:1},lite:config.litePreview});
   useEffect(() => {
-    let peer, stream, unwatch, pending, lastAsset;
+    let peer, stream, unwatch, pending, lastAsset, dataChannel, socket, encoder;
     async function receive({data}) {
       if (typeof data !== 'string' || data.length > 16384) return;
       try {
         const {type,value} = JSON.parse(data);
+        if (type === 'imageFrames') return encoder?.useImages();
         if (type === 'size') return resize(host.current,value);
         if (type !== 'select') return worker.command?.(type,value);
         pending?.abort();
@@ -66,19 +68,43 @@ export default function CloudRenderer({ config }) {
         if (error.name !== 'AbortError') worker.error();
       }
     }
-    window.atlasAnswer = async ({ offer,iceServers }) => {
+    function releasePeer() {
+      unwatch?.();
+      if (dataChannel) dataChannel.onclose = dataChannel.onmessage = null;
+      if (peer) peer.ondatachannel = null;
+      stream?.getTracks().forEach(track => track.stop());
+      peer?.close();
+    }
+    window.atlasRelay = ticket => {
+      if (socket || !peer) throw Error('会话不可切换');
+      // 只有本机服务具有此页面的控制权。切换不重新打开模型，不再占用第二个席位。
+      releasePeer();
+      socket = new WebSocket('/api/cloud/renderer');
+      socket.onclose = window.atlasDisconnect;
+      socket.onmessage = receive;
+      socket.onopen = () => {
+        socket.send(ticket);
+        encoder = relayEncoder(socket);
+        worker.draw = encoder.draw;
+        worker.attach(socket);
+      };
+    };
+    window.atlasAnswer = async ({ offer,iceServers,relay,select }) => {
       if (peer) throw Error('会话已建立');
       const canvas = host.current.querySelector('canvas');
       if (!canvas?.captureStream) throw Error('渲染端需要 WebGL 和 canvas 视频采集支持');
       peer = new RTCPeerConnection({iceServers});
-      unwatch = monitorConnection(peer,window.atlasDisconnect);
+      unwatch = monitorConnection(peer,window.atlasDisconnect,relay);
       peer.ondatachannel = ({channel}) => {
-        if (channel.label !== 'atlas') return channel.close();
+        if (channel.label !== 'atlas' || dataChannel) return channel.close();
+        dataChannel = channel;
         worker.attach(channel);
         channel.onmessage = receive;
         channel.onclose = window.atlasDisconnect;
       };
       await peer.setRemoteDescription(offer);
+      // 收集候选地址的同时装载模型，后续改走中继也能复用已准备的场景。
+      if (select) receive({data:select});
       stream = canvas.captureStream(30);
       const [track] = stream.getVideoTracks();
       track.contentHint = 'detail';
@@ -94,10 +120,12 @@ export default function CloudRenderer({ config }) {
     };
     return () => {
       delete window.atlasAnswer;
+      delete window.atlasRelay;
       pending?.abort();
-      unwatch?.();
-      stream?.getTracks().forEach(track => track.stop());
-      peer?.close();
+      releasePeer();
+      worker.draw = null;
+      encoder?.close();
+      socket?.close();
     };
   },[config,worker]);
   return <div ref={host} className="cloud-renderer"><LocalStage {...props} worker={worker}/></div>;

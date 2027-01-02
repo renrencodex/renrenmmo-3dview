@@ -399,3 +399,20 @@ button.steel-preview { display: flex; align-items: center; justify-content: cent
 .cloud-video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;touch-action:none;cursor:grab}
 .cloud-video:active{cursor:grabbing}
 .stage-precision button.stream-switch{color:#ecd0a1}
+.cloud-video[hidden]{display:none}
+.stage-hint[data-cloud]{display:block}
+@container(max-width:560px){
+  .stage-hint[data-cloud]{bottom:10px;left:10px;font-size:10px}
+  .stage-hint[data-cloud] span{display:none}
+}
+.cloud-access{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:min(328px,90%);display:grid;gap:12px;padding:22px;border:1px solid var(--line);border-radius:14px;background:var(--plate);box-shadow:0 14px 44px #0004}
+.cloud-access h2{font-size:19px;font-weight:600}
+.cloud-access p{font-size:13px;color:var(--muted)}
+.cloud-access input,.cloud-access button{width:100%;height:42px;border-radius:8px}
+.cloud-access input{background:#121c19;border:1px solid #485c53;padding:0 12px}
+.cloud-access button{color:#251e12;font-weight:600;background:var(--gold)}
+@container(max-height:320px){
+  .cloud-access{top:calc(50% + 16px);gap:6px;padding:12px}
+  .cloud-access h2{display:none}
+  .cloud-access input,.cloud-access button{height:34px}
+}

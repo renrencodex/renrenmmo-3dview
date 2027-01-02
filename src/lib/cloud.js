@@ -1,3 +1,5 @@
+import { relayPlayer } from './relay.js';
+
 // 双方都在发送 SDP 前收集 ICE 候选，整次协商只用一个同源 HTTP 请求。
 export async function localDescription(peer) {
   await peer.setLocalDescription();
@@ -14,27 +16,31 @@ export async function localDescription(peer) {
   return peer.localDescription.toJSON();
 }
 
-export function monitorConnection(peer, stop) {
+export function monitorConnection(peer, stop, allowRelay = false) {
   let timer = setTimeout(stop,45000);
   peer.onconnectionstatechange = () => {
     if (peer.connectionState === 'connected') clearTimeout(timer);
-    if (peer.connectionState === 'disconnected') {
+    if (peer.connectionState === 'disconnected' || (allowRelay && peer.connectionState === 'failed')) {
       clearTimeout(timer);
       timer = setTimeout(stop,10000);
     }
-    if (['closed','failed'].includes(peer.connectionState)) stop();
+    if (peer.connectionState === 'closed' || (!allowRelay && peer.connectionState === 'failed')) stop();
   };
   return () => { clearTimeout(timer); peer.onconnectionstatechange = null; };
 }
 
 // 弱网时每类消息只保留最新状态。通道恢复后补发，即使角色已暂停、没有下一帧也能结束加载。
 export function rendererBridge() {
-  let channel;
+  let channel, retry;
   const latest = new Map(), sent = new Map();
   function flush() {
-    if (channel?.readyState !== 'open') return;
+    if (channel?.readyState !== 'open' && channel?.readyState !== 1) return;
     for (const [type,message] of latest) {
-      if (channel.bufferedAmount >= 65536) return;
+      if (channel.bufferedAmount >= 65536) {
+        // WebSocket 没有 bufferedamountlow 事件。
+        if (channel.readyState === 1 && !retry) retry = setTimeout(() => { retry = null; flush(); },80);
+        return;
+      }
       if (sent.get(type) === message) continue;
       channel.send(message);
       sent.set(type,message);
@@ -50,8 +56,10 @@ export function rendererBridge() {
     attach(data) {
       channel = data;
       sent.clear();
-      channel.bufferedAmountLowThreshold = 32768;
-      channel.onopen = channel.onbufferedamountlow = flush;
+      if (typeof channel.readyState === 'string') {
+        channel.bufferedAmountLowThreshold = 32768;
+        channel.onopen = channel.onbufferedamountlow = flush;
+      }
       flush();
     },
     status(state) {
@@ -62,59 +70,114 @@ export function rendererBridge() {
   };
 }
 
-export function connectStream(video, ready, receive, failed) {
+export function connectStream(video, ready, receive, failed, code = '', initial) {
   const controller = new AbortController();
-  let peer, session;
+  const {signal} = controller;
+  let peer, session, deadline, socket, player, prepared, allowRelay = false, connected = false;
   try { peer = new RTCPeerConnection({ iceServers:[] }); }
   catch {
     failed('浏览器无法启动 WebRTC，请切换到本地预览。');
     return null;
   }
   const channel = peer.createDataChannel('atlas');
-  const unwatch = monitorConnection(peer, () => fail());
+  const unwatch = monitorConnection(peer, disconnect);
   const firstFrame = setTimeout(() => fail('云端画面加载超时，请重试。'),45000);
-  video.addEventListener('playing',() => clearTimeout(firstFrame),{ once:true,signal:controller.signal });
+  video.addEventListener('playing',() => clearTimeout(firstFrame),{ once:true,signal });
   function close() {
-    if (controller.signal.aborted) return;
+    if (signal.aborted) return;
     controller.abort();
     // 标签页导航时 ICE 断线通知可能延迟。主动交还席位，异常断线仍由渲染端回收。
     if (session) fetch('/api/cloud/close',{
       method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({session}),keepalive:true,
     }).catch(() => {});
     clearTimeout(firstFrame);
+    clearTimeout(deadline);
     unwatch();
     channel.close();
     peer.close();
     video.srcObject = null;
+    player?.close();
+    socket?.close();
   }
   function fail(error) {
-    if (controller.signal.aborted) return;
+    if (signal.aborted) return;
     close();
     failed(error || '云端连接中断，请重试或切换到本地预览。');
   }
+  function disconnect() {
+    if (signal.aborted || socket) return;
+    if (allowRelay && !connected) return relay();
+    fail();
+  }
+  function relay() {
+    if (signal.aborted || socket || channel.readyState === 'open') return;
+    clearTimeout(deadline);
+    unwatch();
+    try { socket = new WebSocket('/api/cloud/relay'); }
+    catch { return fail('当前网络无法连接画面中继。'); }
+    socket.binaryType = 'arraybuffer';
+    socket.onclose = () => fail('云端画面中继已断开，请重试。');
+    socket.onopen = () => socket.send(session);
+    socket.onmessage = ({data}) => {
+      if (signal.aborted) return;
+      if (typeof data !== 'string') return player?.frame(data);
+      const message = JSON.parse(data);
+      if (message.type !== 'relay') return receive(message);
+      peer.close();
+      video.srcObject = null;
+      player = relayPlayer(video,socket,() => {
+        clearTimeout(firstFrame);
+        receive({type:'playing'});
+      },fail);
+      ready(player.canvas,'WebSocket',prepared);
+    };
+  }
   peer.addTransceiver('video',{direction:'recvonly'});
   peer.ontrack = e => {
+    if (signal.aborted || socket) return;
     video.srcObject = new MediaStream([e.track]);
-    video.play().catch(() => fail('浏览器无法播放云端画面。'));
+    video.play().catch(() => {
+      if (!socket) fail('浏览器无法播放云端画面。');
+    });
   };
-  channel.onopen = ready;
-  channel.onclose = () => fail();
-  channel.onmessage = e => receive(JSON.parse(e.data));
+  channel.onopen = () => {
+    if (signal.aborted || socket) return;
+    connected = true;
+    clearTimeout(deadline);
+    ready(video,'WebRTC',prepared);
+  };
+  channel.onclose = disconnect;
+  channel.onmessage = e => { if (!socket) receive(JSON.parse(e.data)); };
   async function start() {
+    const access = await fetch('/api/cloud/access',{
+      method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code}),signal,
+    });
+    const permission = await access.json();
+    if (!access.ok) return fail(permission.error);
+    if (!permission.granted) {
+      close();
+      return receive({type:'locked',value:!!code});
+    }
+    code = '';
+    if (signal.aborted) return;
     const offer = await localDescription(peer);
     const response = await fetch('/api/cloud/offer', {
-      method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(offer),signal:controller.signal,
+      method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...offer,initial}),signal,
     });
     const answer = await response.json();
     if (!response.ok) return fail(answer.error);
     session = answer.session;
+    prepared = answer.prepared;
+    allowRelay = answer.relay === true;
     await peer.setRemoteDescription({type:answer.type,sdp:answer.sdp});
+    if (allowRelay && !signal.aborted && !connected) deadline = setTimeout(relay,3000);
   }
   start().catch(() => fail('无法连接云端预览，请检查网络和 WebRTC 配置。'));
   function send(type, value) {
-    if (channel.readyState !== 'open') return;
-    if (type === 'gesture' && channel.bufferedAmount > 16384) return;
-    channel.send(JSON.stringify({ type,value }));
+    const target = socket || channel;
+    if (socket ? !player || socket.readyState !== WebSocket.OPEN : channel.readyState !== 'open') return;
+    if (type === 'gesture' && target.bufferedAmount > 16384) return;
+    target.send(JSON.stringify({ type,value }));
   }
   return { close, send };
 }

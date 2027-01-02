@@ -8,6 +8,9 @@ export default function CloudStage({ mode, asset, poster, gameView, groundPrevie
   const [status,setStatus] = useState(null);
   const [playing,setPlaying] = useState(false);
   const [error,setError] = useState('');
+  const [locked,setLocked] = useState(false);
+  const [transport,setTransport] = useState('');
+  const access = useRef(location.hash.startsWith('#invite=') ? location.hash.slice(8) : '');
   const videoRef = useRef(null);
   const stream = useRef(null);
   const [start] = useState(() => {
@@ -32,20 +35,31 @@ export default function CloudStage({ mode, asset, poster, gameView, groundPrevie
     setStatus(null);
     setPlaying(false);
     setError('');
+    setLocked(false);
+    setTransport('');
+    if (location.hash.startsWith('#invite=')) history.replaceState(history.state,'',location.pathname+location.search);
     if (!cloud || !window.RTCPeerConnection) {
       setError(cloud ? '浏览器不支持 WebRTC，请切换到本地预览。' : '此服务未启用云端预览，可切换到本地预览。');
       return;
     }
     const video = videoRef.current;
     let cleanup;
-    const session = connectStream(video, () => {
-      session.send('select',{ ...latest.current, view:view.current });
-      cleanup = trackVideo(video,session.send);
+    const initial = latest.current;
+    const session = connectStream(video, (surface,protocol,prepared) => {
+      access.current = '';
+      setTransport(protocol);
+      if (!prepared || initial !== latest.current) session.send('select',{ ...latest.current, view:view.current });
+      cleanup = trackVideo(surface,session.send);
     }, message => {
+      if (message.type === 'locked') {
+        access.current = '';
+        setLocked(message.value ? '访问码无效，请检查后重试。' : '请输入访问码，连接图鉴渲染服务。');
+      }
+      if (message.type === 'playing') setPlaying(true);
       if (message.type === 'status') setStatus(message.value);
       if (message.type === 'view') view.current = message.value;
       if (message.type === 'error') setError(message.value);
-    },setError);
+    },setError,access.current,{ ...initial,view:view.current });
     if (!session) return;
     stream.current = session;
     // 只保存最近的镜头和进度。后退时浏览器可能重新载入页面，也可能直接恢复缓存。
@@ -70,12 +84,23 @@ export default function CloudStage({ mode, asset, poster, gameView, groundPrevie
     else stream.current?.send(type,value);
   }
   const connecting = !status || !playing;
-  const state = { ...status, modelVisible:true, error:error || status?.error, offline:!!error,
+  const state = { ...status, transport, modelVisible:true, error:error || status?.error, offline:!!error,
     retryable:cloud && !!window.RTCPeerConnection,
-    loading:!error && !status?.error && (connecting || status?.loading) };
+    loading:!locked && !error && !status?.error && (connecting || status?.loading) };
   return <StageView {...{ mode,asset,poster,gameView,groundPreview,playback,state,command,connecting }}
       switchMode={() => switchMode(view.current)} remote sample={() => view.current?.time || 0}>
     <video className="cloud-video" aria-label="云端模型预览" ref={videoRef} autoPlay playsInline muted
       onPlaying={() => setPlaying(true)}/>
+    {locked && <form className="cloud-access" aria-label="云端串流" onSubmit={event => {
+      event.preventDefault();
+      access.current = event.currentTarget.elements.code.value.trim();
+      retry(n => n+1);
+    }}>
+      <h2>云端串流</h2>
+      <p role="status">{locked}</p>
+      <input name="code" type="password" aria-label="云端访问码" placeholder="访问码"
+        autoComplete="off" maxLength={128} required/>
+      <button type="submit">连接云端</button>
+    </form>}
   </StageView>;
 }

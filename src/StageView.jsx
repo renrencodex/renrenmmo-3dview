@@ -44,11 +44,14 @@ export default function StageView({ mode, asset, poster, gameView, groundPreview
             <button aria-pressed={original} onClick={() => command('original',true)}
               title={remote ? '在云端读取原始贴图' : '按需读取原始贴图，可能需要传输数十 MB'}>原始精度</button>
           </>}
-          {switchMode && <button className="stream-switch" onClick={switchMode}
+          {switchMode && <button className="stream-switch" data-transport={state.transport || undefined} onClick={switchMode}
             title={remote ? '返回浏览器渲染' : '由服务器渲染并串流画面'}>{remote ? '本地预览' : '云端预览'}</button>}
         </div>}
         {!connecting && !offline && <>
-          <div className="stage-hint">{remote && '云端串流 · '}拖动旋转 · 滚轮缩放 · 右键平移</div>
+          <div className="stage-hint" data-cloud={remote || undefined}>
+            {remote && (state.transport === 'WebSocket' ? '云端中继 · WebSocket' : '云端串流 · WebRTC')}
+            <span>{remote && ' · '}拖动旋转 · 滚轮缩放 · 右键平移</span>
+          </div>
           <StageTools command={command} reset={() => command('reset')}
             detail={mode === 'character' ? () => command('detail') : undefined}>
             {showPace && <label className="quality-picker">

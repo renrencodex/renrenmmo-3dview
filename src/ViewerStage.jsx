@@ -451,6 +451,7 @@ export function LocalStage({ worker, switchMode, initialView, mode, lite, gameVi
           if (!renderer.shadowMap.enabled) lighting.shadow.needsUpdate = false;
         }
         renderer.render(scene, camera);
+        worker?.draw?.(renderer.domElement);
       } finally {
         if (strides) {
           for (const pose of strides) pose.restore();

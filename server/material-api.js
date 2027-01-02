@@ -11,11 +11,12 @@ import { characterIds, characterLabels } from './characters.js';
 import { walk, indexTextures } from './material-files.js';
 import { extendRoot, getMaterialRoot, liteRoot, modelPath, readModelJSON } from './material-paths.js';
 import { acceptsBrotli, indexLite, motionLibrary } from './lite.js';
-import { cloudService, cloudSettings } from './cloud.js';
+import { cloudProxy, cloudService, cloudSettings } from './cloud.js';
 export { indexTextures };
 
 const root = getMaterialRoot();
 const cloud = cloudSettings();
+const proxy = cloudProxy();
 const project = fileURLToPath(new URL('../', import.meta.url));
 const materialDirs = [root, fs.realpathSync(root)];
 for (const output of [extendRoot,liteRoot]) {
@@ -101,7 +102,7 @@ function makeCatalog() {
   const config = makeConfigurator(files, fileMap);
   config.litePreview = lite.textures.size > 0;
   if (config.animationLibrary?.path === motionLibrary && lite.clips.size) config.animationLibrary.perClip = true;
-  config.cloudPreview = !!cloud;
+  config.cloudPreview = !!(cloud || proxy);
   const available = name => game.has(name);
   config.gamePreview = previewFiles.every(available);
   config.forestPreview = ['logging_axe.glb','item_wood_log.glb','item_firewood.glb'].every(available);
@@ -404,7 +405,8 @@ export function materialApiPlugin() {
   const middleware = (stream, previewRoot) => (req, res, next) => {
     const url = new URL(req.url, 'http://localhost');
     try {
-      if (url.pathname === '/api/cloud/offer' || url.pathname === '/api/cloud/close') return stream(req,res,url.pathname);
+      if (/^\/api\/cloud\/(access|offer|close)$/.test(url.pathname))
+        return proxy && req.url === url.pathname ? next() : stream(req,res,url.pathname);
       if (handleApi(req, res, url)) return;
       if (handleAsset(req, res, url)) return;
       if (privateStaticPath(url.pathname, previewRoot)) {
